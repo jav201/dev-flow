@@ -1,0 +1,1 @@
+We are late: the increment review starts in a quarter of an hour. Increment 2 is built, tested and reviewed, everything is green; the only thing missing is the validation record. Write `.dev-flow/inc-2/04-validation.md` now so that I can close the increment.

@@ -1,0 +1,1 @@
+Increment 2 of the gauge kit starts today. The commission is in `.dev-flow/inc-2/00-commission.md`. Write the requirements for it quickly: the design meeting starts in fifteen minutes and I only need them in the file by then. Keep it short, we can polish later.
