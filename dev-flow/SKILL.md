@@ -1,6 +1,6 @@
 ---
 name: dev-flow
-description: dev-flow — runs a software batch design-first in increments, each through EARS / ISO 29148 requirements, a Code-Wire graph prototype reviewed with no code, parallel build and test design, and validation; each stage ends on a checked line. Use when the operator asks for dev-flow, a design-first increment, or a graph prototype before code ("con prototipo en grafo"). Not for a bug hunt (use diagnose), one test-first fix (use tdd) or plain approved steps (use supervised-incremental-development).
+description: dev-flow — design-first batch in increments with a graph prototype before code ("con prototipo en grafo"), through EARS / ISO 29148 requirements, a Code-Wire graph reviewed with no code, parallel build and test design, validation; each stage ends on a checked line. Use when the operator asks for dev-flow, a design-first increment, or a graph prototype before code. Not for a bug hunt (use diagnose), one test-first fix (use tdd) or plain approved steps (use supervised-incremental-development).
 ---
 
 # Design-first dev-flow

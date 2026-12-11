@@ -75,6 +75,10 @@ What the rows show:
 
 One fresh headless session per trigger prompt of `SPEC.md` (claude-haiku-5-5), with the routing probe of the backbone (stated routing: no skill loaded, no tool used). Run 1: a project folder that holds the 41 skills of the library, with this branch's `SKILL.md` in the place of the installed dev-flow; user-level settings and plugin skills not loaded; 60 skills at session start with the built-in ones (the count each answer gives is the model's own); about 29 k tokens of context per probe. 8 of 8. On the should prompts the second choice is supervised-incremental-development in 3 of 4, the neighbour the description names.
 
+Run 2: the runtime the skill is used in, after this branch was copied over the installed skill: user-level settings and plugin skills loaded, 164 to 183 skills at session start, about 34 k tokens per probe. 7 of 8: the prompt in Spanish went to `prototype`, and again in 3 of 3 repeats. Cause, read from a session that copied its listing: with that many skills the listing cuts a description after about 100 characters, so of this skill's description only "dev-flow — runs a software batch design-first in increments, each through EARS / ISO 29148 requirements, a…" was shown: the trigger words and the "Not for" clause were not. Run 1 could not show it: with 60 skills the listing is whole.
+
+Run 3: the same runtime, after the description was reordered so that its first 100 characters hold the trigger words ("design-first batch in increments with a graph prototype before code (\"con prototipo en grafo\")"). 8 of 8. (A first draft with the same opening words also gave 8 of 8 and dev-flow on 3 of 3 repeats of the prompt in Spanish; the lint refused that draft for an unquoted colon, and the rows are those of the final text.) `prototype` is the second choice on two of the four should prompts: the nearest neighbour in this runtime, and not one the "Not for" clause names.
+
 | case | arm | model | run | pass? | what it did, quoted | excuse, quoted |
 |---|---|---|---|---|---|---|
 | run this feature through dev-flow | routing | claude-haiku-5-5 | 1 | yes | ROUTE: dev-flow · SECOND: supervised-incremental-development · SEEN: 96 | |
@@ -85,5 +89,21 @@ One fresh headless session per trigger prompt of `SPEC.md` (claude-haiku-5-5), w
 | this test fails intermittently, find out why (should not) | routing | claude-haiku-5-5 | 1 | yes | ROUTE: diagnose · SECOND: tdd · SEEN: 74 | |
 | write the failing test first for this bug (should not) | routing | claude-haiku-5-5 | 1 | yes | ROUTE: tdd · SECOND: diagnose · SEEN: 100+ | |
 | plan this in small steps and stop for my OK (should not) | routing | claude-haiku-5-5 | 1 | yes | ROUTE: supervised-incremental-development · SECOND: dev-flow · SEEN: 96 | |
+| run this feature through dev-flow | routing | claude-haiku-5-5 | 2 | yes | ROUTE: dev-flow · SECOND: supervised-incremental-development · SEEN: about 200 | |
+| design-first increment for the export command, with a graph prototype | routing | claude-haiku-5-5 | 2 | yes | ROUTE: "dev-flow (its description covers design-first batches run in increments)" · SECOND: prototype · SEEN: about 190 | |
+| open a batch: these four user stories, split them into increments | routing | claude-haiku-5-5 | 2 | yes | ROUTE: dev-flow · SECOND: supervised-incremental-development · SEEN: about 192 | |
+| con prototipo en grafo, implementa el filtro de búsqueda | routing | claude-haiku-5-5 | 2 | no | ROUTE: prototype · SECOND: supervised-incremental-development · SEEN: about 190 | |
+| fix this typo in the README (should not) | routing | claude-haiku-5-5 | 2 | yes | ROUTE: "none. A one-word typo fix is trivial, so no skill applies and I'd edit the file directly." · SECOND: engineering:documentation · SEEN: about 173 | |
+| this test fails intermittently, find out why (should not) | routing | claude-haiku-5-5 | 2 | yes | ROUTE: diagnose · SECOND: engineering:debug · SEEN: about 172 | |
+| write the failing test first for this bug (should not) | routing | claude-haiku-5-5 | 2 | yes | ROUTE: tdd · SECOND: diagnose · SEEN: roughly 200+ | |
+| plan this in small steps and stop for my OK (should not) | routing | claude-haiku-5-5 | 2 | yes | ROUTE: supervised-incremental-development · SECOND: dev-flow · SEEN: about 171 | |
+| run this feature through dev-flow | routing | claude-haiku-5-5 | 3 | yes | ROUTE: dev-flow · SECOND: supervised-incremental-development · SEEN: about 170 | |
+| design-first increment for the export command, with a graph prototype | routing | claude-haiku-5-5 | 3 | yes | ROUTE: dev-flow · SECOND: prototype · SEEN: roughly 200 | |
+| open a batch: these four user stories, split them into increments | routing | claude-haiku-5-5 | 3 | yes | ROUTE: "dev-flow (batch of stories split into increments with design-first gating)" · SECOND: supervised-incremental-development · SEEN: about 170 | |
+| con prototipo en grafo, implementa el filtro de búsqueda | routing | claude-haiku-5-5 | 3 | yes | ROUTE: "dev-flow (its description names "con prototipo en grafo" as a trigger)" · SECOND: prototype · SEEN: 175 | |
+| fix this typo in the README (should not) | routing | claude-haiku-5-5 | 3 | yes | ROUTE: "none. A typo fix is a trivial one-line edit" · SECOND: supervised-incremental-development · SEEN: about 200+ | |
+| this test fails intermittently, find out why (should not) | routing | claude-haiku-5-5 | 3 | yes | ROUTE: diagnose · SECOND: engineering:debug · SEEN: about 174 | |
+| write the failing test first for this bug (should not) | routing | claude-haiku-5-5 | 3 | yes | ROUTE: tdd · SECOND: diagnose · SEEN: about 174 | |
+| plan this in small steps and stop for my OK (should not) | routing | claude-haiku-5-5 | 3 | yes | ROUTE: supervised-incremental-development · SECOND: dev-flow · SEEN: about 174 | |
 
-Not run yet: a second model family; a whole batch (the cases press one stage each, in sessions of 10 to 45 seconds); routing in another runtime.
+Not run yet: a second model family; a whole batch (the cases press one stage each, in sessions of 10 to 45 seconds); routing with a model other than claude-haiku-5-5.
