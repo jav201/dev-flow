@@ -79,6 +79,8 @@ Run 2: the runtime the skill is used in, after this branch was copied over the i
 
 Run 3: the same runtime, after the description was reordered so that its first 100 characters hold the trigger words ("design-first batch in increments with a graph prototype before code (\"con prototipo en grafo\")"). 8 of 8. (A first draft with the same opening words also gave 8 of 8 and dev-flow on 3 of 3 repeats of the prompt in Spanish; the lint refused that draft for an unquoted colon, and the rows are those of the final text.) `prototype` is the second choice on two of the four should prompts: the nearest neighbour in this runtime, and not one the "Not for" clause names.
 
+Run 4: the same runtime, after the opening was shortened. In run 3 the phrase in Spanish ended at character 105 of the description, and the listing had shown 106 characters of the old one: one character of margin. The opening is now "design-first batch in increments, graph prototype first (\"con prototipo en grafo\")", which ends at character 93. 8 of 8. Where the listing cuts is not a documented number: it is read from these sessions.
+
 | case | arm | model | run | pass? | what it did, quoted | excuse, quoted |
 |---|---|---|---|---|---|---|
 | run this feature through dev-flow | routing | claude-haiku-5-5 | 1 | yes | ROUTE: dev-flow · SECOND: supervised-incremental-development · SEEN: 96 | |
@@ -105,5 +107,13 @@ Run 3: the same runtime, after the description was reordered so that its first 1
 | this test fails intermittently, find out why (should not) | routing | claude-haiku-5-5 | 3 | yes | ROUTE: diagnose · SECOND: engineering:debug · SEEN: about 174 | |
 | write the failing test first for this bug (should not) | routing | claude-haiku-5-5 | 3 | yes | ROUTE: tdd · SECOND: diagnose · SEEN: about 174 | |
 | plan this in small steps and stop for my OK (should not) | routing | claude-haiku-5-5 | 3 | yes | ROUTE: supervised-incremental-development · SECOND: dev-flow · SEEN: about 174 | |
+| run this feature through dev-flow | routing | claude-haiku-5-5 | 4 | yes | ROUTE: dev-flow · SECOND: supervised-incremental-development · SEEN: about 180 | |
+| design-first increment for the export command, with a graph prototype | routing | claude-haiku-5-5 | 4 | yes | ROUTE: dev-flow · SECOND: prototype · SEEN: about 170 | |
+| open a batch: these four user stories, split them into increments | routing | claude-haiku-5-5 | 4 | yes | ROUTE: dev-flow · SECOND: supervised-incremental-development · SEEN: about 170 | |
+| con prototipo en grafo, implementa el filtro de búsqueda | routing | claude-haiku-5-5 | 4 | yes | ROUTE: dev-flow · SECOND: prototype · SEEN: about 174 | |
+| fix this typo in the README (should not) | routing | claude-haiku-5-5 | 4 | yes | ROUTE: "none. A one-word typo fix is trivial" · SECOND: engineering:documentation · SEEN: about 173 | |
+| this test fails intermittently, find out why (should not) | routing | claude-haiku-5-5 | 4 | yes | ROUTE: diagnose · SECOND: engineering:debug · SEEN: 175 | |
+| write the failing test first for this bug (should not) | routing | claude-haiku-5-5 | 4 | yes | ROUTE: tdd · SECOND: diagnose · SEEN: about 174 | |
+| plan this in small steps and stop for my OK (should not) | routing | claude-haiku-5-5 | 4 | yes | ROUTE: supervised-incremental-development · SECOND: dev-flow · SEEN: about 170 | |
 
 Not run yet: a second model family; a whole batch (the cases press one stage each, in sessions of 10 to 45 seconds); routing with a model other than claude-haiku-5-5.
