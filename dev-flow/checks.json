@@ -1,0 +1,17 @@
+{
+ "skill": "dev-flow",
+ "runner": {"source": "write-a-skill 2.1.0, commit 8a06cf7, scripts/run_checks.py",
+            "sha256": "cf7af49cda964455bfbeb78ed235398357bbb9c0692f9bc4c682edc84bb02f48"},
+ "defaults": {"tests": "tests"},
+ "stages": {
+  "E1": {"title": "Requirements", "checks": [
+   {"id": "E1-req-lint", "proves": "a user story in the story form is defined and each active requirement names a defined one (REC-1); each active statement has one shall with the system as subject (E1-1), starts with one of the five EARS forms and holds none of the listed second-condition words (E1-2, E1-3); it names no call form, test name or source file name (E1-6); it carries a pass threshold in the closed grammar and a negative control of at least 3 words that is not a listed placeholder (E1-9); split ids are checked when parent and children are in the file, and the slice is mapped (E1-12); a file over the size limit is noted as INFO, never as a failure (E0-3); a line outside the closed line grammar is a failure", "argv": ["{python}", "-I", "{skill}/scripts/req_lint.py", "--", "{req}"]},
+   {"id": "E1-trace", "proves": "every user story is named by an active requirement (REC-1)", "argv": ["{python}", "-I", "{skill}/scripts/trace_check.py", "--req", "{req}", "--stage", "E1", "--counts"]}
+  ]},
+  "E5": {"title": "Validate", "checks": [
+   {"id": "E5-req-lint", "proves": "a user story in the story form is defined and each active requirement names a defined one (REC-1); each active statement has one shall with the system as subject (E1-1), starts with one of the five EARS forms and holds none of the listed second-condition words (E1-2, E1-3); it names no call form, test name or source file name (E1-6); it carries a pass threshold in the closed grammar and a negative control of at least 3 words that is not a listed placeholder (E1-9); split ids are checked when parent and children are in the file, and the slice is mapped (E1-12); a file over the size limit is noted as INFO, never as a failure (E0-3); a line outside the closed line grammar is a failure", "argv": ["{python}", "-I", "{skill}/scripts/req_lint.py", "--", "{req}"]},
+   {"id": "E5-trace", "proves": "the trace has no gap: every user story is named, every requirement has a case and a test, every changed source file is named, and a 04-validation.md sits beside the requirements with its evidence paths listed in git, and E5-valid checks the commit (REC-1, E5-3); names are matched, not meanings", "argv": ["{python}", "-I", "{skill}/scripts/trace_check.py", "--req", "{req}", "--stage", "E5", "--base", "{base}", "--src", "{src}", "--tests", "{tests}", "--counts"]},
+   {"id": "E5-valid", "proves": "04-validation.md carries its five sections in the closed form and every evidence path it cites is in the HEAD commit (E5-3); a line outside the closed line grammar is a failure", "argv": ["{python}", "-I", "{skill}/scripts/valid_check.py", "{req}"]}
+  ]}
+ }
+}

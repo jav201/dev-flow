@@ -1,0 +1,136 @@
+"""O-1 (V-1, V-4), P-4: no word rule reads raw text. Every call of a regex method in the modules below goes through
+md_lines.forbids / md_lines.needs (the regex is passed to them, never called), or is made on a regex named in STRUCTURAL:
+regexes that read form, not words. Anything else fails, a regex this test does not know included (deny by default).
+Three forms hold the list shut: (a) an entry is keyed `<module file>:<receiver>` and excuses calls in its own module only;
+(b) a regex method that is not called on the spot (`f = SHALL_RE.search`, `map(SHALL_RE.match, xs)`) is an offence,
+whatever its receiver; (c) a `split` call is a string's only with no positional argument or a string literal as its first
+one, every other `split` call needs a STRUCTURAL receiver (so `rx = SHALL_RE; rx.split(t)` fails). Out of reach, and said
+so: `getattr(rx, "search")`, a regex built at call time, and values that came from readings(...) (they get no exemption:
+every word regex goes through the two helpers). To cover another module, add its file name to MODULES (and the structural
+regexes it calls to STRUCTURAL, each with its reason)."""
+import ast
+import os
+import unittest
+
+SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts")
+MODULES = ("req_parse.py", "req_lint.py", "valid_check.py")
+METHODS = {"search", "match", "fullmatch", "findall", "finditer", "sub", "split"}
+STRUCTURAL = {
+    "req_parse.py:T.ID_RE": "the form of a requirement, story or test id, read as trace_check reads it",
+    "req_parse.py:T.DEF_RE": "the definition form of a line (heading, bold lead, table row), shared with trace_check",
+    "req_parse.py:T.HEAD_RE": "the '#' form of a heading, shared with trace_check",
+    "req_parse.py:M.FIELD_RE": "the field form of a placed line, '- **Label:** value'",
+    "req_parse.py:NAMED_RE": "an id named in a value (M-6: not glued to a letter, a digit, '_' or '-')",
+    "req_parse.py:GONE_RE": "position only: the closing markup and the dash right after the id; the word is read by needs()",
+    "req_parse.py:BRACKET_RE": "the shape of the bracket at the end of a statement",
+    "req_parse.py:SEP_RE": "the commas and spaces between the ids of a story bracket",
+    "req_lint.py:T.ID_RE": "the form of a requirement, story or test id, read as trace_check reads it",
+    "req_lint.py:T.DEF_RE": "the definition form of a line (heading, bold lead, table row), shared with trace_check",
+    "req_lint.py:M.MARKER_RE": "a list marker at the start of a line",
+    "req_lint.py:P.NAMED_RE": "the same regex as NAMED_RE, read from req_parse",
+    "req_lint.py:ID_END_RE": "what may follow an id on its definition line (K-9)",
+    "valid_check.py:CLOSING_RE": "the closing #s of a heading line, a form",
+    "valid_check.py:NUMBER_RE": "the number at the very start of a heading title, a form",
+    "valid_check.py:HEAD_BAD_RE": "the characters a heading line may hold (printable ASCII, no markup character), a form",
+}
+
+
+def regex_names(tree):
+    """The module-level names bound to re.compile(...) in a module."""
+    out = set()
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and isinstance(node.value, ast.Call) and ast.unparse(node.value.func) == "re.compile":
+            out.update(t.id for t in node.targets if isinstance(t, ast.Name))
+    return out
+
+
+def is_string_split(node, known):
+    """(c): a `split` of a string has no positional argument or a string literal first, and its receiver is no regex."""
+    receiver = ast.unparse(node.func.value)
+    if receiver in known or receiver == "re" or receiver.endswith("_RE"):
+        return False
+    return not node.args or (isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str))
+
+
+def regex_calls(source):
+    """Each call of a regex method that is not a string's split: (line, receiver, method)."""
+    tree = ast.parse(source)
+    known = regex_names(tree)
+    return [(n.lineno, ast.unparse(n.func.value), n.func.attr) for n in ast.walk(tree)
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in METHODS
+            and not (n.func.attr == "split" and is_string_split(n, known))]
+
+
+def offences(source, module):
+    """(a) each call whose `<module>:<receiver>` is not STRUCTURAL; (b) each regex method taken as a value, not called."""
+    tree = ast.parse(source)
+    called = {id(n.func) for n in ast.walk(tree) if isinstance(n, ast.Call)}
+    found = [(line, f"{rx}.{m}") for line, rx, m in regex_calls(source) if f"{module}:{rx}" not in STRUCTURAL]
+    found += [(n.lineno, f"{ast.unparse(n)} taken as a value") for n in ast.walk(tree)
+              if isinstance(n, ast.Attribute) and n.attr in METHODS and id(n) not in called]
+    return sorted(found)
+
+
+def read(name):
+    with open(os.path.join(SCRIPTS, name), encoding="utf-8") as f:
+        return f.read()
+
+
+class WordRules(unittest.TestCase):
+    def test_no_word_regex_is_called_on_raw_text(self):
+        """O-1, P-4: in every covered module, a regex method is called only on a regex STRUCTURAL in that module."""
+        for name in MODULES:
+            with self.subTest(module=name):
+                self.assertEqual(offences(read(name), name), [], f"{name}: call these through md_lines.forbids / needs")
+
+    def test_structural_list_is_closed_and_explained(self):
+        """O-1, P-4(a): every STRUCTURAL entry is called in ITS module and carries a one-line reason; a stale entry would
+        let a word regex of the same name in later, and an entry of another module would excuse a call here."""
+        used = {f"{name}:{rx}" for name in MODULES for _, rx, _ in regex_calls(read(name))}
+        for key, why in STRUCTURAL.items():
+            with self.subTest(regex=key):
+                self.assertIn(key, used)
+                self.assertTrue(why.strip() and "\n" not in why)
+
+    def test_the_check_catches_each_direct_form(self):
+        """The checker itself: a word regex called directly, a regex bound in a loop, the `re` functions and an unknown
+        regex attribute are offences; the helpers, a STRUCTURAL regex and `str.split` are not."""
+        bad = ("import re\nSHALL_RE = re.compile('shall')\nSHALL_RE.search(t)\n", "for f in FORMS:\n    f.match(t)\n",
+               "import re\nre.search('x', t)\n", "import re\nre.sub('x', '', t)\n", "P.SHALL_RE.findall(t)\n", "T.OTHER_RE.split(t)\n")
+        for src in bad:
+            with self.subTest(src=src):
+                self.assertTrue(offences(src, "req_parse.py"))
+        good = "M.forbids(SHALL_RE, t)\nM.needs(SYS_RE, t)\nT.ID_RE.findall(t)\nt.split()\n'a b'.split(' ')\n"
+        self.assertEqual(offences(good, "req_parse.py"), [])
+
+    def test_p4a_an_entry_excuses_its_own_module_only(self):
+        """P-4(a): `GONE_RE.match` is structural in req_parse.py; the same call in req_lint.py or valid_check.py is an offence."""
+        src = "GONE_RE.match(text)\n"
+        self.assertEqual(offences(src, "req_parse.py"), [])
+        for other in ("req_lint.py", "valid_check.py"):
+            with self.subTest(module=other):
+                self.assertEqual(offences(src, other), [(1, "GONE_RE.match")])
+
+    def test_p4b_a_regex_method_taken_as_a_value_is_an_offence(self):
+        """P-4(b): `f = SHALL_RE.search` and `map(SHALL_RE.match, xs)` reach a regex without a call; a structural receiver is no
+        excuse. Neighbours: the same names called on the spot, and an attribute that is no regex method."""
+        for src in ("f = SHALL_RE.search\nf(t)\n", "list(map(SHALL_RE.match, xs))\n", "f = T.ID_RE.findall\n"):
+            with self.subTest(src=src):
+                self.assertTrue([o for o in offences(src, "req_parse.py") if "taken as a value" in o[1]])
+        for src in ("T.ID_RE.findall(t)\nM.forbids(SHALL_RE, t)\n", "n = SHALL_RE.pattern\nf = t.strip\n"):
+            with self.subTest(src=src):
+                self.assertEqual(offences(src, "req_parse.py"), [])
+
+    def test_p4c_split_is_a_strings_only_with_no_argument_or_a_literal(self):
+        """P-4(c): `rx = SHALL_RE; rx.split(t)` and `t.split(sep)` need a STRUCTURAL receiver and fail; `t.split()`,
+        `t.split(' ')`, `t.split(maxsplit=1)` and a STRUCTURAL regex's split are not offences."""
+        for src in ("rx = SHALL_RE\nrx.split(t)\n", "t.split(sep)\n", "SHALL_RE.split(' ')\n", "t.split(f' {x}')\n"):
+            with self.subTest(src=src):
+                self.assertTrue(offences(src, "req_parse.py"))
+        for src in ("t.split()\n", "t.split(' ')\n", "t.split(maxsplit=1)\n", "SEP_RE.split(t)\n"):
+            with self.subTest(src=src):
+                self.assertEqual(offences(src, "req_parse.py"), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

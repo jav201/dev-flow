@@ -10,4 +10,4 @@ A new line in the skill, a new check in `trace_check.py` or a new field in a rec
 
 1. Open an issue first for anything beyond a typo: what failed, in which run, and which line would have prevented it. The *reader report* template is the easiest way.
 2. Keep `dev-flow/SKILL.md` short: one sentence per practice, with its reason when the reason is not obvious.
-3. A change to `trace_check.py` comes with a test that fails without it: `python -m pytest dev-flow/test_trace_check.py`.
+3. A change to `trace_check.py` comes with a test that fails without it: `python -m unittest discover -s dev-flow/tests`.

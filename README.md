@@ -29,7 +29,7 @@ On a real project, MAJOR/HIGH findings on code dropped from 8 in a code-first in
 
 ## What it keeps
 
-Four records define the software: user stories, requirements, test cases and evidence. `dev-flow/trace_check.py` checks that they stay linked:
+Four records define the software: user stories, requirements, test cases and evidence. `dev-flow/scripts/trace_check.py` checks that they stay linked:
 
 - every story reaches a requirement;
 - every requirement has a test case and a test;
@@ -46,7 +46,7 @@ You need git, Python 3.11 or later for `trace_check.py`, and [Code-Wire](https:/
 ## Check an increment
 
 ```
-python dev-flow/trace_check.py --req .dev-flow/<increment>/01-requirements.md --base <base commit> --src <package>
+python dev-flow/scripts/trace_check.py --req .dev-flow/<increment>/01-requirements.md --base <base commit> --src <package>
 ```
 
 Exit 0 means no gap; each gap is one line. `--help` lists the checks and the batch-end form. Before E5 the EVID line is expected; a tester adds `--ids <patterns>` to check its own requirements.
