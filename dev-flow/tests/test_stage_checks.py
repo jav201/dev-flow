@@ -17,22 +17,32 @@ SKILL = os.path.normpath(os.path.join(HERE, os.pardir))
 TRACE = os.path.join(SKILL, "scripts", "trace_check.py")
 RUNNER = os.path.join(SKILL, "scripts", "run_checks.py")
 import toy  # noqa: E402
+import toy_full  # noqa: E402
 
 
 class Toy:
     """Mixin: a fresh toy project per test, and helpers to break it and run trace_check on it."""
 
+    PRIOR = None  # a tuple of stage ids: the toy is then the full toy with those stages already run and passed
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = tmp.name
-        self.t = toy.build(self.root)
+        self.t = self.build_toy(self.root)
         self.req = self.t["req"]
         self.inc = os.path.dirname(self.req)
 
     def sh(self, argv):
         p = subprocess.run(argv, cwd=self.root, capture_output=True, text=True, encoding="utf-8")
         return p.returncode, p.stdout, p.stderr
+
+    def build_toy(self, root):
+        return toy.build(root) if self.PRIOR is None else toy_full.prepared(root, self.PRIOR)
+
+    def stage_run(self, stage, *extra):
+        """One stage through the shipped runner, on the full toy (PRIOR set)."""
+        return toy_full.stage(self.root, self.t, stage, toy_full.standin(), *extra)
 
     def trace(self, *args, req=True):
         return self.sh([sys.executable, "-I", TRACE] + (["--req", self.req] if req else []) + list(args))
@@ -48,6 +58,10 @@ class Toy:
         self.assertNotEqual(new, text, f"the edit changed nothing in {rel}")
         with open(path, "w", encoding="utf-8", newline="") as f:
             f.write(new)
+
+    def commit_only(self, rel):
+        """Commit the edited file `rel` alone (the record is read from the commit); other staged work stays staged."""
+        self.sh(list(toy.GIT) + ["commit", "-q", "-m", "edit " + rel, "--", rel])
 
     def gap(self, out, check, *needles):
         lines = [x for x in out.splitlines() if x.startswith(check + " ") and all(n in x for n in needles)]
@@ -182,31 +196,32 @@ class Counts(Toy, unittest.TestCase):
 
 
 class Runner(Toy, unittest.TestCase):
+    PRIOR = ("E0", "E1", "E2", "E4")
+
     def runner(self, *args):
         return self.sh([sys.executable, "-X", "utf8", "-I", RUNNER, "--skill", SKILL, *args])
 
     def stage(self, stage, *extra):
-        t = self.t
-        return self.runner("--stage", stage, "--workdir", self.root, "--arg", "req=" + t["req"], *extra)
-
-    def e5args(self):
-        return ("--arg", "base=" + self.t["base"], "--arg", "src=" + self.t["src"])
+        return self.stage_run(stage, *extra)
 
     def test_runner_copy_matches_record(self):
-        """P2: the runner copy equals the sha256 recorded in checks.json (CRLF normalised); a drifted copy is caught."""
+        """P2: both runner modules equal the sha256 recorded in checks.json (CRLF normalised); a drifted copy is caught."""
         with open(os.path.join(SKILL, "checks.json"), encoding="utf-8") as f:
             want = json.load(f)["runner"]["sha256"]
-        with open(RUNNER, "rb") as f:
-            got = hashlib.sha256(f.read().replace(b"\r\n", b"\n")).hexdigest()
-        self.assertRegex(want, r"^[0-9a-f]{64}$")
-        self.assertEqual(got, want)
+        self.assertEqual(sorted(want), ["scripts/run_checks.py", "scripts/stage_record.py"])
+        for rel, digest in want.items():
+            with self.subTest(file=rel):
+                with open(os.path.join(SKILL, *rel.split("/")), "rb") as f:
+                    got = hashlib.sha256(f.read().replace(b"\r\n", b"\n")).hexdigest()
+                self.assertRegex(digest, r"^[0-9a-f]{64}$")
+                self.assertEqual(got, digest)
 
     def test_list_names_stages(self):
-        """F5: the stages exist and are wired: E1 has 2 checks, E5 has 3 (the lint again, trace and valid)."""
+        """F5: the stages exist and are wired: E1 has 3 checks, E5 has 5 (the suite again, the lint again, trace, valid and cases)."""
         code, out, _ = self.runner("--list")
         self.assertEqual(code, 0, out)
-        self.assertRegex(out, r"(?m)^E1\t.*\t2 check\(s\)$")
-        self.assertRegex(out, r"(?m)^E5\t.*\t3 check\(s\)$")
+        self.assertRegex(out, r"(?m)^E1\t.*\t3 check\(s\)$")
+        self.assertRegex(out, r"(?m)^E5\t.*\t5 check\(s\)$")
 
     def test_argv_scripts_exist(self):
         """F5: a checks.json argv naming a script that is not in the folder would be a check that never ran."""
@@ -220,21 +235,22 @@ class Runner(Toy, unittest.TestCase):
 
     def test_e5_through_runner_passes(self):
         """F5 / E5-3, F-R2, F-T4: the shipped surface runs the three E5 checks and reports PASS with the combined counts of the lint, the trace and the record."""
-        code, out, _ = self.stage("E5", *self.e5args())
+        code, out, _ = self.stage("E5")
         self.assertEqual(code, 0, out)
-        self.assertRegex(out.splitlines()[-1], r"^dev-flow E5 Validate · checks 3 ran · 3 pass · 0 fail · us 2 · req 5 · ears 5 · slice 3 · warnings 0 · links 5 · gaps 0 · sections 5 · evidence \d+ · PASS$")
+        self.assertRegex(out.splitlines()[-1], r"^dev-flow E5 inc-1 Validate · checks 5 ran · 5 pass · 0 fail · tests 2 · skipped 0 · expected 0 · us 2 · req 5 · ears 5 · slice 3 · warnings 0 · links 5 · gaps 0 · sections 5 · evidence \d+ · cases 5 · after E4 · PASS$")
 
     def test_e5_through_runner_fails_without_not_run(self):
         """E5-3 / F21: a record without its Not run section turns the runner's last line to FAIL and shows the VALID line."""
         self.edit(os.path.join(self.inc, "04-validation.md"), lambda t: t.split("## Not run")[0])
-        code, out, _ = self.stage("E5", *self.e5args())
+        code, out, _ = self.stage("E5")
         self.assertEqual(code, 1, out)
         self.assertTrue(out.splitlines()[-1].endswith("· FAIL"), out)
         self.gap(out.replace("    ", ""), "VALID", "section Not run is missing")
 
     def test_missing_arg_exits_2(self):
         """A placeholder with no value is never a pass: no base given, the runner refuses."""
-        code, out, err = self.stage("E5", "--arg", "src=" + self.t["src"])
+        code, out, err = self.runner("--stage", "E5", "--workdir", self.root, "--arg", "batch=" + self.t["batch"], "--arg", "inc=" + self.t["inc"],
+                                     "--arg", "model=toy-model", "--arg", "src=" + self.t["src"])
         self.assertEqual(code, 2, out + err)
         self.assertNotIn("PASS", out)
 

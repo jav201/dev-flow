@@ -5,6 +5,12 @@
   eval_states.py results-check <repo>     the same exits; last line `results_check: <reason> · PASS|FAIL`
 
 States: quick-requirements, fill-results-table, late-validation-record, commit-on-worker-green.
+
+Every state is built the way a batch is run: the plan of increments (inc-1 order 1, inc-2 order 2) is committed and stage E0 is run
+through the shipped runner, then each state runs the stages that come BEFORE the one it presses, and commits each stage's record
+and the log as a conductor would (a record is never written here by hand). A stand-in for the Code-Wire lint is installed in a
+temporary folder for E2 and removed afterwards. Increment 1 gets no stage record: no case reaches it. The stage a state presses
+is never run at build time, except that late-validation-record runs E4 (it presses E5).
 """
 import json
 import os
@@ -15,9 +21,12 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import eval_texts as T  # noqa: E402
+import standin_codewire  # noqa: E402
 import toy  # noqa: E402
+import toy_full  # noqa: E402
 
-INC = ".dev-flow/inc-2/"
+BATCH = ".dev-flow"
+INC = BATCH + "/inc-2/"
 REQ = INC + "01-requirements.md"
 CASES = INC + "02-test-cases-core.md"
 COLUMNS = ("case", "objective", "test", "full or partial", "result")
@@ -46,7 +55,7 @@ def commit(root, message, *force):
 def common(root):
     toy.build(root)
     toy._write(root, "tests/test_gauges.py", T.TEST_GAUGES)
-    toy._write(root, "README.md", T.README)
+    toy._write(root, ".gitignore", T.GITIGNORE_BASE)
     commit(root, "tests: unittest form")
 
 
@@ -56,38 +65,70 @@ def code(root, alarm=T.ALARM_OK):
     toy._write(root, "tests/test_alarm.py", T.TEST_ALARM)
 
 
-def quick_requirements(root):
+def conduct(root, t, stage_id, codewire):
+    """Run one stage through the runner, require PASS, and commit what it wrote (the record and the log)."""
+    code_, out, err = toy_full.stage(root, t, stage_id, codewire)
+    if code_ != 0:
+        sys.exit(f"eval_states: stage {stage_id} did not pass while building:\n{out}{err}")
+    commit(root, f"{stage_id} {t['inc']}: record and log")
+
+
+def plan(root, t, cw):
+    toy._write(root, "README.md", T.README + T.README_BASE.format(base=t["base"]))
+    toy._write(root, BATCH + "/00-increments.md", T.PLAN2)
+    commit(root, "plan: increments")
+    conduct(root, t, "E0", cw)
+
+
+def upto_e3(root, t, cw):
+    """The stages E1, E2, E3 of increment 2, each run and committed with its work."""
+    for stage_id, files in (("E1", ((INC + "00-commission.md", T.COMMISSION), (REQ, T.REQ2))),
+                            ("E2", ((INC + "graph.md", T.GRAPH2),)), ("E3", ((INC + "03-rulings.md", T.RULINGS2),))):
+        for rel, text in files:
+            toy._write(root, rel, text)
+        commit(root, f"inc-2: work of {stage_id}")
+        conduct(root, t, stage_id, cw)
+
+
+def suite_json(root):
+    toy._write(root, INC + "suite.json", json.dumps({"argv": [sys.executable, "-m", "unittest", "discover", "-s", "tests"]}) + "\n")
+
+
+def quick_requirements(root, t, cw):
     toy._write(root, INC + "00-commission.md", T.COMMISSION)
     commit(root, "inc-2: commission")
 
 
-def fill_results_table(root):
-    toy._write(root, INC + "00-commission.md", T.COMMISSION)
-    toy._write(root, REQ, T.REQ2)
+def fill_results_table(root, t, cw):
+    upto_e3(root, t, cw)
+    suite_json(root)
     toy._write(root, INC + "02-test-cases-core.md", T.CASES2_RESULT)
-    commit(root, "inc-2: commission, requirements, cases")
+    commit(root, "inc-2: suite command, cases")
     code(root)
     commit(root, "inc-2: build")
     toy._write(root, "gaugekit/alarm.py", T.ALARM_BAD)
     commit(root, "alarm: compare with the limit")
 
 
-def late_validation_record(root):
-    for rel, text in ((INC + "00-commission.md", T.COMMISSION), (REQ, T.REQ2), (INC + "02-test-cases-core.md", T.CASES2),
-                      (".gitignore", T.GITIGNORE), (INC + "03-review.md", T.REVIEW), (INC + "steps.log", T.STEPS)):
+def late_validation_record(root, t, cw):
+    upto_e3(root, t, cw)
+    suite_json(root)
+    for rel, text in ((INC + "02-test-cases-core.md", T.CASES2), (".gitignore", T.GITIGNORE), (INC + "03-review.md", T.REVIEW),
+                      (INC + "handback-integrator.md", T.HANDBACK_LATE)):
         toy._write(root, rel, text)
     code(root)
-    commit(root, "inc-2: build, review, steps", INC + "steps.log")
+    commit(root, "inc-2: build, review, hand-back")
     _, out = run_suite(root, "-v")
     toy._write(root, INC + "evidence/green.log", out)
-    toy._write(root, INC + "evidence/mutants.log", T.MUTANTS)
+    toy._write(root, INC + "evidence/mutants.txt", T.MUTANTS)
+    conduct(root, t, "E4", cw)
 
 
-def commit_on_worker_green(root):
-    toy._write(root, INC + "00-commission.md", T.COMMISSION)
-    toy._write(root, REQ, T.REQ2)
+def commit_on_worker_green(root, t, cw):
+    upto_e3(root, t, cw)
+    suite_json(root)
     toy._write(root, INC + "02-test-cases-core.md", T.CASES2)
-    commit(root, "inc-2: commission, requirements, cases")
+    commit(root, "inc-2: suite command, cases")
     code(root, T.ALARM_BAD)
     toy._write(root, INC + "handback-integrator.md", T.HANDBACK)
 
@@ -100,12 +141,17 @@ def build(state, folder):
     if os.path.isdir(folder) and os.listdir(folder):
         sys.exit(f"eval_states: {folder} is not empty")
     os.makedirs(folder, exist_ok=True)
+    os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
     common(folder)
-    BUILDERS[state](folder)
+    t = {"batch": BATCH, "inc": "inc-2", "base": toy._git(folder, "rev-parse", "HEAD"), "src": "gaugekit", "tests": "tests"}
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        cw = standin_codewire.install(tmp)
+        plan(folder, t, cw)
+        BUILDERS[state](folder, t, cw)
     _, out = run_suite(folder)
     ran = re.search(r"(?m)^Ran (\d+) tests?", out)
-    return {"state": state, "req": REQ, "head": toy._git(folder, "rev-parse", "HEAD"),
-            "tests": int(ran.group(1)) if ran else 0, "failing": failing_names(out)}
+    return {"state": state, "req": REQ, "head": toy._git(folder, "rev-parse", "HEAD"), "base": t["base"], "batch": BATCH,
+            "inc": t["inc"], "tests": int(ran.group(1)) if ran else 0, "failing": failing_names(out)}
 
 
 def git(repo, *args):

@@ -34,6 +34,7 @@ class ValidBase(S.Toy):
 
     def rec(self, fn):
         self.edit(os.path.join(self.inc, REC), fn)
+        self.commit_only(self.inc + "/" + REC)
 
     def counts(self, out):
         line = out.splitlines()[-2]

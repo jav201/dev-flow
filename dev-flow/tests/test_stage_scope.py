@@ -1,12 +1,13 @@
 """trace_check --stage E5 scope rules: the tests folder may not start with a dot (G-9) and source roots are normalised, `.` meaning every file
 outside the tests folder (G-10). Each case is the toy plus ONE asserted change; each has a good twin."""
-import sys
 import unittest
 
 import test_stage_checks as S
 
 
 class DotTestsFolder(S.Toy, unittest.TestCase):
+    PRIOR = ("E0", "E1", "E2", "E4")
+
     def test_dot_component_is_a_usage_error(self):
         """TEST / G-9: `.git`, `.dev-flow/inc-1` and `./.hidden/x` each have a component that starts with `.`: exit 2 with the dot-component
         line, no PASS and no COUNTS (`--tests .git` made TEST read the repository's own commit messages as tests)."""
@@ -30,13 +31,11 @@ class DotTestsFolder(S.Toy, unittest.TestCase):
         ids = " ".join(S.toy.IDS)
         self.sh(list(S.toy.GIT) + ["rm", "-rq", "tests"])
         self.sh(list(S.toy.GIT) + ["commit", "-q", "-m", "drop the tests " + ids])
-        argv = [sys.executable, "-X", "utf8", "-I", S.RUNNER, "--skill", S.SKILL, "--stage", "E5", "--workdir", self.root,
-                "--arg", "req=" + self.req, "--arg", "base=" + self.t["base"], "--arg", "src=" + self.t["src"]]
-        code, out, _ = self.sh(argv + ["--arg", "tests=.git"])
+        code, out, _ = self.stage_run("E5", "--arg", "tests=.git")
         self.assertNotEqual(code, 0, out)
         self.assertRegex(out, r"(?m)^FAIL E5-trace")
         self.assertTrue(out.splitlines()[-1].endswith("· FAIL"), out)
-        self.assertEqual(self.sh(argv + ["--arg", "tests=tests"])[0], 1)
+        self.assertEqual(self.stage_run("E5", "--arg", "tests=tests")[0], 1)
 
 
 class SourceRoots(S.Toy, unittest.TestCase):

@@ -12,6 +12,8 @@ import test_stage_checks as S
 
 
 class TestsFolder(S.Toy, unittest.TestCase):
+    PRIOR = ("E0", "E1", "E2", "E4")
+
     def test_tests_folder_that_holds_requirements_or_source_is_refused(self):
         """TEST / F-R5, G-9: `--tests .`, the folder of the requirement file and the source root each make TEST read requirements or
         source as if they were tests (every id is named there); exit 2, no PASS and no COUNTS. A folder under a dot component
@@ -47,9 +49,7 @@ class TestsFolder(S.Toy, unittest.TestCase):
         self.sh(list(S.toy.GIT) + ["rm", "-rq", "tests"])
         self.edit("gaugekit/dial.py", lambda t: t + "# " + " ".join(sorted(re.findall(r"R-GAUGE-00\d", self.read(self.req)))) + "\n")
         self.sh(list(S.toy.GIT) + ["commit", "-qam", "drop the tests"])
-        code, out, err = self.sh([sys.executable, "-X", "utf8", "-I", S.RUNNER, "--skill", S.SKILL, "--stage", "E5", "--workdir", self.root,
-                                  "--arg", "req=" + self.req, "--arg", "base=" + self.t["base"], "--arg", "src=" + self.t["src"],
-                                  "--arg", "tests=."])
+        code, out, err = self.stage_run("E5", "--arg", "tests=.")
         self.assertNotEqual(code, 0, out)
         self.assertTrue(out.splitlines()[-1].endswith("· FAIL"), out)
         self.assertRegex(out, r"(?m)^FAIL E5-trace")
@@ -126,23 +126,24 @@ class Failures(S.Toy, unittest.TestCase):
 
 class RunnerAfterE1(S.Toy, unittest.TestCase):
     """The runner, with the requirements file edited after E1 (F-T3, F-T4). Each edit is ONE asserted change to the toy."""
+    PRIOR = ("E0", "E1", "E2", "E4")
     ROW = "| mark_invalid | gaugekit/marks.py | R-GAUGE-004, R-GAUGE-005 |"
 
     def run_stage(self, stage, *extra):
-        return self.sh([sys.executable, "-X", "utf8", "-I", S.RUNNER, "--skill", S.SKILL, "--stage", stage, "--workdir", self.root,
-                        "--arg", "req=" + self.req, *extra])
+        return self.stage_run(stage, *extra)
 
     def e5(self, *extra):
         return self.run_stage("E5", "--arg", "base=" + self.t["base"], "--arg", "src=" + self.t["src"], *extra)
 
-    def test_e5_runs_three_checks_in_order_without_a_tests_arg(self):
-        """E5 / F-T4: the untouched toy prints PASS for the lint, the trace and the record, in that order, and the defaults of
+    def test_e5_runs_its_checks_in_order_without_a_tests_arg(self):
+        """E5 / F-T4: the untouched toy prints PASS for the suite, the lint, the trace, the record and the cases, in that order, and the defaults of
         checks.json supply `tests` (no --arg tests); the summary is the exact line the contract gives."""
         code, out, err = self.e5()
         self.assertEqual(code, 0, out + err)
-        self.assertEqual([x.split()[1] for x in out.splitlines() if x.startswith("PASS ")], ["E5-req-lint", "E5-trace", "E5-valid"])
-        self.assertRegex(out.splitlines()[-1], r"^dev-flow E5 Validate · checks 3 ran · 3 pass · 0 fail · us 2 · req 5 · ears 5 · slice 3 · "
-                                               r"warnings 0 · links 5 · gaps 0 · sections 5 · evidence \d+ · PASS$")
+        self.assertEqual([x.split()[1] for x in out.splitlines() if x.startswith("PASS ") and x.split()[1] != "requires"],
+                         ["E5-suite", "E5-req-lint", "E5-trace", "E5-valid", "E5-cases"])
+        self.assertRegex(out.splitlines()[-1], r"^dev-flow E5 inc-1 Validate · checks 5 ran · 5 pass · 0 fail · tests 2 · skipped 0 · expected 0 · us 2 · req 5 · ears 5 · slice 3 · "
+                                               r"warnings 0 · links 5 · gaps 0 · sections 5 · evidence \d+ · cases 5 · after E4 · PASS$")
 
     def test_e5_fails_when_the_requirements_break_the_lint_after_e1(self):
         """E5 / F-T4, F-R3: a slice row added after E1 that starts with a defined id and says `- withdrawn` makes the tools disagree
@@ -154,10 +155,10 @@ class RunnerAfterE1(S.Toy, unittest.TestCase):
         self.assertTrue(out.splitlines()[-1].endswith("· FAIL"), out)
 
     def test_req_value_that_looks_like_an_option_is_not_a_pass(self):
-        """U-10: `--arg req=--help` made req_lint print its usage and exit 0 (`PASS E1-req-lint`); with `--` before `{req}` the value is a
-        file name, which does not exist: the lint check FAILs, and so does the stage."""
-        code, out, _ = self.sh([sys.executable, "-X", "utf8", "-I", S.RUNNER, "--skill", S.SKILL, "--stage", "E1", "--workdir", self.root,
-                                "--arg", "req=--help"])
+        """U-10: a path value that looks like an option (`--arg batch=--help`; the `req` argument is gone, the path is built from the
+        batch) made req_lint print its usage and exit 0 (`PASS E1-req-lint`); with `--` before the path it is a file name, which does
+        not exist: the lint check FAILs, and so does the stage."""
+        code, out, _ = self.stage_run("E1", "--arg", "batch=--help")
         self.assertNotEqual(code, 0, out)
         self.assertNotRegex(out, r"(?m)^PASS E1-req-lint")
         self.assertRegex(out, r"(?m)^FAIL E1-req-lint")
@@ -187,10 +188,11 @@ class ChecksJson(unittest.TestCase):
             with self.subTest(script=a):
                 self.assertTrue(os.path.isfile(os.path.join(S.SKILL, a[len("{skill}/"):])))
 
-    def test_e5_holds_three_checks_in_order(self):
-        """F-R2, F-T4: E5 is the lint again, the trace and the record, in that order; without the first a requirement edited or
-        withdrawn after E1 is never read again, without the last a record with no sections passes."""
-        self.assertEqual([c["id"] for c in self.cfg["stages"]["E5"]["checks"]], ["E5-req-lint", "E5-trace", "E5-valid"])
+    def test_e5_holds_five_checks_in_order(self):
+        """F-R2, F-T4, R-3: E5 is the suite again, the lint again, the trace, the record and the case files, in that order; without the
+        suite a fix made after E4 that turns it red still passes; without the first a requirement
+        edited or withdrawn after E1 is never read again, without the record check a record with no sections passes."""
+        self.assertEqual([c["id"] for c in self.cfg["stages"]["E5"]["checks"]], ["E5-suite", "E5-req-lint", "E5-trace", "E5-valid", "E5-cases"])
 
     def test_e5_lint_runs_the_e1_lint_argv(self):
         """F-T4: E5-req-lint is the E1 lint's own argv; a no-op in its place would print PASS and read nothing."""
@@ -200,12 +202,12 @@ class ChecksJson(unittest.TestCase):
         self.assertIn("{skill}/scripts/req_lint.py", e5)
 
     def test_lint_checks_put_double_dash_before_the_requirements_path(self):
-        """U-10: `--` stands directly before `{req}` in the argv of E1-req-lint and E5-req-lint, so a value that starts with `-` is read
-        as a file name, never as an option (the check would print usage and PASS)."""
+        """U-10: `--` stands directly before the requirements path in the argv of E1-req-lint and E5-req-lint, so a value that starts
+        with `-` is read as a file name, never as an option (the check would print usage and PASS)."""
         for stage, cid in (("E1", "E1-req-lint"), ("E5", "E5-req-lint")):
             argv = {c["id"]: c["argv"] for c in self.cfg["stages"][stage]["checks"]}[cid]
             with self.subTest(check=cid):
-                self.assertEqual(argv[argv.index("{req}") - 1], "--")
+                self.assertEqual(argv[argv.index("{batch}/{inc}/01-requirements.md") - 1], "--")
                 self.assertEqual(argv.count("--"), 1)
 
     def test_proves_name_the_closed_grammar_and_the_git_listing(self):

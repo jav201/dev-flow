@@ -11,26 +11,22 @@ CTL1 = "a mutant that fixes the angle at zero"
 
 
 class E1Runner(S.Toy, unittest.TestCase):
+    PRIOR = ("E0",)
+
     def stage(self, *extra):
-        return self.runner_run("--stage", "E1", "--workdir", self.root, *extra)
-
-    def runner_run(self, *args):
-        return self.sh([sys.executable, "-X", "utf8", "-I", S.RUNNER, "--skill", S.SKILL, *args])
-
-    def req_arg(self):
-        return ("--arg", "req=" + self.req)
+        return self.stage_run("E1", *extra)
 
     def test_e1_passes(self):
         """E1 / REC-1, E1-9 (F21, F10): the toy passes both checks and the last line carries the lint and trace counts."""
-        code, out, _ = self.stage(*self.req_arg())
+        code, out, _ = self.stage()
         self.assertEqual(code, 0, out)
-        pat = r"^dev-flow E1 Requirements · checks 2 ran · 2 pass · 0 fail · us 2 · req 5 · ears 5 · slice \d+ · warnings 0 · links 1 · gaps 0 · PASS$"
+        pat = r"^dev-flow E1 inc-1 Requirements · checks 3 ran · 3 pass · 0 fail · increments 1 · stories 2 · us 2 · req 5 · ears 5 · slice \d+ · warnings 0 · links 1 · gaps 0 · after E0 · PASS$"
         self.assertRegex(out.splitlines()[-1], pat)
 
     def test_emptied_control_fails_the_lint_only(self):
         """E1-9 / F10: an emptied negative control fails the stage on E1-req-lint; E1-trace still passes (one check, not both)."""
         self.edit(self.req, lambda t: t.replace(CTL1, ""))
-        code, out, _ = self.stage(*self.req_arg())
+        code, out, _ = self.stage()
         self.assertEqual(code, 1, out)
         self.assertTrue(out.splitlines()[-1].endswith("· FAIL"), out)
         self.assertRegex(out, r"(?m)^\s*FAIL E1-9 R-GAUGE-001:")
@@ -40,7 +36,7 @@ class E1Runner(S.Toy, unittest.TestCase):
     def test_unnamed_story_fails_the_trace_only(self):
         """REC-1 / F21: a story no requirement names fails E1-trace with its US line; the lint check still passes."""
         self.edit(self.req, lambda t: t.replace("## Requirements", "**US-3.** As an operator, I want a hum.\n\n## Requirements", 1))
-        code, out, _ = self.stage(*self.req_arg())
+        code, out, _ = self.stage()
         self.assertEqual(code, 1, out)
         self.assertRegex(out, r"(?m)^FAIL E1-trace")
         self.assertRegex(out, r"(?m)^PASS E1-req-lint")
@@ -51,15 +47,16 @@ class E1Runner(S.Toy, unittest.TestCase):
         counted active, and E1 passed; now E1 fails on E1-req-lint with the PARSE line naming the id."""
         row = "| hold_reading | gaugekit/pipeline.py | R-GAUGE-003 |"
         self.edit(self.req, lambda t: t.replace(row, "| R-GAUGE-003 - withdrawn | gaugekit/pipeline.py | R-GAUGE-003 |"))
-        code, out, _ = self.stage(*self.req_arg())
+        code, out, _ = self.stage()
         self.assertEqual(code, 1, out)
         self.assertTrue(out.splitlines()[-1].endswith("· FAIL"), out)
         self.assertRegex(out, r"(?m)^FAIL E1-req-lint")
         self.assertRegex(out, r"(?m)^\s*FAIL PARSE \S+:\d+: R-GAUGE-003 is defined on a line the lint did not read")
 
-    def test_missing_req_arg_exits_2(self):
-        """P2: a stage run without its req value is refused, not passed."""
-        code, out, err = self.stage()
+    def test_missing_inc_arg_exits_2(self):
+        """P2: a stage run without its inc value (every path is built from it) is refused, not passed."""
+        code, out, err = self.sh([sys.executable, "-X", "utf8", "-I", S.RUNNER, "--skill", S.SKILL, "--stage", "E1", "--workdir", self.root,
+                                  "--arg", "batch=" + self.t["batch"], "--arg", "model=toy-model"])
         self.assertEqual(code, 2, out + err)
         self.assertNotIn("PASS", out)
 

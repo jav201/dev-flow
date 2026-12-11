@@ -3,8 +3,9 @@
 You get your group's requirements and examples, your graph nodes and `interfaces.md`, never the implementation.
 The AT tester writes `02-test-cases-AT.md`, and its id patterns are the HLRs its ATs verify.
 
-1. Write the cases first, in `02-test-cases-<group>.md`, one row per alternative of a requirement:
-   `<requirement id>/<n> | example id | test name | full or partial`. Then the tests.
+1. Write the cases first, in `02-test-cases-<group>.md`, one row per alternative of a requirement, columns
+   `Case | Example | Test | Full or partial` (`Case` is `<requirement id>/<n>`). Then the tests. The table has
+   no result column, and no line outside it names a requirement id: a result lives in the run's transcript. [case: 918 rows still said not_run]
 2. Take each expected value from its example: load the committed example data or compute it in the test;
    never retype it. Never count a position, length or width by hand: assert on the text you find.
    [case: 27 hand-counted slices off by one]

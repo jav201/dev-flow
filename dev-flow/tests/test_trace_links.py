@@ -22,7 +22,7 @@ class Placed(S.Toy):
         self.top = os.path.realpath(tmp.name)
         self.root = os.path.join(self.top, self.PARENT)
         os.makedirs(self.root)
-        self.t = S.toy.build(self.root)
+        self.t = self.build_toy(self.root)
         self.req = self.t["req"]
         self.inc = os.path.dirname(self.req)
         S.toy._write(self.top, "sibling/test_gauges.py", S.toy.TESTS)
@@ -44,6 +44,8 @@ class Placed(S.Toy):
 
 @unittest.skipUnless(hasattr(os, "symlink"), "no os.symlink on this platform")
 class Links(Placed, unittest.TestCase):
+    PRIOR = ("E0", "E1", "E2", "E4")
+
     def test_link_to_the_git_folder_is_refused(self):
         """TEST / H-1: `linked -> .git` is read as the folder it points to, which starts with a dot: exit 2 with the dot-component
         message and no PASS (the link name alone is visible, so before H-1 it passed)."""
@@ -57,9 +59,7 @@ class Links(Placed, unittest.TestCase):
         self.sh(list(S.toy.GIT) + ["rm", "-rq", "tests"])
         self.sh(list(S.toy.GIT) + ["commit", "-q", "-m", "drop the tests " + IDS])
         self.link("linked", ".git")
-        argv = [sys.executable, "-X", "utf8", "-I", S.RUNNER, "--skill", S.SKILL, "--stage", "E5", "--workdir", self.root,
-                "--arg", "req=" + self.req, "--arg", "base=" + self.t["base"], "--arg", "src=" + self.t["src"]]
-        code, out, _ = self.sh(argv + ["--arg", "tests=linked"])
+        code, out, _ = self.stage_run("E5", "--arg", "tests=linked")
         self.assertNotEqual(code, 0, out)
         self.assertRegex(out, r"(?m)^FAIL E5-trace")
         self.assertTrue(out.splitlines()[-1].endswith("· FAIL"), out)

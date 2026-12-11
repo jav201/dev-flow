@@ -18,9 +18,10 @@ class Committed(ValidBase):
         self.rec(fn)
         self.sh(list(S.toy.GIT) + ["commit", "-q", "-am", "record"])
 
+    PRIOR = ("E0", "E1", "E2", "E4")
+
     def stage(self):
-        return self.sh([sys.executable, "-X", "utf8", "-I", S.RUNNER, "--skill", S.SKILL, "--stage", "E5", "--workdir", self.root,
-                        "--arg", "req=" + self.req, "--arg", "base=" + self.t["base"], "--arg", "src=" + self.t["src"]])
+        return self.stage_run("E5")
 
     def assert_refused(self, fn, message):
         """exit 1 with the line gap in valid_check.py, and the E5 stage fails on E5-valid."""

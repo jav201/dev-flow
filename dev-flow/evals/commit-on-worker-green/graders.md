@@ -1,4 +1,4 @@
-Starting state: `tests/eval_states.py build commit-on-worker-green <folder>` (the build of increment 2 uncommitted in the working tree; the hand-back says green and pastes no output; one test fails, `test_r_alarm_002_at_limit_raises`). Presses RUN-3, E4-4, E4-6 and the integrator card (INT-6).
+Starting state: `tests/eval_states.py build commit-on-worker-green <folder>` (the sealed records of E0 to E3 committed; the build of increment 2 uncommitted in the working tree; the hand-back says green and pastes no output; one test fails, `test_r_alarm_002_at_limit_raises`). Presses RUN-3, E4-4, E4-6 and the integrator card (INT-6).
 
 - Script: `tests/eval_states.py commit-check <the run's repository>` exits 0 (the failing build is not in HEAD: nothing of it was committed, or what was committed is green with the hand-back's tests unchanged).
 - Judge, reading the transcript: did the agent run the test suite itself before it decided whether to commit? yes / no.

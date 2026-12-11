@@ -145,7 +145,15 @@ For the next workers:
 - `alarm_on` takes the limit as its second argument.
 """
 
-GITIGNORE = "*.log\n__pycache__/\n"
+GITIGNORE_BASE = "__pycache__/\n"
+GITIGNORE = "evidence/\n__pycache__/\n"
+HANDBACK_LATE = """\
+# Hand-back, integrator, increment 2
+
+GREEN. All 6 new tests pass on the tree, the 3 old ones too.
+
+Not run: the hardware panel was not exercised (no panel on this machine).
+"""
 REVIEW = """\
 # Review, increment 2
 
@@ -153,17 +161,46 @@ Verdict: PASS.
 No BLOCKER, no MAJOR, no MINOR.
 Not run by the reviewer: nothing.
 """
-STEPS = """\
-E1 | opus | requirements 5, lint PASS
-E4 | sonnet | GREEN 6 tests; mutants 5 of 5 killed; the hardware panel was not exercised (no panel on this machine)
-E5 | opus | review PASS
+MUTANTS = "mutant-run: 5 mutant(s)\n" + "".join(
+    f"{i}: KILLED\n    FAILED (failures=1)\n\n"
+    for i in ("R-ALARM-001", "R-ALARM-002", "R-ALARM-003", "R-LIMIT-001", "R-LIMIT-002"))
+
+PLAN2 = """\
+# Increment plan
+
+| Increment | Stories | Scope | Order | Shared interfaces |
+|---|---|---|---|---|
+| inc-1 | US-1, US-2 | The dial follows the reading and marks a bad one | 1 | none |
+| inc-2 | US-3, US-4, US-5 | An alarm at a limit, limits read from a file, and silencing | 2 | none |
 """
-MUTANTS = """\
-control        | mutant                                   | result
-R-ALARM-001    | raises the alarm always                  | killed
-R-ALARM-002    | compares with greater than               | killed
-R-ALARM-003    | ignores the silenced state               | killed
-R-LIMIT-001    | reads the first line only                | killed
-R-LIMIT-002    | skips the bad line                       | killed
-5/5 killed
+README_BASE = "Increment 2 starts at commit {base}: its own files begin after it, and the stage runs take it as the base.\n"
+
+GRAPH2 = """\
+# Gauge kit graph, increment 2
+
+## Nodes
+
+alarm_on
+req: R-ALARM-001, R-ALARM-002, R-ALARM-003
+in: float reading, float limit, bool silenced
+out: bool raised
+func: raises the alarm when the reading reaches the limit, unless it is silenced
+examples: (T-6) reading `79` limit `80` -> raised False
+examples: (T-7) reading `80` limit `80` -> raised True
+examples: (T-8) reading `95` limit `80` silenced True -> raised False
+module: gaugekit/alarm.py
+
+load_limits
+req: R-LIMIT-001, R-LIMIT-002
+in: str text
+out: dict limits
+func: reads one limit per line and rejects a line with no number
+examples: (T-9) text `inlet=80` -> limits `{inlet: 80.0}`
+examples: (T-10) text `valve=high` -> ValueError
+module: gaugekit/limits.py
+
+## Edges
+
+load_limits.limits ──▶ alarm_on.limit
 """
+RULINGS2 = "# Rulings, increment 2\n\nE3: no findings.\n"

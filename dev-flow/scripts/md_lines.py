@@ -240,3 +240,17 @@ def load(path):
         finds.append((st.fence, "fence is never closed: add a line of three backticks"))
     finds.sort(key=lambda f: f[0])
     return lines, finds
+
+
+def tables(lines):
+    """The tables of a file as lists of Lines (head, delim, data rows), as a reader groups them."""
+    out, cur = [], None
+    for line in lines:
+        if line.role == "head":
+            cur = [line]
+            out.append(cur)
+        elif line.role and cur is not None:
+            cur.append(line)
+        else:
+            cur = None
+    return out

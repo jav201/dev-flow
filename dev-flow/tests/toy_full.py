@@ -1,0 +1,138 @@
+"""Test support: the invented gauge-kit toy grown into a whole batch of one increment, and a way to run the stage chain on it.
+
+  python3 toy_full.py <folder>     builds the full toy there, runs E0 to END and prints each stage's output
+
+build(root) is toy.build(root) plus one commit holding everything every stage needs to pass. stage(...) runs one stage through the
+shipped runner; run_all(...) runs E0, E1, E2, E3, E4, E5, END in order. With the environment variable CODEWIRE set, the command
+line uses that Code-Wire checkout instead of the stand-in lint.
+"""
+import atexit
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import standin_codewire  # noqa: E402
+import toy  # noqa: E402
+
+SKILL = os.path.normpath(os.path.join(HERE, os.pardir))
+RUNNER = os.path.join(SKILL, "scripts", "run_checks.py")
+BATCH, INC, MODEL = ".dev-flow", "inc-1", "toy-model"
+STAGES = ("E0", "E1", "E2", "E3", "E4", "E5", "END")
+PLAN = """\
+# Increment plan
+
+| Increment | Stories | Scope | Order | Shared interfaces |
+|---|---|---|---|---|
+| inc-1 | US-1, US-2 | The dial follows the reading and marks a bad one | 1 | none |
+"""
+RULINGS = "# Rulings, increment 1\n\nE3: no findings.\n"
+DIAL_TEST = """\
+import unittest
+
+from gaugekit.dial import render_needle
+
+
+class DialTest(unittest.TestCase):
+    def test_needle_follows_the_angle(self):
+        self.assertEqual(render_needle(90), 90)
+
+    def test_needle_wraps_at_a_full_turn(self):
+        self.assertEqual(render_needle(450), 90)
+"""
+MUTANTS = "mutant-run: 5 mutant(s)\n" + "".join(f"{i}: KILLED\n    FAILED (failures=1)\n\n" for i in toy.IDS)
+CANON = "# Requirements canon, gauge kit\n\n" + "".join(f"- {i}\n" for i in toy.IDS)
+NODES = (("render_needle", "gaugekit/dial.py"), ("hold_reading", "gaugekit/pipeline.py"), ("mark_invalid", "gaugekit/marks.py"))
+EXTRACT = {"marks": [], "graph_nodes": [{"module": m, "name": n} for n, m in NODES], "calls": [], "findings": [], "parse_failures": []}
+
+
+def build(root):
+    """Build the toy and add, in one commit, the files of a whole batch. Returns toy.build's dict plus batch and inc."""
+    t = toy.build(root)
+    inc = f"{BATCH}/{INC}/"
+    suite = {"argv": [sys.executable, "-m", "unittest", "discover", "-s", "tests"]}
+    files = ((f"{BATCH}/00-increments.md", PLAN), (inc + "graph.md", standin_codewire.GRAPH),
+             (inc + "03-rulings.md", RULINGS), (inc + "suite.json", json.dumps(suite) + "\n"),
+             ("tests/test_dial.py", DIAL_TEST), (inc + "evidence/mutants.txt", MUTANTS),
+             ("REQUIREMENTS.md", CANON), (".gitignore", "__pycache__/\n*.pyc\n"), (f"{BATCH}/05-corrections.md", "No failures.\n"),
+             (f"{BATCH}/extract/extract.json", json.dumps(EXTRACT) + "\n"))
+    for rel, text in files:
+        toy._write(root, rel, text)
+    toy._git(root, "add", "-A")
+    toy._git(root, "commit", "-q", "-m", "whole batch")
+    return dict(t, batch=BATCH, inc=INC)
+
+
+def stage(root, t, stage_id, codewire, *extra):
+    """Run one stage through the runner in root; returns (exit code, stdout, stderr)."""
+    argv = [sys.executable, "-X", "utf8", "-I", RUNNER, "--skill", SKILL, "--stage", stage_id, "--workdir", root,
+            "--arg", "batch=" + t["batch"]]
+    if stage_id not in ("E0", "END"):
+        argv += ["--arg", "inc=" + t["inc"]]
+    argv += ["--arg", "model=" + MODEL]
+    if stage_id in ("E4", "E5", "END"):
+        argv += ["--arg", "base=" + t["base"], "--arg", "src=" + t["src"]]
+    if stage_id in ("E2", "END") and codewire:
+        argv += ["--arg", "codewire=" + codewire]
+    p = subprocess.run(argv + list(extra), cwd=root, capture_output=True, text=True, encoding="utf-8")
+    return p.returncode, p.stdout, p.stderr
+
+
+def run_all(root, t, codewire):
+    """Run E0, E1, E2, E3, E4, E5, END in order; returns the list of (exit code, stdout, stderr)."""
+    return [stage(root, t, s, codewire) for s in STAGES]
+
+
+_CACHE = {}
+
+
+def _cached(key, make):
+    if key not in _CACHE:
+        tmp = tempfile.mkdtemp(prefix="toy-full-")
+        atexit.register(shutil.rmtree, tmp, True)
+        _CACHE[key] = make(tmp)
+    return _CACHE[key]
+
+
+def standin():
+    """A stand-in Code-Wire checkout that lives until the process ends."""
+    return _cached("standin", standin_codewire.install)
+
+
+def prepared(root, prior):
+    """Copy a full toy whose stages `prior` (a tuple of stage ids) already ran and passed into root; returns build's dict.
+
+    The template is built once per process, so a test that needs a chain behind it pays a folder copy, not seven runs."""
+    def make(tmp):
+        folder = os.path.join(tmp, "toy")
+        os.makedirs(folder)
+        t = build(folder)
+        for s in prior:
+            code, out, err = stage(folder, t, s, standin())
+            assert code == 0, f"{s} did not pass on the full toy:\n{out}{err}"
+        return folder, t
+    folder, t = _cached(("prepared",) + tuple(prior), make)
+    shutil.copytree(folder, root, dirs_exist_ok=True)
+    return dict(t)
+
+
+def main(folder):
+    os.makedirs(folder, exist_ok=True)
+    t = build(folder)
+    codewire = os.environ.get("CODEWIRE")
+    with tempfile.TemporaryDirectory() as tmp:
+        codewire = codewire or standin_codewire.install(tmp)
+        for s, (code, out, err) in zip(STAGES, run_all(folder, t, codewire)):
+            print(f"=== {s} exit {code}")
+            print(out + err, end="")
+    return 0
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit("usage: toy_full.py <folder>")
+    sys.exit(main(sys.argv[1]))

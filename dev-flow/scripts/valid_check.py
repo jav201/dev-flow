@@ -35,7 +35,9 @@ path and nothing else (`evidence/green.txt`). Whitespace anywhere in it, at its 
 holds `evidence/` is a gap: cite it in a code span. Every cited path has no `..` and is in the HEAD commit (`git ls-tree -r -l HEAD`),
 found from the record's folder or from the repository root. It must be one non-empty regular file: a wildcard (`*`, `?`, `[`) or a folder
 is the gap `which is not one committed file`; a link or a submodule is `which is not a regular file`; an empty file is `which is an empty
-file`. A file that is staged but not committed does not count. The record itself is read from the working tree (a limit, deferred).
+file`. A file that is staged but not committed does not count. The record itself must be in the HEAD commit as a regular file and the same as the
+file on disk (blob id of `git ls-tree` against `git hash-object`): `<record> is not committed`, `<record> is not a regular file in the commit`,
+`<record> differs from its commit: commit it, then run the stage`. These are checked whenever the record exists, besides every other check.
 
 Output: one line per gap, `VALID  <record>:<line>: <message>`, `VALID  <record>: section <Name> <fault>` or
 `VALID  <record> cites <path>, <fault>`; then `COUNTS {"sections": <sections with no fault>, "evidence": <distinct paths cited>}`; then
@@ -202,10 +204,30 @@ def evidence_gaps(record, cited, tracked):
     return gaps + [f"{record} cites {p}, {fault}" for p, fault in faults if fault]
 
 
+def commit_gaps(record, tree):
+    """The gaps of the record file against the HEAD commit (REC-3, REC-4): committed, a regular file, the same as on disk."""
+    meta = tree.get(record)
+    if not meta:
+        return [f"{record} is not committed"]
+    fields = meta.split()
+    if fields[0] not in ("100644", "100755"):
+        return [f"{record} is not a regular file in the commit"]
+    if fields[2] != T.git("hash-object", "--", record)[0]:
+        return [f"{record} differs from its commit: commit it, then run the stage"]
+    return []
+
+
 def check_record(record):
     """-> (gap lines, sections with no fault, evidence paths cited)."""
     if not os.path.isfile(record):
         return [f"{record} is missing"], 0, 0
+    tree = {path: meta for meta, _, path in (line.partition("\t") for line in T.git("ls-tree", "-r", "-l", "HEAD"))}
+    gaps, good, cited = check_text(record, tree)
+    return commit_gaps(record, tree) + gaps, good, cited
+
+
+def check_text(record, tree):
+    """-> (gap lines, sections with no fault, evidence paths cited) of the record's text."""
     try:
         lines, finds = md_lines.load(record)
     except UnicodeDecodeError:
@@ -218,8 +240,7 @@ def check_record(record):
     gaps = [f"{record}:{n}: {msg}" for n, msg in sorted(finds + heads + fenced)] + gaps
     cited = sorted({p for line in lines for p in cites(line)})
     if cited:
-        tree = [line.partition("\t") for line in T.git("ls-tree", "-r", "-l", "HEAD")]
-        gaps += evidence_gaps(record, cited, {path: size_of(meta) for meta, _, path in tree})
+        gaps += evidence_gaps(record, cited, {path: size_of(meta) for path, meta in tree.items()})
     return gaps, good, len(cited)
 
 

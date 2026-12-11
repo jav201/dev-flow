@@ -8,16 +8,13 @@
   CANON  every active requirement is in --canon (batch end)
 Requirement ids are HLR-, LLR- or R-<AREA>-NNN, defined by a heading, bold lead or table row; "— Withdrawn" there makes one inactive.
 Exit 0: no gap. 1: gaps, one line each. 2: nothing to check or a usage error. With --ids PATTERN ... (fnmatch) only CASE and TEST run, for the
-matching active requirements; no match exits 2. An empty --req or --ids pattern exits 2. --stage E1 runs US only; E5 runs US, CASE, TEST, SLICE,
-EVID (--base, --src required); a stage takes no --ids or --canon (E1: no --base, --src, --fixes, --tests). E5: --tests (links followed) lies inside
-the project, is not `.`, holds no requirement file or --src root, has no path component starting with `.`. Under a stage --src roots are normalised
-(`./pkg`, `pkg/` = `pkg`), `.` means every file outside --tests; no user story is a US gap, no changed file under --src a SLICE gap. TEST and CASE
-match names, not meanings. --counts adds `COUNTS {"links": <checks run>, "gaps": <gaps>}`. A bad --base, --req file or git command: stderr, exit 2.
+matching active requirements; no match exits 2. An empty --req or --ids pattern exits 2. --stage E1 runs US only; E4 runs US, CASE, TEST, SLICE;
+E5 adds EVID; END adds EVID and CANON (E4, E5, END: --base, --src required; END: --canon too, and it alone takes it). A stage takes no --ids (E1: no --base, --src, --fixes, --tests). E4, E5, END: --tests (links followed) lies inside the project, is not `.`, holds no requirement file or --src root, has no path component starting with `.`. Under a stage --src roots are normalised
+(`./pkg`, `pkg/` = `pkg`), `.` means every file outside --tests; no user story is a US gap, no changed file under --src a SLICE gap. TEST and CASE match names, not meanings. --counts adds `COUNTS {"links": <checks run>, "gaps": <gaps>}`. A bad --base, --req file or git command: stderr, exit 2.
   stage:     trace_check.py --req .dev-flow/<inc>/01-requirements.md --stage E5 --base <inc base> --src <pkg> --counts
+  batch end: trace_check.py --req <each 01-requirements.md> --stage END --base <base> --src <pkg> --fixes <record> --canon REQUIREMENTS.md
   tester:    trace_check.py --req .dev-flow/<inc>/01-requirements.md --ids "LLR-3.*" "R-LOAD-*"
-  increment: trace_check.py --req .dev-flow/<inc>/01-requirements.md --base <inc base> --src <pkg>
-  batch end: trace_check.py --req <the 01-requirements.md of each increment of THIS batch> --base <batch base> --src <pkg>
-                 --fixes <batch-end correction record> --canon REQUIREMENTS.md
+  increment: trace_check.py --req .dev-flow/<inc>/01-requirements.md --base <inc base> --src <pkg>   (no --stage: legacy; --canon turns CANON on)
 """
 import argparse
 import fnmatch
@@ -170,7 +167,7 @@ def build_parser():
     ap.add_argument("--canon", help="the requirements canon; turns CANON on")
     ap.add_argument("--ids", nargs="+", metavar="PATTERN",
                     help="requirement id patterns (fnmatch); run only CASE and TEST, only for the matching requirements")
-    ap.add_argument("--stage", choices=tuple(STAGES), help="a closed selection: E1 = US; E5 = US CASE TEST SLICE EVID")
+    ap.add_argument("--stage", choices=tuple(STAGES), help="a closed selection: E1 = US; E4 = US CASE TEST SLICE; E5 = E4 + EVID; END = E5 + CANON")
     ap.add_argument("--counts", action="store_true", help='last line: COUNTS {"links": <checks run>, "gaps": <gaps>}')
     return ap
 
@@ -178,10 +175,12 @@ def build_parser():
 def check_usage(ap, a):
     if a.base and not a.src:
         ap.error("--base needs --src")
-    if a.stage and (a.ids or a.canon):
-        ap.error("--stage takes neither --ids nor --canon")
-    if a.stage == "E5" and not (a.base and a.src):
-        ap.error("--stage E5 needs --base and --src")
+    if a.stage and (a.ids or (a.canon and a.stage != "END")):
+        ap.error("--stage takes no --ids, and --canon only at END")
+    if a.stage in ("E4", "E5", "END") and not (a.base and a.src):
+        ap.error(f"--stage {a.stage} needs --base and --src")
+    if a.stage == "END" and not a.canon:
+        ap.error("--stage END needs --canon")
     if a.stage == "E1" and (a.base or a.src or a.fixes):
         ap.error("--stage E1 reads none of --base, --src, --fixes")
     if a.stage == "E1" and a.tests is not None:
@@ -223,7 +222,8 @@ def step_canon(a, c):
     return [("CANON", f"{r} is not in {a.canon}") for r in c.active if r not in have]
 
 
-STAGES = {"E1": ["US"], "E5": ["US", "CASE", "TEST", "SLICE", "EVID"]}
+STAGES = {"E1": ["US"], "E4": ["US", "CASE", "TEST", "SLICE"]}
+STAGES.update(E5=STAGES["E4"] + ["EVID"], END=STAGES["E4"] + ["EVID", "CANON"])
 STEPS = {"US": step_us, "CASE": lambda a, c: case_gaps(c.paths, c.active), "TEST": step_test, "SLICE": step_slice,
          "EVID": lambda a, c: evid_gaps(c.paths, set(git("ls-files"))), "CANON": step_canon}
 
@@ -257,7 +257,7 @@ def load(a):
     if not all(a.req) or not all(a.ids or []):
         raise Fail("an empty --req or --ids pattern names no file")
     paths = sorted({os.path.relpath(p).replace("\\", "/") for g in a.req for p in (glob.glob(g) or [g])})
-    if a.stage == "E5":
+    if a.stage in ("E4", "E5", "END"):
         check_tests_scope(a.tests, paths, a.src)
     if a.stage != "E1" and not os.path.isdir(a.tests):
         raise Nothing(f"no tests folder {a.tests}")

@@ -1,7 +1,6 @@
 """One view of the file (G-1), the closed place of a withdrawn mark (G-4) and the closed story form (G-5). The lint and trace_check.parse must
 read the same ids; each disagreement is a PARSE line. Known-bad = the toy plus ONE asserted edit; every family has a known-good twin."""
 import re
-import sys
 import unittest
 
 import test_stage_checks as S
@@ -47,9 +46,10 @@ class OneView(Lint):
 
 
 class BomStage(S.Toy, unittest.TestCase):
+    PRIOR = ("E0", "E1", "E2", "E4")
+
     def runner(self, stage, *extra):
-        return self.sh([sys.executable, "-X", "utf8", "-I", S.RUNNER, "--skill", S.SKILL, "--stage", stage, "--workdir", self.root,
-                        "--arg", "req=" + self.req, *extra])
+        return self.stage_run(stage, *extra)
 
     def test_bom_hidden_requirement_fails_e5_with_no_case_and_no_test(self):
         """PARSE / G-1 (stage): R-GAUGE-004 moved to the top behind a byte-order mark, its case row and its test removed: E5 FAILS on
@@ -105,12 +105,13 @@ class WithdrawnPlace(Lint):
 
 
 class WithdrawnStage(S.Toy, unittest.TestCase):
+    PRIOR = ("E0",)
+
     def test_e1_fails_through_the_runner(self):
         """PARSE / G-4 (stage): the control-cell mark makes the stage E1 FAIL on E1-req-lint (E1-trace alone sees four active and
         passes); a word in a cell must not be able to withdraw a requirement."""
         self.edit(self.req, lambda t: t.replace(CTL1, "a mutant that keeps a reading - withdrawn or not"))
-        code, out, _ = self.sh([sys.executable, "-X", "utf8", "-I", S.RUNNER, "--skill", S.SKILL, "--stage", "E1", "--workdir", self.root,
-                                "--arg", "req=" + self.req])
+        code, out, _ = self.stage_run("E1")
         self.assertEqual(code, 1, out)
         self.assertRegex(out, r"(?m)^FAIL E1-req-lint")
         self.assertRegex(out, r"(?m)^PASS E1-trace")

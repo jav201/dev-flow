@@ -1,7 +1,6 @@
 """req_lint: the rulings O-1 (V-1), O-2 (V-3), O-4 (V-5) and O-5 (V-6) of review 4. The known-bad inputs are REVIEW-4's,
 on the toy; each finding is asserted by rule, place and message, V-1 and V-3 also by the stage line through the runner;
 each has a known-good twin."""
-import sys
 import unittest
 
 from lintbase import CTL4, REQ, Lint, rep
@@ -84,9 +83,10 @@ class BlockIds(Lint):
 
 
 class Stages(S.Toy, unittest.TestCase):
+    PRIOR = ("E0", "E1", "E2", "E4")
+
     def stage(self, stage, *extra):
-        return self.sh([sys.executable, "-X", "utf8", "-I", S.RUNNER, "--skill", S.SKILL, "--stage", stage,
-                        "--workdir", self.root, "--arg", "req=" + self.req, *extra])
+        return self.stage_run(stage, *extra)
 
     def fails_on_the_lint(self, stage, text, *extra):
         self.edit(self.req, lambda t: text)

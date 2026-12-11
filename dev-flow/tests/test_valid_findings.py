@@ -4,6 +4,7 @@ the runner's E5 stage (FAIL on E5-valid). Every known-bad record has a known-goo
 same record in the form the ruling allows)."""
 import unittest
 
+from test_stage_valid import REC
 from test_valid_grammar import Committed
 
 F = "```"
@@ -216,13 +217,16 @@ class FirstWord(RecordBase, unittest.TestCase):
 
 
 class WorkingTreeLimit(Committed, unittest.TestCase):
-    def test_limit_the_record_is_read_from_the_working_tree(self):
-        """LIMIT (L-5, deferred to a later increment): the check reads 04-validation.md from the working tree, not from the commit. An
-        UNCOMMITTED edit that breaks the record fails (so the check sees it), and an uncommitted edit that repairs a committed bad record
-        passes: the committed record is not what is judged. This test pins today's behaviour; if the limit is lifted it must change."""
+    def test_limit_closed_an_uncommitted_repair_does_not_pass(self):
+        """REC-4 / F12 (the limit L-5 is closed): a committed bad record fails, and an UNCOMMITTED edit that repairs it still fails
+        with `differs from its commit`, so the committed record is what is judged; committing the repair passes."""
         self.commit_record(lambda t: t.replace("## Verdict\n\nPASS", "## Verdict\n\nFAIL"))
         self.assertEqual(self.valid()[0], 1)
-        self.rec(lambda t: t.replace("## Verdict\n\nFAIL", "## Verdict\n\nPASS"))
+        self.edit(self.inc + "/" + REC, lambda t: t.replace("## Verdict\n\nFAIL", "## Verdict\n\nPASS"))
+        code, out, _ = self.valid()
+        self.assertEqual(code, 1, out)
+        self.gap(out, "VALID", "differs from its commit")
+        self.commit_only(self.inc + "/" + REC)
         self.assertEqual(self.valid()[0], 0)
 
 

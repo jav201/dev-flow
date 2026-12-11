@@ -1,7 +1,6 @@
 """req_lint / req_parse: the rulings P-1 (every id is compared), P-3 (the withdrawn word is read in both readings) and the
 n02 half of P-5 of the last fix round. Known-bad inputs are REVIEW-4's, on the toy; each finding is asserted by rule,
 place and message, P-1 and P-3 also by the stage line through the runner; each has a known-good twin."""
-import sys
 import unittest
 
 from lintbase import REQ, Lint, rep
@@ -64,9 +63,10 @@ class EveryId(Lint):
 
 
 class Stages(S.Toy, unittest.TestCase):
+    PRIOR = ("E0", "E1", "E2", "E4")
+
     def stage(self, stage, *extra):
-        return self.sh([sys.executable, "-X", "utf8", "-I", S.RUNNER, "--skill", S.SKILL, "--stage", stage,
-                        "--workdir", self.root, "--arg", "req=" + self.req, *extra])
+        return self.stage_run(stage, *extra)
 
     def e5_args(self):
         return ("--arg", "base=" + self.t["base"], "--arg", "src=" + self.t["src"])
@@ -147,10 +147,11 @@ class WithdrawnWord(Lint):
 
 
 class WithdrawnStages(S.Toy, unittest.TestCase):
+    PRIOR = ("E0",)
+
     def e1(self, text):
         self.edit(self.req, lambda t: text)
-        return self.sh([sys.executable, "-X", "utf8", "-I", S.RUNNER, "--skill", S.SKILL, "--stage", "E1",
-                        "--workdir", self.root, "--arg", "req=" + self.req])
+        return self.stage_run("E1")
 
     def test_p3_stage_e1_fails_on_withdrawnal(self):
         """P-3: stage E1 printed PASS on `— Withdrawn*al*` (the requirement skipped as withdrawn) and fails on the lint now;

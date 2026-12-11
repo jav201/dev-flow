@@ -178,6 +178,8 @@ class Resolution(ValidBase, unittest.TestCase):
 
 
 class EmptyEvidence(ValidBase, unittest.TestCase):
+    PRIOR = ("E0", "E1", "E2", "E4")
+
     def commit_file(self, name, text):
         S.toy._write(self.root, self.inc + "/evidence/" + name, text)
         self.sh(list(S.toy.GIT) + ["add", "-A"])
@@ -185,9 +187,7 @@ class EmptyEvidence(ValidBase, unittest.TestCase):
         self.rec(lambda t: t.replace(RUNS_OLD, f"`evidence/green.txt`, `evidence/{name}`."))
 
     def stage(self):
-        argv = [sys.executable, "-X", "utf8", "-I", S.RUNNER, "--skill", S.SKILL, "--stage", "E5", "--workdir", self.root,
-                "--arg", "req=" + self.req, "--arg", "base=" + self.t["base"], "--arg", "src=" + self.t["src"]]
-        return self.sh(argv)
+        return self.stage_run("E5")
 
     def test_empty_committed_file_is_a_gap(self):
         """E5-3 / H-4 (F21): a record that cites a committed file of zero bytes (a transcript nobody wrote) passes as evidence unless
