@@ -91,7 +91,7 @@ def upto_e3(root, t, cw):
 
 
 def suite_json(root):
-    toy._write(root, INC + "suite.json", json.dumps({"argv": [sys.executable, "-m", "unittest", "discover", "-s", "tests"]}) + "\n")
+    toy._write(root, INC + "suite.json", json.dumps({"argv": [sys.executable, "-m", "unittest", "discover", "-s", "tests"], "form": "unittest"}) + "\n")
 
 
 def quick_requirements(root, t, cw):

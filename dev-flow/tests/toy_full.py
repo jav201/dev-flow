@@ -54,7 +54,7 @@ def build(root):
     """Build the toy and add, in one commit, the files of a whole batch. Returns toy.build's dict plus batch and inc."""
     t = toy.build(root)
     inc = f"{BATCH}/{INC}/"
-    suite = {"argv": [sys.executable, "-m", "unittest", "discover", "-s", "tests"]}
+    suite = {"argv": [sys.executable, "-m", "unittest", "discover", "-s", "tests"], "form": "unittest"}
     files = ((f"{BATCH}/00-increments.md", PLAN), (inc + "graph.md", standin_codewire.GRAPH),
              (inc + "03-rulings.md", RULINGS), (inc + "suite.json", json.dumps(suite) + "\n"),
              ("tests/test_dial.py", DIAL_TEST), (inc + "evidence/mutants.txt", MUTANTS),

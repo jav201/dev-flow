@@ -116,10 +116,10 @@ Every table is a case table. Columns come from `Case`, `Example`, `Objective`, `
 
 ## `<batch>/<increment>/suite.json` · E4 · `scripts/suite_check.py`
 
-The command that runs the increment's touched suites, as an argument list (no shell), with the project's interpreter. The stage runs it and needs exit 0 and a count of tests run: `Ran <n> tests in` (unittest), `<n> passed` (pytest), or a line `TESTS <n>` printed by a wrapper.
+The command that runs the increment's touched suites, as an argument list (no shell), with the project's interpreter. The stage runs it and needs exit 0 and a count of tests run. The file declares the form the count is read from, and nothing else decides it: `unittest` reads the status line that follows the last `Ran <n> tests in` line, `pytest` reads pytest's summary line (the last line of stdout), `line` reads one line `TESTS <n>`. A runner with another output is wrapped to print one line `TESTS <n>`, n = the tests that passed, and declared `line`; a line the suite itself prints is never read as the count of another form.
 
 ```json
-{"argv": ["<project interpreter>", "-m", "unittest", "discover", "-s", "tests"]}
+{"argv": ["<project interpreter>", "-m", "unittest", "discover", "-s", "tests"], "form": "unittest"}
 ```
 
 ## `<batch>/<increment>/evidence/mutants.txt` · E4 · `scripts/mutant_check.py`
