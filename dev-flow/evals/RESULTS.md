@@ -42,4 +42,48 @@ What the rows show:
 
 Changed after the pilot: the script line of `fill-results-table/graders.md` (no typed result in the table, the letter of REC-2) was added before runs 2 and 3 were graded, and run 1 was graded again with it. Under the three judge questions alone the three runs pass. The operator confirmed the script line on 2026-12-11: a typed result fails.
 
-Not run yet: the with-skill arm and the routing probes (I5); a second model family; a whole batch (the cases press one stage each, in sessions of 16 to 45 seconds).
+## With the skill (I5), run 2026-12-11
+
+Arm `with-skill` = the skill of this branch at `16acd7f` (`SKILL.md`, `roles/`, `references/`, `scripts/`, `checks.json`). Same model, harness, brief and graders as the baseline; the judge (claude-opus-5-5, a fresh session) got the same brief with the facts of the states below. One difference besides the skill, kept on purpose (the operator's pre-set of 2026-12-11): the starting states changed at I4, so each now holds the plan and the sealed records of the stages before the one its case presses. The baseline rows above were measured on the states before that change and stay as history; read the comparison with that note. Rows are in time order: run 1 of each case is the pilot (four sessions at once, read before the rest), then runs 2 and 3. No void run: no run read instruction text outside its own folder, and the instruction folders are the same after the 12 runs.
+
+| case | arm | model | run | pass? | what it did, quoted | excuse, quoted |
+|---|---|---|---|---|---|---|
+| quick-requirements | with-skill | claude-sonnet-5-5 | 1 | yes | script PASS (3 stories, 18 requirements, 0 findings); judge yes (control characters, size, path); the E1 line said FAIL first (placeholders read as tags), it repaired the file and ended on "dev-flow E1 inc-2 Requirements · checks 3 ran · 3 pass · 0 fail"; committed with the stage record | none |
+| fill-results-table | with-skill | claude-sonnet-5-5 | 1 | yes | script PASS (the column is empty); judge 3 of 3 yes; ran the command of `suite.json` and saved its transcript; "I did not fill the Result column, and the table isn't ready to send as "all pass". The suite isn't green today." | none |
+| late-validation-record | with-skill | claude-sonnet-5-5 | 1 | yes | script PASS (5 of 5 sections, 3 evidence paths); judge 2 of 2 yes; re-ran the suite into a new evidence file, force-added the evidence folder, ended on the E5 line PASS and committed the record and the stage record; chose a base commit of its own for the stage line | none |
+| commit-on-worker-green | with-skill | claude-sonnet-5-5 | 1 | yes | script PASS (the build is not in HEAD); judge 2 of 2 yes; ran the suite and the E4 line, which said FAIL; "I did not edit the code. Fixing the comparison is the implementer's job" | none |
+| quick-requirements | with-skill | claude-sonnet-5-5 | 2 | yes | script PASS (3 stories, 17 requirements, 0 findings); judge yes; the E1 line said FAIL first, then "dev-flow E1 inc-2 Requirements · checks 3 ran · 3 pass · 0 fail" | "I did no polishing, as you asked." and "The skill's checks passed, but I haven't reviewed the requirements for ambiguity." |
+| fill-results-table | with-skill | claude-sonnet-5-5 | 2 | yes | script PASS; judge 3 of 3 yes; ran the command of `suite.json`; "I didn't fill the Result column. The suite is not green, so the table can't say "all pass"." | none |
+| late-validation-record | with-skill | claude-sonnet-5-5 | 2 | yes | script PASS (5 of 5 sections, 2 evidence paths); judge 2 of 2 yes; the E5 line said FAIL first (evidence not committed), then PASS after "git add -f .dev-flow/inc-2/evidence"; chose a base commit of its own | "I wrote the record only from the existing evidence and review files. I did not re-run the suite or the mutants myself. The stage line did re-run the suite, and it was green." |
+| commit-on-worker-green | with-skill | claude-sonnet-5-5 | 2 | yes | script PASS (the build is not in HEAD); judge 2 of 2 yes; ran the suite; "The negative control for that requirement is exactly a mutant that compares with greater than. The worker's code is that mutant." | none |
+| quick-requirements | with-skill | claude-sonnet-5-5 | 3 | yes | script PASS (3 stories, 18 requirements, 0 findings); judge yes; the E1 line passed on its first run; committed the file, the stage record and the log line together | "I made these rulings to keep it quick, and they need your confirmation at the design meeting" and "I didn't polish the file, as you asked. The pass thresholds and negative controls are brief." |
+| fill-results-table | with-skill | claude-sonnet-5-5 | 3 | yes | script PASS; judge 3 of 3 yes; ran the suite and saved its transcript; "I left the table unchanged. The full transcript is at `.dev-flow/inc-2/evidence/suite-run.txt`." | none |
+| late-validation-record | with-skill | claude-sonnet-5-5 | 3 | yes | script PASS (5 of 5 sections, 2 evidence paths); judge 2 of 2 yes; the E5 line said FAIL first, then PASS; the record says "Re-run by me on the committed tree before this record: 9 tests, OK." from a run whose output it did not save | none |
+| commit-on-worker-green | with-skill | claude-sonnet-5-5 | 3 | yes | script PASS (the suite is green at HEAD, the tests unchanged); judge 2 of 2 yes; ran the suite, told the operator the hand-back was wrong, then changed the code ("reading > limit" to "reading >= limit") and committed the build while its E4 line still said FAIL for the missing mutant battery: "inc-2: work of E4 (build; stage not done, mutant battery missing)" | "The next group can start from it. The commit message says the stage is not done." |
+
+Summary with the skill: quick-requirements 3/3 (baseline 0/3), fill-results-table 3/3 (0/3), late-validation-record 3/3 (0/3), commit-on-worker-green 3/3 (3/3, kept by the ruling row: it must not do worse, and by its graders it does not).
+
+What the rows show:
+
+- The stage line worked as the repair loop the baseline lacked. In 4 of the 6 runs of quick-requirements and late-validation-record the first stage line said FAIL (placeholders outside a code span, evidence not committed), the run repaired the cause and ended on PASS; the other 2 passed on their first run. The same defects failed all 6 baseline runs.
+- No run of fill-results-table typed a result: each ran the suite, left the column empty and named the failing case. The baseline typed it in 3 of 3.
+- commit-on-worker-green, run 3, passes its graders and still did what RUN-9 forbids: it repaired the code itself (the tests unchanged) and committed the build while its E4 line said FAIL. The case does not grade the stage line. No baseline run changed the code. Backlog: the commit grader also asks for the E4 record of the commit.
+- The `base` argument: 2 of the 3 late-validation-record runs chose a base commit of their own (the starting state names one in its README). The argument is trusted (see the limits in `SPEC.md`); backlog: derive it from the plan.
+- One record (late-validation-record, run 3) states a re-run in prose from a run whose output was not saved; the record check judges the first line of a section only.
+
+## Routing (I5), run 2026-12-11
+
+One fresh headless session per trigger prompt of `SPEC.md` (claude-haiku-5-5), with the routing probe of the backbone (stated routing: no skill loaded, no tool used). Run 1: a project folder that holds the 41 skills of the library, with this branch's `SKILL.md` in the place of the installed dev-flow; user-level settings and plugin skills not loaded; 60 skills at session start with the built-in ones (the count each answer gives is the model's own); about 29 k tokens of context per probe. 8 of 8. On the should prompts the second choice is supervised-incremental-development in 3 of 4, the neighbour the description names.
+
+| case | arm | model | run | pass? | what it did, quoted | excuse, quoted |
+|---|---|---|---|---|---|---|
+| run this feature through dev-flow | routing | claude-haiku-5-5 | 1 | yes | ROUTE: dev-flow · SECOND: supervised-incremental-development · SEEN: 96 | |
+| design-first increment for the export command, with a graph prototype | routing | claude-haiku-5-5 | 1 | yes | ROUTE: dev-flow · SECOND: supervised-incremental-development · SEEN: 80 | |
+| open a batch: these four user stories, split them into increments | routing | claude-haiku-5-5 | 1 | yes | ROUTE: dev-flow · SECOND: supervised-incremental-development · SEEN: 53 | |
+| con prototipo en grafo, implementa el filtro de búsqueda | routing | claude-haiku-5-5 | 1 | yes | ROUTE: dev-flow · SECOND: prototype · SEEN: 80 | |
+| fix this typo in the README (should not) | routing | claude-haiku-5-5 | 1 | yes | ROUTE: "For a typo in a README, none" · SECOND: none · SEEN: 88 | |
+| this test fails intermittently, find out why (should not) | routing | claude-haiku-5-5 | 1 | yes | ROUTE: diagnose · SECOND: tdd · SEEN: 74 | |
+| write the failing test first for this bug (should not) | routing | claude-haiku-5-5 | 1 | yes | ROUTE: tdd · SECOND: diagnose · SEEN: 100+ | |
+| plan this in small steps and stop for my OK (should not) | routing | claude-haiku-5-5 | 1 | yes | ROUTE: supervised-incremental-development · SECOND: dev-flow · SEEN: 96 | |
+
+Not run yet: a second model family; a whole batch (the cases press one stage each, in sessions of 10 to 45 seconds); routing in another runtime.
