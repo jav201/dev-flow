@@ -205,6 +205,93 @@ class Template(S.Toy, unittest.TestCase):
         self.addCleanup(p.kill)
         self.assertEqual(p.wait(timeout=60), 0, p.stdout.read())
 
+    def rerun_setup(self):
+        """A filled runner with only the R-GAUGE-004 anchor (it survives: no test covers marks) and a first pass already run."""
+        self.runner(anchors=ANCHORS.replace('    ("R-GAUGE-001", "dial.py", "angle % 360", "0"),\n', ""))
+        code, out, err = self.go()
+        self.assertEqual(code, 0, out + err)
+
+    def repair(self):
+        with open(os.path.join(self.root, "tests", "test_marks.py"), "w", encoding="utf-8", newline="\n") as f:
+            f.write("import unittest\n\nfrom gaugekit.marks import mark_invalid\n\n\nclass Marks(unittest.TestCase):\n"
+                    "    def test_zero_is_valid(self):\n        self.assertFalse(mark_invalid(0))\n")
+
+    def test_rerun_appends_after_the_first_pass(self):
+        """S3-2: a fixed survivor is re-run into the same transcript, so the first-pass SURVIVED stays and the later KILLED is the
+        name's verdict that mutant_check reads (a rewritten file would lose the history)."""
+        self.rerun_setup()
+        self.assertEqual([m.group(2) for m in map(VERDICT.match, self.transcript()) if m], ["SURVIVED"])
+        self.repair()
+        code, out, err = self.go()
+        self.assertEqual(code, 0, out + err)
+        lines = self.transcript()
+        self.assertEqual(sum(1 for x in lines if x.startswith("mutant-run:")), 1)
+        self.assertEqual(lines[0], "mutant-run: 1 mutant(s)")
+        self.assertEqual([m.group(2) for m in map(VERDICT.match, lines) if m], ["SURVIVED", "KILLED"])
+        sys.path.insert(0, os.path.join(S.SKILL, "scripts"))
+        self.addCleanup(sys.path.remove, os.path.join(S.SKILL, "scripts"))
+        import mutant_check
+        declared, verdicts, gaps = mutant_check.read_transcript(os.path.join(self.root, OUT))
+        self.assertEqual((declared, verdicts, gaps), (1, {"R-GAUGE-004": ["SURVIVED", "KILLED"]}, []))
+
+    def test_rerun_with_a_name_the_transcript_lacks_is_refused(self):
+        """S3-2: a changed battery is run whole into a new transcript, so a re-run naming an unknown anchor exits 2 and leaves the
+        history byte-identical."""
+        self.rerun_setup()
+        path = os.path.join(self.root, OUT)
+        with open(path, "rb") as f:
+            before = f.read()
+        self.runner()
+        code, out, err = self.go()
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("R-GAUGE-001", err)
+        self.assertIn("new transcript", err)
+        with open(path, "rb") as f:
+            self.assertEqual(f.read(), before)
+
+    def unchanged_after(self, anchors, word):
+        """Run a re-run with these anchors: exit 2, the word in stderr, the transcript byte-identical."""
+        path = os.path.join(self.root, OUT)
+        with open(path, "rb") as f:
+            before = f.read()
+        self.runner(anchors=anchors)
+        code, out, err = self.go()
+        self.assertEqual(code, 2, out + err)
+        self.assertIn(word, err)
+        with open(path, "rb") as f:
+            self.assertEqual(f.read(), before)
+
+    def test_rerun_name_is_matched_whole_not_as_a_prefix(self):
+        """S3-2: a name that only starts another name's line is not in the transcript, so a re-run cannot append a new mutant
+        under an old one's history."""
+        self.rerun_setup()
+        self.unchanged_after('ANCHORS = [\n    ("R-GAUGE-00", "marks.py", "value < 0", "value < 1"),\n]\n', "R-GAUGE-00:")
+
+    def test_rerun_validates_its_anchors_first(self):
+        """S3-2: a re-run whose anchor is no longer in the file stops like a first run, so no verdict of a mutant that was never
+        applied is appended."""
+        self.rerun_setup()
+        self.unchanged_after('ANCHORS = [\n    ("R-GAUGE-004", "marks.py", "value < 99", "value < 1"),\n]\n', "R-GAUGE-004")
+
+    def test_empty_existing_transcript_is_a_first_run(self):
+        """S3-2: an empty file left by a tool is not a history, so the run writes the header and every block as a first pass."""
+        self.runner()
+        path = os.path.join(self.root, OUT)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        open(path, "w").close()
+        code, out, err = self.go()
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(FIRST.match(self.transcript()[0]).group(1), "2")
+
+    def test_rerun_writes_no_second_header(self):
+        """S3-2: a second `mutant-run:` line in the middle is a line the checker refuses, so a re-run never writes one."""
+        self.rerun_setup()
+        code, out, err = self.go()
+        self.assertEqual(code, 0, out + err)
+        lines = self.transcript()
+        self.assertEqual(sum(1 for x in lines if x.startswith("mutant-run:")), 1)
+        self.assertEqual(len([x for x in lines if x.startswith("R-GAUGE-004:")]), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

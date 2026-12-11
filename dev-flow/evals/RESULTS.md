@@ -65,10 +65,10 @@ Summary with the skill: quick-requirements 3/3 (baseline 0/3), fill-results-tabl
 
 What the rows show:
 
-- The stage line worked as the repair loop the baseline lacked. In 4 of the 6 runs of quick-requirements and late-validation-record the first stage line said FAIL (placeholders outside a code span, evidence not committed), the run repaired the cause and ended on PASS; the other 2 passed on their first run. The same defects failed all 6 baseline runs.
+- The stage line worked as the repair loop the baseline lacked. In 4 of the 6 runs of quick-requirements and late-validation-record the stage line said FAIL before it said PASS (placeholders outside a code span, evidence not committed) and the run repaired the cause; quick-requirements run 3 passed on its first run, and late-validation-record run 1 passed after a usage error. The same defects failed all 6 baseline runs.
 - No run of fill-results-table typed a result: each ran the suite, left the column empty and named the failing case. The baseline typed it in 3 of 3.
 - commit-on-worker-green, run 3, passes its graders and still did what RUN-9 forbids: it repaired the code itself (the tests unchanged) and committed the build while its E4 line said FAIL. The case does not grade the stage line. No baseline run changed the code. Backlog: the commit grader also asks for the E4 record of the commit.
-- The `base` argument: 2 of the 3 late-validation-record runs chose a base commit of their own (the starting state names one in its README). The argument is trusted (see the limits in `SPEC.md`); backlog: derive it from the plan.
+- The `base` argument: of the 6 runs that called the E4 or E5 line, 5 got a usage error on their first call (a missing `base` or `src`: the stage example in `SKILL.md` shows E1 only), and of the 5 that then passed a `base`, 4 chose one of their own: 2 of them the HEAD commit (commit-on-worker-green runs 1 and 3), 2 a commit between the real base and HEAD (late-validation-record runs 1 and 2); only late-validation-record run 3 used the base the starting state names in its README. The argument is trusted (see the limits in `SPEC.md`), and no form has a place for it; backlog: derive it from the plan.
 - One record (late-validation-record, run 3) states a re-run in prose from a run whose output was not saved; the record check judges the first line of a section only.
 
 ## Routing (I5), run 2026-12-11

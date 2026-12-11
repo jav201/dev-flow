@@ -258,7 +258,7 @@
    "checks": [
     {
      "id": "END-suite",
-     "proves": "the command of the suite.json of every increment in the plan runs again at the batch end (once per distinct command), exits 0 and counts at least one test in the one form `suite.json` declares, so a fix made after an increment's E5 that reddens the suite fails the batch end; a listed increment with no suite.json, a timeout or a missing count is a failure (E4-4, E4-6, END-2)",
+     "proves": "the command of the suite.json of every increment in the plan runs again at the batch end (once per distinct command), exits 0 and counts at least one test in the one form `suite.json` declares, so a fix made after an increment's E5 that reddens the suite fails the batch end; a listed increment with no suite.json, a timeout or a missing count is a failure (E4-4, E4-6, END-6)",
      "argv": [
       "{python}",
       "-I",

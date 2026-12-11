@@ -20,6 +20,6 @@ The AT tester writes `02-test-cases-AT.md`, and its id patterns are the HLRs its
 6. With an editable install, `python -m pytest` imports from the cwd first. Run RED with the base tree as cwd
    and GREEN with the worktree, and print the package's `__file__` at the top of every transcript.
 7. Hand back with the pasted output of this command, run from the repository root,
-   `python <skill folder>/scripts/trace_check.py --req <requirements file> --tests tests --ids <your id patterns>`,
+   `python3 <skill folder>/scripts/trace_check.py --req <requirements file> --tests tests --ids <your id patterns>`,
    the RED transcript on base for each requirement whose behaviour exists there, with the package's
    `__file__` printed at its top, and one line per gap left open. Without them the hand-back is not done.

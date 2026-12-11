@@ -44,12 +44,12 @@ Commit each stage's work when its line passes, the stage record and `steps.log` 
 **E1 — Requirements.** Goal: each requirement is one EARS sentence that meets the ISO/IEC/IEEE 29148 criteria.
 - Form (the lint holds it; forms and criteria in `references/forms.md`): one `shall`, one response, "the system" as subject, one of the five EARS forms, a numeric pass threshold and a negative control (a mutant that turns its test RED). Split until it cannot be split.
 - Every failure path gets its own `If` requirement; alternatives in one condition share the response. Each input from outside (file, argument, clipboard, environment) gets `If` requirements for hostile content: size, depth, control characters, paths. [case: 7 BLOCKER/MAJOR were unspecified hostile input]
-- A statement names what can be observed, never the function, file or test that does it. A message requirement fixes its exact text, with `<placeholders>`. Definitions hold terms and formats only; anything the system does is a requirement.
+- A statement names what can be observed, never the function, file or test that does it. A message requirement fixes its exact text, with `<placeholders>` in a code span. Definitions hold terms and formats only; anything the system does is a requirement.
 - Examples computed by a script are committed as data, with the script. [case: lost script, 27 retyped positions off by one]
 - Before a requirement depends on an input — a key, a terminal feature, a system call — check that it reaches the app on the target platform.
 - Done when: `--stage E1` prints PASS, the scope list is written, and the rulings file records each defect fixed in an existing requirement with its reason (a split keeps the parent id with `.1`, `.2`).
 
-**E2 — Prototype as a Code-Wire graph.** Goal: the design as contracts and examples from the requirements, before code. Method, extractor and lint: the Code-Wire repository, v3.2 or later, https://github.com/jav201/code-wire.
+**E2 — Prototype as a Code-Wire graph.** Goal: the design as contracts and examples from the requirements, before code. Method, extractor and lint: Code-Wire v3.2+, https://github.com/jav201/code-wire; commands: `references/tooling.md`.
 - The prototype is the graph only (`graph.md`): no stubs, marks or declarations in the source. Extractor marks go only in a throwaway clone. Build a baseline graph of the code in scope during E1; the prototype writes only the differences.
 - When an earlier increment has a graph: mark a clone, extract the slice into `extract/`, rule on the list and update the graph before designing. [case: run in 0 of 12; five graphs stale]
 - A slice over about 8 nodes is split by file ownership, one agent per group. The orchestrator pins the shared interfaces in `interfaces.md` first; an agent proposes changes there and never changes an interface alone.

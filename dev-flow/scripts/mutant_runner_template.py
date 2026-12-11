@@ -1,6 +1,6 @@
 """Mutant runner template (E4-5; failure F23). Copy it into the project, fill the three placeholders and ANCHORS, run it.
 
-  python mutant_runner_template.py <batch>/<inc>/evidence/mutants.txt
+  python3 mutant_runner_template.py <batch>/<inc>/evidence/mutants.txt
 
 Each mutant swaps one anchor text for another in ONE file of a scratch copy of the tree (never the working tree), runs the test
 command there, and gets a verdict: KILLED (the tests fail), SURVIVED (they pass), TIMEOUT (never a kill). Every anchor is
@@ -12,6 +12,11 @@ is an argv list run without a shell. The transcript is the closed grammar of mut
   mutant-run: <N> mutant(s)
   <requirement id>[/<n>]: KILLED|SURVIVED|TIMEOUT|ANCHOR-MISSING[ <free text>]
       <detail>
+
+A transcript path that does not exist or is empty is a first run (the header and one block per anchor). A transcript that holds
+lines is a re-run after a fix: after the same validation and baseline, the blocks are APPENDED with no header and nothing already
+in the file changes (a name's verdict is its last line). Every name of ANCHORS must already have a verdict line there; if one has
+not, the run exits 2 and writes nothing: a changed battery is run whole into a new transcript.
 """
 import os
 import shutil
@@ -79,6 +84,26 @@ def run_one(root, anchor):
     return ("KILLED" if code else "SURVIVED"), last
 
 
+def unknown_names(path):
+    """-> one line per name of ANCHORS that the existing transcript has no verdict line for."""
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    return [f"{a[0]}: the transcript does not hold that name; a changed battery is run whole into a new transcript"
+            for a in ANCHORS if not any(x.startswith(f"{a[0]}: ") for x in text.split("\n"))]
+
+
+def write(path, root, rerun):
+    """Run every anchor; write the blocks (with the header on a first run) to path, appending on a re-run."""
+    lines = [] if rerun else [f"mutant-run: {len(ANCHORS)} mutant(s)"]
+    for anchor in ANCHORS:
+        verdict, detail = run_one(root, anchor)
+        lines += [f"{anchor[0]}: {verdict}", f"    {detail}", ""]
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path, "a" if rerun else "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines) + "\n")
+    return 0
+
+
 def main(argv=None):
     args = sys.argv[1:] if argv is None else argv
     if len(args) != 1:
@@ -87,7 +112,8 @@ def main(argv=None):
     if PACKAGE == "<package>" or any(a[2] == "<text to replace>" for a in ANCHORS):
         print("mutant_runner_template: fill PACKAGE and ANCHORS first", file=sys.stderr)
         return 2
-    bad = validate(os.getcwd())
+    rerun = os.path.isfile(args[0]) and os.path.getsize(args[0]) > 0
+    bad = validate(os.getcwd()) + (unknown_names(args[0]) if rerun else [])
     if bad:
         print("\n".join(bad), file=sys.stderr)
         return 2
@@ -95,14 +121,7 @@ def main(argv=None):
     if why:
         print(f"the tests do not pass on the unmutated copy: fix the test command ({why})", file=sys.stderr)
         return 2
-    lines = [f"mutant-run: {len(ANCHORS)} mutant(s)"]
-    for anchor in ANCHORS:
-        verdict, detail = run_one(os.getcwd(), anchor)
-        lines += [f"{anchor[0]}: {verdict}", f"    {detail}", ""]
-    os.makedirs(os.path.dirname(os.path.abspath(args[0])), exist_ok=True)
-    with open(args[0], "w", encoding="utf-8", newline="\n") as f:
-        f.write("\n".join(lines) + "\n")
-    return 0
+    return write(args[0], os.getcwd(), rerun)
 
 
 if __name__ == "__main__":

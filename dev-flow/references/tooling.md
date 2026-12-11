@@ -25,18 +25,18 @@ Run everything from the repository root. `<skill>` is this skill's folder; `<cod
 
 ## Code-Wire
 
-- Lint: `python <code-wire>/tools/codewire_lint.py <graph.md>`. The graph path is positional; the success line starts `not read=0`.
-- Marks, in a throwaway clone only: `python <code-wire>/tools/codewire_marks.py --repo <clone> --layered --graph <g1> --graph <g2>`.
-- Extraction: `python <code-wire>/tools/codewire_extract.py --repo <clone> --layered --graph <g1> --graph <g2> --path <slice> --out <batch>/<increment>/extract`. With `--layered` a later graph replaces a node of an earlier one only when both have a node with the same module and name. It writes `extract.json` and `diff-report.md`; rule on the list in `03-rulings.md`. At the batch end the output folder is `<batch>/extract`.
+- Lint: `python3 <code-wire>/tools/codewire_lint.py <graph.md>`. The graph path is positional; the success line starts `not read=0`.
+- Marks, in a throwaway clone only: `python3 <code-wire>/tools/codewire_marks.py --repo <clone> --layered --graph <g1> --graph <g2>`.
+- Extraction: `python3 <code-wire>/tools/codewire_extract.py --repo <clone> --layered --graph <g1> --graph <g2> --path <slice> --out <batch>/<increment>/extract`. With `--layered` a later graph replaces a node of an earlier one only when both have a node with the same module and name. It writes `extract.json` and `diff-report.md`; rule on the list in `03-rulings.md`. At the batch end the output folder is `<batch>/extract`.
 
 ## The trace check alone
 
-- Tester: `python <skill>/scripts/trace_check.py --req <requirements file> --tests tests --ids <id patterns>`.
-- Integrator: `python <skill>/scripts/trace_check.py --req <requirements file> --stage E4 --base <increment base> --src <package>`.
+- Tester: `python3 <skill>/scripts/trace_check.py --req <requirements file> --tests tests --ids <id patterns>`.
+- Integrator: `python3 <skill>/scripts/trace_check.py --req <requirements file> --stage E4 --base <increment base> --src <package>`.
 
 ## Mutant battery
 
-Copy `scripts/mutant_runner_template.py` beside the increment's evidence, fill it (the package, the test command, one entry per negative control, named by its requirement id) and run it with the project's interpreter. Before the first mutant it checks every anchor and runs the tests once on the unmutated copy: a test command that does not pass there stops the battery (exit 2, nothing written). Then it writes `evidence/mutants.txt`. A survivor fixed later is run again and its line appended; first-pass lines stay.
+Copy `scripts/mutant_runner_template.py` beside the increment's evidence, fill it (the package, the test command, one entry per negative control, named by its requirement id) and run it with the project's interpreter. Before the first mutant it checks every anchor and runs the tests once on the unmutated copy: a test command that does not pass there stops the battery (exit 2, nothing written). Then it writes `evidence/mutants.txt`. After a survivor is fixed, run the filled template again on the same transcript: it appends the new verdict lines under the old ones and writes no second header, so first-pass lines stay. A battery whose entries changed is run whole into a new transcript: rename the old one beside it first, so both stay in the commit.
 
 ## Paths in a POSIX shell on Windows
 
