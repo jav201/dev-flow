@@ -162,14 +162,14 @@ class Withdrawn(Lint):
 class Usage(Lint):
     def test_missing_file(self):
         """Usage: an unreadable file exits 2 with no COUNTS (a file never read must not look like a pass)."""
-        p = subprocess.run([sys.executable, "-I", LINT, "absent.md"], cwd=self.dir, capture_output=True, text=True)
+        p = subprocess.run([sys.executable, "-I", LINT, "absent.md"], cwd=self.dir, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(p.returncode, 2)
         self.assertNotIn("COUNTS", p.stdout)
 
     def test_two_files(self):
         """Usage: exactly one file; a second is refused, not ignored."""
         self.run_lint(REQ)
-        p = subprocess.run([sys.executable, "-I", LINT, "req.md", "req.md"], cwd=self.dir, capture_output=True, text=True)
+        p = subprocess.run([sys.executable, "-I", LINT, "req.md", "req.md"], cwd=self.dir, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(p.returncode, 2)
         self.assertNotIn("COUNTS", p.stdout)
 

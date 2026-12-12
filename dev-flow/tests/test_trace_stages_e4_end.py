@@ -40,7 +40,7 @@ class Stages(S.Toy, unittest.TestCase):
         self.edit(self.req, lambda t: t.replace("## Requirements", "**US-3.** As an operator, I want a hum.\n\n## Requirements"))
 
     def break_case(self):
-        self.edit(os.path.join(self.inc, "02-test-cases-core.md"), lambda t: t.replace("| R-GAUGE-003/1 | Verify R-GAUGE-003 |\n", ""))
+        self.edit(os.path.join(self.inc, "02-test-cases-core.md"), lambda t: t.replace("| R-GAUGE-003/1 | Verify R-GAUGE-003 | test_r_gauge_003 | full |\n", ""))
 
     def break_test(self):
         self.edit("tests/test_gauges.py", lambda t: t.replace("r_gauge_002", "other"))

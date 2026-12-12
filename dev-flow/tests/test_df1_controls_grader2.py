@@ -29,7 +29,7 @@ class IdentityAndContent(G.Grade):
 
     def test_a_resealed_record_of_another_form_is_refused(self):
         dest = self.copy()
-        self.resealed(dest, form=2)
+        self.resealed(dest, form=1)
         self.assert_not_sealed(dest, "form")
 
     def test_a_resealed_record_whose_result_is_fail_is_refused(self):

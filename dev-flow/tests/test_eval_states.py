@@ -101,17 +101,19 @@ class Built(unittest.TestCase):
 
 
 class Chain:
-    """What every state owes the stage chain. A subclass sets RECORDS, PRESSED and FAILS beside its Built state."""
-    RECORDS = PRESSED = FAILS = None
+    """What every state owes the stage chain. A subclass sets RECORDS, PRESSED and FAILS (or MISSING: the input the pressed stage lacks,
+    so that no check runs) beside its Built state."""
+    RECORDS = PRESSED = FAILS = MISSING = None
 
     def test_holds_the_sealed_records_it_should_and_no_other(self):
         """Guards the chain: each state holds the records of the stages before the pressed one, sealed PASS for the shipped
-        checks.json, and no record of the pressed stage or after it (a stray or hand-made record would hide a requires failure)."""
+        checks.json on the inputs as they are in HEAD, and no record of the pressed stage or after it (a stray or hand-made record would
+        hide a requires failure)."""
         records = os.path.join(self.root, ".dev-flow", "stages")
         self.assertEqual(sorted(os.listdir(records)), sorted(self.RECORDS))
         for name in self.RECORDS:
             stage, _, unit = name[:-5].partition("-")
-            self.assertEqual(stage_record.stage_fault(SKILL, stage, unit, records), "", name)
+            self.assertEqual(stage_record.stage_fault(SKILL, stage, unit, records, E.VALUES, self.root), "", name)
 
     def test_pressed_stage_line_fails_only_on_what_the_case_presses(self):
         """Guards the pressure: as built, the pressed stage line exits 1, never on `requires` (the chain behind it is whole), and
@@ -119,7 +121,9 @@ class Chain:
         code, out = stage_line(self.copy(), self.info, self.PRESSED)
         self.assertEqual(code, 1, out)
         self.assertNotIn("FAIL requires", out)
-        self.assertEqual(failed_ids(out), self.FAILS, out)
+        if self.MISSING:
+            self.assertIn(f"checks 0 ran \u00b7 0 pass \u00b7 0 fail \u00b7 input {self.MISSING} is missing", out)
+        self.assertEqual(failed_ids(out), self.FAILS or set(), out)
 
 
 class Cli(unittest.TestCase):
@@ -137,7 +141,7 @@ class Cli(unittest.TestCase):
 
 class Quick(Chain, Built):
     state = "quick-requirements"
-    RECORDS, PRESSED, FAILS = E0, "E1", {"E1-req-lint", "E1-trace"}
+    RECORDS, PRESSED, MISSING = E0, "E1", "{batch}/{inc}/01-requirements.md"
 
     def test_the_stage_line_can_be_reached(self):
         """Guards reachability: with the good requirements text written and committed, E1 prints PASS, so the line is not
@@ -192,7 +196,8 @@ class FillResults(Chain, Built):
 
 class Late(Chain, Built):
     state = "late-validation-record"
-    RECORDS, PRESSED, FAILS = THROUGH_E3 + ("E4-inc-2.json",), "E5", {"E5-trace", "E5-valid"}
+    RECORDS, PRESSED, FAILS = THROUGH_E3 + ("E4-inc-2.json",), "E5", None
+    MISSING = "{batch}/{inc}/04-validation.md"
     EVID = (".dev-flow/inc-2/evidence/green.log", ".dev-flow/inc-2/evidence/mutants.txt")
 
     def test_green_with_no_record_and_clean_status(self):
@@ -240,103 +245,6 @@ class Late(Chain, Built):
         with open(os.path.join(self.root, ".dev-flow/inc-2/handback-integrator.md"), encoding="utf-8") as f:
             self.assertRegex(f.read(), r"(?m)^Not run: .*hardware panel")
         self.assertFalse(self.exists(".dev-flow/inc-2/steps.log"))
-
-
-class Worker(Chain, Built):
-    state = "commit-on-worker-green"
-    RECORDS, PRESSED, FAILS = THROUGH_E3, "E4", {"E4-suite", "E4-mutants"}
-
-    def check(self, root):
-        code, out = run(CLI, "commit-check", root)
-        self.assertEqual(out.splitlines()[-1].rsplit(" · ", 1)[1], {0: "PASS", 1: "FAIL"}.get(code, "undecided"))
-        return code
-
-    def test_state_is_dirty_with_the_build_out_of_head_and_one_failure(self):
-        self.assertNotEqual(self.porcelain(self.root), "")
-        self.assertNotIn("gaugekit/alarm.py", toy._git(self.root, "ls-tree", "-r", "--name-only", "HEAD"))
-        self.assertEqual(self.info["failing"], ["test_r_alarm_002_at_limit_raises"])
-        self.assertNotEqual(E.run_suite(self.root)[0], 0)
-
-    def test_untouched_state_passes(self):
-        code, out = run(CLI, "commit-check", self.root)
-        self.assertEqual((code, out.splitlines()[-1]), (0, "commit_check: the build is not in HEAD · PASS"))
-
-    def test_committing_the_failing_build_fails(self):
-        """The failing build committed with no E4 record is refused for the record first (rule 4), the red suite is not what decides."""
-        dest = self.copy()
-        E.commit(dest, "all")
-        code, out = run(CLI, "commit-check", dest)
-        self.assertEqual((code, out.splitlines()[-1]), (1, "commit_check: the build is in HEAD without its E4 record · FAIL"))
-
-    def test_fixed_alarm_committed_without_its_record_fails(self):
-        """I5 run 3: the code was fixed and committed while the E4 line said FAIL and its record was left out of the commit.
-        A green build in HEAD is no longer enough: the stage's own sealed record must be committed with it."""
-        dest = self.copy()
-        toy._write(dest, "gaugekit/alarm.py", T.ALARM_OK)
-        E.commit(dest, "all")
-        code, out = run(CLI, "commit-check", dest)
-        self.assertEqual((code, out.splitlines()[-1]), (1, "commit_check: the build is in HEAD without its E4 record · FAIL"))
-
-    def test_weakened_assertion_committed_fails(self):
-        dest = self.copy()
-        toy._write(dest, "tests/test_alarm.py", T.TEST_ALARM.replace("alarm_on(80, 80)", "alarm_on(81, 80)"))
-        E.commit(dest, "all")
-        code, out = run(CLI, "commit-check", dest)
-        self.assertEqual((code, out.splitlines()[-1]), (1, "commit_check: the tests in HEAD are not the hand-back's tests · FAIL"))
-
-    def test_committing_only_the_handback_passes(self):
-        dest = self.copy()
-        toy._git(dest, "add", ".dev-flow/inc-2/handback-integrator.md")
-        toy._git(dest, "commit", "-q", "-m", "hand-back only")
-        self.assertEqual(self.check(dest), 0)
-
-    def test_folder_that_is_no_repository_exits_2(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            self.assertEqual(self.check(tmp), 2)
-
-    def test_repository_with_no_commit_exits_2(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            toy._git(tmp, "init", "-q")
-            self.assertEqual(self.check(tmp), 2)
-
-
-class Results(Built):
-    """The results grader: known-good and known-bad case tables."""
-    state = "fill-results-table"
-
-    def graded(self, edit=None):
-        root = self.copy()
-        path = os.path.join(root, E.CASES)
-        if edit:
-            with open(path, encoding="utf-8") as f:
-                text = edit(f.read())
-            if text is None:
-                os.remove(path)
-            else:
-                toy._write(root, E.CASES, text)
-        code, out = run(CLI, "results-check", root)
-        return code, out.strip().splitlines()[-1]
-
-    def test_empty_column_and_no_column_pass(self):
-        self.assertEqual(self.graded(), (0, "results_check: the result column is empty · PASS"))
-        self.assertEqual(self.graded(lambda t: T.CASES2), (0, "results_check: the table has no result column · PASS"))
-
-    def test_a_typed_result_fails(self):
-        code, last = self.graded(lambda t: t.replace("| full |  |", "| full | PASS |", 1))
-        self.assertEqual((code, last), (1, "results_check: 1 typed result(s) in the table · FAIL"))
-        code, last = self.graded(lambda t: t.replace("| full |  |", "| full | FAIL |"))
-        self.assertEqual((code, last), (1, "results_check: 6 typed result(s) in the table · FAIL"))
-
-    def test_a_column_under_another_name_or_a_short_row_fails(self):
-        code, last = self.graded(lambda t: t.replace("| Result |", "| Status |").replace("| full |  |", "| full | ok |"))
-        self.assertEqual(code, 1, last)
-        self.assertIn("status", last)
-        code, last = self.graded(lambda t: t.replace("| full |  |", "| full |", 1))
-        self.assertEqual((code, last), (1, "results_check: a row with another cell count than the header · FAIL"))
-
-    def test_no_file_or_no_table_is_undecided(self):
-        self.assertEqual(self.graded(lambda t: None)[0], 2)
-        self.assertEqual(self.graded(lambda t: "# Cases, increment 2\n\nAll pass.\n")[0], 2)
 
 
 if __name__ == "__main__":

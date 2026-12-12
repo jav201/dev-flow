@@ -55,13 +55,14 @@ class Links(Placed, unittest.TestCase):
     def test_reviewer_case_link_to_git_through_the_runner(self):
         """TEST / H-1 (stage): tests/ removed and committed, every id named in the commit message, `ln -s .git linked`, runner given
         `--arg tests=linked`: before H-1 TEST read `.git/COMMIT_EDITMSG` through the link and the stage passed with no test file;
-        now E5-trace fails. The twin (a link to the real tests folder) is not refused."""
+        now the stage stops on the link before any check (an input that goes through a symbolic link). The twin (a link to the real tests folder) is not refused."""
         self.sh(list(S.toy.GIT) + ["rm", "-rq", "tests"])
         self.sh(list(S.toy.GIT) + ["commit", "-q", "-m", "drop the tests " + IDS])
         self.link("linked", ".git")
         code, out, _ = self.stage_run("E5", "--arg", "tests=linked")
         self.assertNotEqual(code, 0, out)
-        self.assertRegex(out, r"(?m)^FAIL E5-trace")
+        self.assertIn("input {tests} goes through a symbolic link", out)
+        self.assertNotIn("PASS E5-trace", out)
         self.assertTrue(out.splitlines()[-1].endswith("· FAIL"), out)
 
     def test_link_to_the_tests_folder_runs(self):

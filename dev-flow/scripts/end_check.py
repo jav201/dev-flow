@@ -1,6 +1,6 @@
 """end_check.py: checks the end of a batch (END-2, END-6; failure F5). Run it from the repository root.
 
-  end_check.py --codewire <checkout> --canon <file> <batch>
+  end_check.py --codewire <checkout> --canon <file> --src <folder> --tests <folder> <batch>
 
 <batch> is the batch folder (`.dev-flow` for a single batch). It checks, in this order:
 
@@ -8,8 +8,9 @@
   2 each listed increment has <batch>/<name>/01-requirements.md, and each folder of <batch> that holds a 01-requirements.md is in
     the list (so the files the END trace reads are exactly the planned increments)
   3 each listed increment has a sealed PASS record of each of E1, E2, E4 and E5, and a record of E3 that exists is PASS too:
-    stage_record.stage_fault(<skill folder>, <stage>, <name>, <batch>/stages); a fault is the gap `<name>: stage <id> <fault>`
-    (a FAIL record of any of these stages is a gap; the skill folder is the parent of this script's folder)
+    record_tree.fault_at(<skill folder>, <stage>, <name>, values): each record is judged in the commit that last changed it, against
+    the files its stage declares there; a fault is the gap `<name>: stage <id> <fault>` (a FAIL record is a gap; a record in no commit is
+    a gap; E3 is judged when its record is a file of the work folder or of HEAD; a record that differs from HEAD is a gap; the skill folder is the parent of this script's folder)
   4 <batch>/extract/extract.json passes graph_check.extract_fault (END-2) with the node names the lint at <checkout> parses from
     the graph of every listed increment (a lint failure is a gap)
   5 <batch>/05-corrections.md exists and is not empty (a batch with no failure writes the line `No failures.`)
@@ -17,7 +18,7 @@
 
 Output: one line per gap `END  <where>: <message>`; then `COUNTS {"increments": n, "records": <records read and passed>}`; then
 `end_check: <n> increment(s), <r> record(s), <g> gap(s) · PASS` (or FAIL).
-Exit 0: no gap. 1: gaps. 2: usage error (the three arguments are owed) or no lint at <checkout>.
+Exit 0: no gap. 1: gaps. 2: usage error (the four options and the batch are owed) or no lint at <checkout>.
 """
 import json
 import os
@@ -27,7 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import graph_check  # noqa: E402
 import plan_check  # noqa: E402
-import stage_record  # noqa: E402
+import record_tree  # noqa: E402
 
 SKILL = os.path.dirname(HERE)
 
@@ -47,15 +48,15 @@ def folder_gaps(batch, names):
     return gaps
 
 
-def record_gaps(batch, names):
+def record_gaps(batch, names, src, tests):
     """-> (gaps, number of records read and passed) (check 3)."""
     gaps, passed = [], 0
-    records = os.path.join(batch, "stages")
     for name in names:
+        values = {"batch": batch, "inc": name, "src": src, "tests": tests}
         for stage in ("E1", "E2", "E3", "E4", "E5"):
-            if stage == "E3" and not os.path.exists(stage_record.record_path(records, stage, name)):
+            if stage == "E3" and not (record_tree.in_work(batch, stage, name) or record_tree.in_head(batch, stage, name)):
                 continue
-            fault = stage_record.stage_fault(SKILL, stage, name, records)
+            fault = record_tree.fault_at(SKILL, stage, name, values)
             if fault:
                 gaps.append(f"{batch}/stages: {name}: stage {stage} {fault}")
             else:
@@ -106,23 +107,26 @@ def _text(path):
         return ""
 
 
-def check(lint, batch, canon):
+def check(lint, batch, canon, src, tests):
     """-> (gaps, counts)."""
     rows, gaps = plan_check.increments(batch)
     names = [r["name"] for r in rows]
     gaps = gaps + folder_gaps(batch, names)
-    more, passed = record_gaps(batch, names)
+    more, passed = record_gaps(batch, names, src, tests)
     nodes, lint_gaps = node_names(lint, batch, names)
     owed = () if lint_gaps else nodes
     gaps = gaps + more + lint_gaps + file_gaps(batch, owed) + canon_gaps(batch, canon)
     return gaps, {"increments": len(names), "records": passed}
 
 
+OPTIONS = ("--codewire", "--canon", "--src", "--tests")
+
+
 def options(args):
-    """-> (codewire, canon, batch) of `--codewire X --canon Y <batch>` in any order, or None."""
+    """-> (codewire, canon, src, tests, batch) of `--codewire X --canon Y --src S --tests T <batch>` in any order, or None."""
     given, rest, i = {}, [], 0
     while i < len(args):
-        if args[i] in ("--codewire", "--canon") and i + 1 < len(args) and args[i] not in given:
+        if args[i] in OPTIONS and i + 1 < len(args) and args[i] not in given:
             given[args[i]] = args[i + 1]
             i += 2
         elif args[i].startswith("-"):
@@ -130,7 +134,7 @@ def options(args):
         else:
             rest.append(args[i])
             i += 1
-    return (given["--codewire"], given["--canon"], rest[0]) if len(given) == 2 and len(rest) == 1 else None
+    return (*(given[o] for o in OPTIONS), rest[0]) if len(given) == 4 and len(rest) == 1 else None
 
 
 def main(argv=None):
@@ -138,14 +142,17 @@ def main(argv=None):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     given = options(sys.argv[1:] if argv is None else argv)
     if given is None:
-        print("usage: end_check.py --codewire <checkout> --canon <file> <batch>", file=sys.stderr)
+        print("usage: end_check.py --codewire <checkout> --canon <file> --src <folder> --tests <folder> <batch>", file=sys.stderr)
         return 2
-    codewire, canon, batch = given
+    codewire, canon, src, tests, batch = given
     lint = os.path.join(codewire, "tools", "codewire_lint.py")
     if not os.path.isfile(lint):
         print(f"end_check: no Code-Wire lint at {lint}: pass the checkout with --arg codewire=<folder>", file=sys.stderr)
         return 2
-    gaps, counts = check(lint, batch.rstrip("/") or batch, canon)
+    try:
+        gaps, counts = check(lint, batch.rstrip("/") or batch, canon, src, tests)
+    finally:
+        record_tree.close()
     for gap in gaps:
         print(f"END  {gap}")
     print("COUNTS " + json.dumps(counts))

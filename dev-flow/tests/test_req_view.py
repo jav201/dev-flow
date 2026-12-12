@@ -55,7 +55,7 @@ class BomStage(S.Toy, unittest.TestCase):
         """PARSE / G-1 (stage): R-GAUGE-004 moved to the top behind a byte-order mark, its case row and its test removed: E5 FAILS on
         E5-req-lint with both PARSE lines; the twin without the mark passes the lint but fails E5-trace (case and test missing)."""
         self.edit(self.req, block_first_with_bom)
-        self.edit(self.inc + "/02-test-cases-core.md", lambda t: t.replace("| R-GAUGE-004/1 | Verify R-GAUGE-004 |\n", ""))
+        self.edit(self.inc + "/02-test-cases-core.md", lambda t: t.replace("| R-GAUGE-004/1 | Verify R-GAUGE-004 | test_r_gauge_004 | full |\n", ""))
         self.edit("tests/test_gauges.py", lambda t: t.replace("def test_r_gauge_004():\n    pass\n\n", ""))
         self.sh(list(S.toy.GIT) + ["commit", "-qam", "drop case and test"])
         code, out, _ = self.runner("E5", "--arg", "base=" + self.t["base"], "--arg", "src=" + self.t["src"])
@@ -68,7 +68,7 @@ class BomStage(S.Toy, unittest.TestCase):
     def test_same_removal_without_the_mark_is_caught_by_the_trace(self):
         """CASE, TEST / G-1 (stage): the twin: the same removal with the requirement left in place reaches E5-trace, which names the
         missing case and test; this is the gap the byte-order mark used to hide."""
-        self.edit(self.inc + "/02-test-cases-core.md", lambda t: t.replace("| R-GAUGE-004/1 | Verify R-GAUGE-004 |\n", ""))
+        self.edit(self.inc + "/02-test-cases-core.md", lambda t: t.replace("| R-GAUGE-004/1 | Verify R-GAUGE-004 | test_r_gauge_004 | full |\n", ""))
         self.edit("tests/test_gauges.py", lambda t: t.replace("def test_r_gauge_004():\n    pass\n\n", ""))
         self.sh(list(S.toy.GIT) + ["commit", "-qam", "drop case and test"])
         code, out, _ = self.runner("E5", "--arg", "base=" + self.t["base"], "--arg", "src=" + self.t["src"])

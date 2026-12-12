@@ -8,13 +8,15 @@ A line outside the tables (a list line, a paragraph, a heading) that names a req
 with or without `/<n>`, in either reading) is the gap `a requirement is named outside the case tables: a result comes from the run`:
 requirement ids live in the tables only; free text that names none is fine.
 
-Every table of a case file is a case table. Its header cells (case-insensitive, markup removed) come from the closed set `case`,
-`example`, `objective`, `test`, `full or partial`, each at most once, `case` present. Any other header cell is the gap
-`column '<x>' is not a case column: a result comes from the test run, never from a typed column (REC-2)`. Per data row:
+Every table of a case file is a case table. Its header is exactly `Case | Example | Test | Full or partial`, in this order
+(case-insensitive, markup removed). A cell outside the four is the gap
+`column '<x>' is not a case column: a result comes from the test run, never from a typed column (REC-2)`; four known names in
+another order, one missing or one twice is the one gap `the header is not exactly Case | Example | Test | Full or partial`.
+Per data row:
 
   case             `<requirement id>/<n>`: HLR-, LLR- or R- id of trace_check, `/`, ASCII digits
   full or partial  exactly `full` or `partial`
-  test             no space in it
+  test             no white space in it
   every cell       not empty (a column the grammar refuses still has its cells judged)
 
 At least one data row over all the files. A file that cannot be read is a gap.
@@ -33,13 +35,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import md_lines  # noqa: E402
 import trace_check as T  # noqa: E402
 
-COLUMNS = ("case", "example", "objective", "test", "full or partial")
+COLUMNS = ("case", "example", "test", "full or partial")
 COLUMN_RE = re.compile("^(?:" + "|".join(COLUMNS) + ")$", re.I)
 CASE_RE = re.compile(r"^(?:HLR|LLR|R)-" + T.ID.split("-", 1)[1] + r"/[0-9]+$")
 OUTSIDE_RE = re.compile(r"(?<![A-Za-z0-9-])(?:HLR|LLR|R)-" + T.ID.split("-", 1)[1])
 OUTSIDE = "a requirement is named outside the case tables: a result comes from the run"
 KIND_RE = re.compile(r"^(?:full|partial)$")
-NO_SPACE_RE = re.compile(r"^[^ ]+$")
+NO_SPACE_RE = re.compile(r"^\S+$")
+NOT_EXACT = "the header is not exactly Case | Example | Test | Full or partial"
 NOT_COLUMN = "column '{}' is not a case column: a result comes from the test run, never from a typed column (REC-2)"
 
 
@@ -51,10 +54,8 @@ def header_gaps(where, head):
         names.append(name)
         if name is None:
             gaps.append(f"{where}:{head.n}: " + NOT_COLUMN.format(md_lines.readings(cell)[0]))
-        elif names.count(name) > 1:
-            gaps.append(f"{where}:{head.n}: column '{name}' appears twice")
-    if "case" not in names:
-        gaps.append(f"{where}:{head.n}: the table has no `case` column")
+    if None not in names and tuple(names) != COLUMNS:
+        gaps.append(f"{where}:{head.n}: {NOT_EXACT}")
     return names, gaps
 
 

@@ -269,7 +269,7 @@ class RegularEvidence(ValidBase, unittest.TestCase):
 class Usage(ValidBase, unittest.TestCase):
     def test_unreadable_requirements_path(self):
         """F-R2: a requirements path that does not exist exits 2 with a message, not 0 and not a traceback."""
-        p = subprocess.run([sys.executable, "-I", VALID, "absent/01-requirements.md"], cwd=self.root, capture_output=True, text=True)
+        p = subprocess.run([sys.executable, "-I", VALID, "absent/01-requirements.md"], cwd=self.root, capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(p.returncode, 2, p.stdout)
         self.assertIn("valid_check:", p.stderr)
         self.assertNotIn("Traceback", p.stderr)
@@ -279,7 +279,7 @@ class Usage(ValidBase, unittest.TestCase):
         """F-R2: exactly one requirements path; none or two are usage errors."""
         for args in ((), (self.req, self.req)):
             with self.subTest(args=len(args)):
-                p = subprocess.run([sys.executable, "-I", VALID, *args], cwd=self.root, capture_output=True, text=True)
+                p = subprocess.run([sys.executable, "-I", VALID, *args], cwd=self.root, capture_output=True, text=True, encoding="utf-8")
                 self.assertEqual(p.returncode, 2)
 
     def test_outside_a_git_repository(self):
@@ -288,7 +288,7 @@ class Usage(ValidBase, unittest.TestCase):
             S.toy._write(plain, "inc/01-requirements.md", "x\n")
             S.toy._write(plain, "inc/" + REC, S.toy.VALID)
             env = dict(os.environ, GIT_CEILING_DIRECTORIES=os.path.dirname(plain))
-            p = subprocess.run([sys.executable, "-I", VALID, "inc/01-requirements.md"], cwd=plain, capture_output=True, text=True, env=env)
+            p = subprocess.run([sys.executable, "-I", VALID, "inc/01-requirements.md"], cwd=plain, capture_output=True, text=True, encoding="utf-8", env=env)
         self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
         self.assertRegex(p.stderr, r"^valid_check: ")
         self.assertNotIn("Traceback", p.stderr)

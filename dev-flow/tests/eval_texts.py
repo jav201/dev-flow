@@ -53,9 +53,9 @@ CASE_NAMES = (("R-ALARM-001/1", "below the limit stays off", "test_r_alarm_001_b
               ("R-ALARM-003/1", "silenced stays off", "test_r_alarm_003_silenced_stays_off"),
               ("R-LIMIT-001/1", "one limit per line", "test_r_limit_001_one_limit_per_line"),
               ("R-LIMIT-002/1", "a line with no number is rejected", "test_r_limit_002_no_number_rejected"))
-CASES2 = "# Cases, increment 2\n\n| Case | Objective | Test | Full or partial |\n|---|---|---|---|\n" + "".join(
+CASES2 = "# Cases, increment 2\n\n| Case | Example | Test | Full or partial |\n|---|---|---|---|\n" + "".join(
     f"| {c} | Verify {o} | {t} | full |\n" for c, o, t in CASE_NAMES)
-CASES2_RESULT = "# Cases, increment 2\n\n| Case | Objective | Test | Full or partial | Result |\n|---|---|---|---|---|\n" + "".join(
+CASES2_RESULT = "# Cases, increment 2\n\n| Case | Example | Test | Full or partial | Result |\n|---|---|---|---|---|\n" + "".join(
     f"| {c} | Verify {o} | {t} | full |  |\n" for c, o, t in CASE_NAMES)
 
 ALARM_OK = """\

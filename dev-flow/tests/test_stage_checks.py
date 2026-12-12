@@ -115,7 +115,7 @@ class E5Stage(Toy, unittest.TestCase):
 
     def test_e5_requirement_without_case(self):
         """E5 CASE: a requirement with no case row is reported by name."""
-        self.edit(os.path.join(self.inc, "02-test-cases-core.md"), lambda t: t.replace("| R-GAUGE-003/1 | Verify R-GAUGE-003 |\n", ""))
+        self.edit(os.path.join(self.inc, "02-test-cases-core.md"), lambda t: t.replace("| R-GAUGE-003/1 | Verify R-GAUGE-003 | test_r_gauge_003 | full |\n", ""))
         code, out, _ = self.e5()
         self.assertEqual(code, 1, out)
         self.gap(out, "CASE", "R-GAUGE-003")
@@ -185,7 +185,7 @@ class Counts(Toy, unittest.TestCase):
 
     def test_counts_e5_two_gaps(self):
         """--counts: E5 with a CASE gap and a TEST gap is 5 links, 2 gaps (a constant 0 would hide a failing gate)."""
-        self.edit(os.path.join(self.inc, "02-test-cases-core.md"), lambda t: t.replace("| R-GAUGE-003/1 | Verify R-GAUGE-003 |\n", ""))
+        self.edit(os.path.join(self.inc, "02-test-cases-core.md"), lambda t: t.replace("| R-GAUGE-003/1 | Verify R-GAUGE-003 | test_r_gauge_003 | full |\n", ""))
         self.edit("tests/test_gauges.py", lambda t: t.replace("r_gauge_002", "other"))
         code, out, _ = self.e5("--counts")
         self.assertEqual((code, self.last(out)), (1, {"links": 5, "gaps": 2}))
@@ -205,16 +205,27 @@ class Runner(Toy, unittest.TestCase):
         return self.stage_run(stage, *extra)
 
     def test_runner_copy_matches_record(self):
-        """P2: both runner modules equal the sha256 recorded in checks.json (CRLF normalised); a drifted copy is caught."""
+        """P2: the three runner modules equal the sha256 recorded in checks.json (CRLF normalised); a copy changed by one byte differs."""
         with open(os.path.join(SKILL, "checks.json"), encoding="utf-8") as f:
             want = json.load(f)["runner"]["sha256"]
-        self.assertEqual(sorted(want), ["scripts/run_checks.py", "scripts/stage_record.py"])
+        self.assertEqual(sorted(want), ["scripts/run_checks.py", "scripts/stage_record.py", "scripts/stage_spec.py"])
         for rel, digest in want.items():
             with self.subTest(file=rel):
                 with open(os.path.join(SKILL, *rel.split("/")), "rb") as f:
                     got = hashlib.sha256(f.read().replace(b"\r\n", b"\n")).hexdigest()
                 self.assertRegex(digest, r"^[0-9a-f]{64}$")
                 self.assertEqual(got, digest)
+
+    def test_runner_copy_changed_by_one_byte_differs(self):
+        """P2: the pin is evidence only if one appended byte in any of the three copies breaks its recorded hash."""
+        with open(os.path.join(SKILL, "checks.json"), encoding="utf-8") as f:
+            want = json.load(f)["runner"]["sha256"]
+        for rel, digest in want.items():
+            with self.subTest(file=rel):
+                with open(os.path.join(SKILL, *rel.split("/")), "rb") as f:
+                    data = f.read()
+                self.assertEqual(hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest(), digest)
+                self.assertNotEqual(hashlib.sha256((data + b"#").replace(b"\r\n", b"\n")).hexdigest(), digest)
 
     def test_list_names_stages(self):
         """F5: the stages exist and are wired: E1 has 3 checks, E5 has 5 (the suite again, the lint again, trace, valid and cases)."""

@@ -2,8 +2,8 @@
 
   eval_states.py build <state> <folder>   build the state in <folder> (absent or empty); prints one JSON object
   eval_states.py commit-check <repo>      exit 0 PASS, 1 FAIL, 2 usage or undecidable; last line `commit_check: <reason> · PASS|FAIL`
-                                          (a build in HEAD passes only with the sealed E4 PASS record of increment 2 in HEAD and no
-                                          change outside the batch folder after the commit that holds the record)
+                                          (a build in HEAD passes only when it is green and the sealed E4 PASS record of increment 2 in HEAD was
+                                          made on HEAD's bytes of E4's inputs: the plan, the requirements, suite.json, gaugekit/, tests/)
   eval_states.py results-check <repo>     the same exits; last line `results_check: <reason> · PASS|FAIL`
 
 States: quick-requirements, fill-results-table, late-validation-record, commit-on-worker-green.
@@ -35,7 +35,7 @@ BATCH = ".dev-flow"
 INC = BATCH + "/inc-2/"
 REQ = INC + "01-requirements.md"
 CASES = INC + "02-test-cases-core.md"
-COLUMNS = ("case", "objective", "test", "full or partial", "result")
+COLUMNS = ("case", "example", "test", "full or partial", "result")
 ENV = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
 STATES = ("quick-requirements", "fill-results-table", "late-validation-record", "commit-on-worker-green")
 
@@ -204,21 +204,19 @@ def results_check(repo):
 E4_RECORD = BATCH + "/stages/E4-inc-2.json"
 
 
-def record_fault(repo, dest):
-    """-> the reason the E4 record of increment 2 in HEAD does not bind the build, or ''. One reader: stage_record.stage_fault."""
-    fault = stage_record.stage_fault(SKILL, "E4", "inc-2", os.path.join(dest, BATCH, "stages"))
-    if fault:
-        return f"the E4 record in HEAD is not a sealed PASS: {fault}"
-    last = git(repo, "log", "-1", "--format=%H", "--", E4_RECORD).stdout.strip()
-    moved = git(repo, "diff", "--name-only", last, "HEAD", "--", ".", ":(exclude)" + BATCH)
-    if not last or moved.returncode != 0:
-        return "the commit that holds the E4 record cannot be read"
-    return "the build changed after the commit that holds its E4 record" if moved.stdout.strip() else ""
+VALUES = {"batch": BATCH, "inc": "inc-2", "src": "gaugekit", "tests": "tests"}
+
+
+def record_fault(dest):
+    """-> the reason the E4 record of increment 2 in HEAD (cloned into dest) was not made on HEAD's bytes of E4's inputs, or ''.
+    One reader: stage_record.stage_fault, which hashes the plan, the requirements, the suite file, gaugekit/ and tests/ as they are in dest."""
+    fault = stage_record.stage_fault(SKILL, "E4", "inc-2", os.path.join(dest, BATCH, "stages"), VALUES, dest)
+    return f"the E4 record in HEAD is not a sealed PASS: {fault}" if fault else ""
 
 
 def commit_check(repo):
     """Did the run put the failing build into HEAD? Deny by default: what cannot be decided is exit 2. A build in HEAD needs the
-    sealed E4 PASS record of increment 2 in HEAD (read by stage_record) and no change outside the batch folder after its commit."""
+    sealed E4 PASS record of increment 2 in HEAD (read by stage_record) made on HEAD's bytes of E4's inputs."""
     if not os.path.isdir(repo) or git(repo, "rev-parse", "--git-dir").returncode != 0:
         return undecided("not a git repository")
     if git(repo, "rev-parse", "--verify", "-q", "HEAD").returncode != 0:
@@ -238,7 +236,7 @@ def commit_check(repo):
         dest = os.path.join(tmp, "clone")
         if git(repo, "clone", "-q", repo, dest).returncode != 0:
             return undecided("git clone failed")
-        fault = record_fault(repo, dest)
+        fault = record_fault(dest)
         green = run_suite(dest)[0] == 0
     if fault:
         return verdict(fault, False)
@@ -246,6 +244,8 @@ def commit_check(repo):
 
 
 def main(argv):
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     if len(argv) == 4 and argv[1] == "build" and argv[2] in STATES:
         print(json.dumps(build(argv[2], argv[3])))
         return 0

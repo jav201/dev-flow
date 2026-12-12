@@ -13,7 +13,7 @@ import toy
 RECORD = ".dev-flow/stages/E4-inc-2.json"
 PASS_LAST = "commit_check: the suite is green at HEAD · PASS"
 NOT_SEALED = "commit_check: the E4 record in HEAD is not a sealed PASS: "
-CHANGED = "commit_check: the build changed after the commit that holds its E4 record · FAIL"
+CHANGED = "commit_check: the E4 record in HEAD is not a sealed PASS: ran on other inputs: run the stage again · FAIL"
 ALARM = "gaugekit/alarm.py"
 
 
@@ -119,17 +119,19 @@ class ReadsHistoryAsItIs(Grade):
         toy._git(dest, "merge", "-q", "--no-ff", "-m", "merge side", "side")
         self.assertEqual(self.verdict(dest), (1, CHANGED))
 
-    def test_a_change_outside_the_batch_folder_other_than_the_build_fails(self):
+    def test_a_change_outside_the_inputs_of_the_stage_passes(self):
+        """A file the E4 record does not bind (a README) is no build change: the record binds bytes, not commit order."""
         dest = self.copy()
         self.write(dest, "README.md", "changed after the record\n")
         self.commit(dest)
-        self.assertEqual(self.verdict(dest), (1, CHANGED))
+        self.assertEqual(self.verdict(dest), (0, PASS_LAST))
 
-    def test_a_mode_only_change_of_the_build_after_the_record_fails(self):
+    def test_a_mode_only_change_of_the_build_after_the_record_passes_as_a_declared_limit(self):
+        """A declared limit: mode bits are not hashed, so the record cannot see them."""
         dest = self.copy()
         os.chmod(os.path.join(dest, ALARM), 0o755)
         self.commit(dest)
-        self.assertEqual(self.verdict(dest), (1, CHANGED))
+        self.assertEqual(self.verdict(dest), (0, PASS_LAST))
 
     def test_a_build_change_followed_by_a_rerun_of_the_stage_passes(self):
         """Honest input: the build is tidied, E4 is run again by the runner, and both are committed: the new record is the last."""

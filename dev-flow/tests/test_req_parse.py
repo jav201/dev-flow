@@ -201,7 +201,7 @@ class Agreement(Lint):
         import subprocess
         self.run_lint(REQ)
         p = subprocess.run([sys.executable, "-I", os.path.join(SCRIPTS, "trace_check.py"), "--req", "req.md", "--stage", "E1"],
-                           cwd=self.dir, capture_output=True, text=True)
+                           cwd=self.dir, capture_output=True, text=True, encoding="utf-8")
         n = int(re.search(r"(\d+) active requirements", p.stdout).group(1))
         self.assertEqual(self.counts(self.run_lint(REQ)[1])["req"], n)
 

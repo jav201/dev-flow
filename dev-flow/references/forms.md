@@ -103,15 +103,15 @@ At most one table, exactly these five columns; free text around it. `Id`: `F-<n>
 
 ## `<batch>/<increment>/02-test-cases-<group>.md` · E4, E5 · `scripts/case_check.py`
 
-Every table is a case table. Columns come from `Case`, `Example`, `Objective`, `Test`, `Full or partial`, and `Case` is there. No other column: a result comes from the test run and lives in its transcript. A requirement id is written only inside a table: a line outside the tables that names one (a heading too) is a gap.
+Every table is a case table. Its header is exactly `Case | Example | Test | Full or partial`, in this order. No other column: a result comes from the test run and lives in its transcript. A requirement id is written only inside a table: a line outside the tables that names one (a heading too) is a gap.
 
 ```markdown
 # Cases, core
 
-| Case | Example | Objective | Test | Full or partial |
-|---|---|---|---|---|
-| R-GAUGE-001/1 | angle 90 | The needle sits at the reading angle | test_needle_angle | full |
-| R-GAUGE-002/1 | reading 5 | The dial updates on a reading | test_dial_update | partial |
+| Case | Example | Test | Full or partial |
+|---|---|---|---|
+| R-GAUGE-001/1 | angle 90 | test_needle_angle | full |
+| R-GAUGE-002/1 | reading 5 | test_dial_update | partial |
 ```
 
 ## `<batch>/<increment>/suite.json` · E4 · `scripts/suite_check.py`

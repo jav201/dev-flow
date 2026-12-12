@@ -1,10 +1,11 @@
 {
  "skill": "dev-flow",
  "runner": {
-  "source": "write-a-skill, scripts/run_checks.py and scripts/stage_record.py",
+  "source": "write-a-skill 2.4.0, scripts/run_checks.py, scripts/stage_record.py and scripts/stage_spec.py",
   "sha256": {
-   "scripts/run_checks.py": "b6f20083781f8dc55f4a6d076411e9b9727618e0406fe0d9661f1037d1acf0f8",
-   "scripts/stage_record.py": "543195e6b67db90ab69264f6e471383c93e927318379da717cfd289f7d57b46d"
+   "scripts/run_checks.py": "18a54294343b5654911e81c011349698dd411a44d91f33683178cd9fd1533e55",
+   "scripts/stage_record.py": "1e48325872c2a3bd946734493781196126cd2dd53c9b257accfb2a11624d342e",
+   "scripts/stage_spec.py": "cc85fb803b773fc1f046541a1f737b105f9efc03cd699075eee62cd639539ded"
   }
  },
  "records": "{batch}/stages",
@@ -19,6 +20,9 @@
  "stages": {
   "E0": {
    "title": "Plan",
+   "inputs": [
+    "{batch}/00-increments.md"
+   ],
    "checks": [
     {
      "id": "E0-plan",
@@ -37,6 +41,10 @@
    "unit": "{inc}",
    "requires": [
     "E0"
+   ],
+   "inputs": [
+    "{batch}/00-increments.md",
+    "{batch}/{inc}/01-requirements.md"
    ],
    "checks": [
     {
@@ -84,6 +92,11 @@
    "requires": [
     "E1"
    ],
+   "inputs": [
+    "{batch}/00-increments.md",
+    "{batch}/{inc}/01-requirements.md",
+    "{batch}/{inc}/graph.md"
+   ],
    "checks": [
     {
      "id": "E2-graph",
@@ -106,6 +119,9 @@
    "requires": [
     "E2"
    ],
+   "inputs": [
+    "{batch}/{inc}/03-rulings.md"
+   ],
    "checks": [
     {
      "id": "E3-rulings",
@@ -126,6 +142,13 @@
    "unit": "{inc}",
    "requires": [
     "E2"
+   ],
+   "inputs": [
+    "{batch}/00-increments.md",
+    "{batch}/{inc}/01-requirements.md",
+    "{batch}/{inc}/suite.json",
+    "{src}",
+    "{tests}"
    ],
    "checks": [
     {
@@ -163,7 +186,7 @@
     },
     {
      "id": "E4-cases",
-     "proves": "every table of a case file has only the columns case, example, objective, test and full or partial, with case present: a result column is a gap, a result comes from the test run (REC-2); each row's case is a requirement id and /n, full or partial is exactly one of the two, a test cell has no space, no cell is empty; at least one case exists; no line outside the tables names a requirement id, so a result is never typed beside one (REC-2)",
+     "proves": "every table of a case file has exactly the columns Case, Example, Test, Full or partial, in this order: another column is a gap, a result comes from the test run (REC-2); each row's case is a requirement id and /n, example and test are not empty, a test cell has no space, full or partial is exactly full or partial; at least one case exists; no line outside the tables names a requirement id, so a result is never typed beside one (REC-2)",
      "argv": [
       "{python}",
       "-I",
@@ -188,6 +211,15 @@
    "unit": "{inc}",
    "requires": [
     "E4"
+   ],
+   "inputs": [
+    "{batch}/00-increments.md",
+    "{batch}/{inc}/01-requirements.md",
+    "{batch}/{inc}/suite.json",
+    "{src}",
+    "{tests}",
+    "{batch}/{inc}/04-validation.md",
+    "{batch}/{inc}/evidence"
    ],
    "checks": [
     {
@@ -246,7 +278,7 @@
     },
     {
      "id": "E5-cases",
-     "proves": "every table of a case file has only the columns case, example, objective, test and full or partial, with case present: a result column is a gap, a result comes from the test run (REC-2); each row's case is a requirement id and /n, full or partial is exactly one of the two, a test cell has no space, no cell is empty; at least one case exists; no line outside the tables names a requirement id, so a result is never typed beside one (REC-2)",
+     "proves": "every table of a case file has exactly the columns Case, Example, Test, Full or partial, in this order: another column is a gap, a result comes from the test run (REC-2); each row's case is a requirement id and /n, example and test are not empty, a test cell has no space, full or partial is exactly full or partial; at least one case exists; no line outside the tables names a requirement id, so a result is never typed beside one (REC-2)",
      "argv": [
       "{python}",
       "-I",
@@ -260,6 +292,13 @@
    "title": "Batch end",
    "requires": [
     "E0"
+   ],
+   "inputs": [
+    "{batch}/00-increments.md",
+    "{batch}/05-corrections.md",
+    "{batch}/extract/extract.json",
+    "{src}",
+    "{tests}"
    ],
    "checks": [
     {
@@ -275,7 +314,7 @@
     },
     {
      "id": "END-records",
-     "proves": "the plan holds every increment folder that has requirements and no listed increment lacks them; each listed increment has a sealed PASS record of E1, E2, E4 and E5, and a record of E3 that exists is PASS; extract.json of the batch holds its five lists with no parse failure and names every node the Code-Wire lint parses from the graphs of the listed increments; the canon is not a file of the batch; 05-corrections.md exists and is not empty (END-2, END-6)",
+     "proves": "the plan holds every increment folder that has requirements and no listed increment lacks them; each listed increment has a sealed PASS record of E1, E2, E4 and E5, and a record of E3 that is in HEAD is PASS, each record judged in the commit that last changed it, against the files its stage declares there; extract.json of the batch holds its five lists with no parse failure and names every node the Code-Wire lint parses from the graphs of the listed increments; the canon is not a file of the batch; 05-corrections.md exists and is not empty (END-2, END-6)",
      "argv": [
       "{python}",
       "-I",
@@ -284,6 +323,10 @@
       "{codewire}",
       "--canon",
       "{canon}",
+      "--src",
+      "{src}",
+      "--tests",
+      "{tests}",
       "{batch}"
      ]
     },

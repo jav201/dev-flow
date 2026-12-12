@@ -62,14 +62,14 @@ class Template(S.Toy, unittest.TestCase):
     def test_unfilled_template_exits_2_and_writes_nothing(self):
         """E4-5 / F23: the template as shipped (placeholders) is refused: exit 2, no transcript, no folder."""
         with tempfile.TemporaryDirectory() as tmp:
-            p = subprocess.run([sys.executable, "-I", TEMPLATE, "mutants.txt"], cwd=tmp, capture_output=True, text=True)
+            p = subprocess.run([sys.executable, "-I", TEMPLATE, "mutants.txt"], cwd=tmp, capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
             self.assertIn("fill PACKAGE and ANCHORS first", p.stderr)
             self.assertEqual(os.listdir(tmp), [])
 
     def test_no_argument_is_usage_error(self):
         """E4-5 / F23: no transcript path is exit 2."""
-        p = subprocess.run([sys.executable, "-I", TEMPLATE], capture_output=True, text=True)
+        p = subprocess.run([sys.executable, "-I", TEMPLATE], capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(p.returncode, 2)
 
     def test_filled_copy_writes_the_transcript_grammar(self):
@@ -199,7 +199,7 @@ class Template(S.Toy, unittest.TestCase):
         self.runner(extra=(('TEST_ARGV = [sys.executable, "-m", "unittest", "discover", "-s", "tests"]',
                             'TEST_ARGV = [sys.executable, "-c", "import sys; sys.stdin.read()"]'),))
         p = subprocess.Popen([sys.executable, "-I", os.path.join(self.root, "runner.py"), OUT], cwd=self.root, stdin=subprocess.PIPE,
-                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
         for pipe in (p.stdin, p.stdout, p.stderr):
             self.addCleanup(pipe.close)
         self.addCleanup(p.kill)

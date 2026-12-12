@@ -45,9 +45,7 @@ def plan_rows(batch):
 
 
 def repo_relative(batch):
-    """-> the batch folder as git names it (relative to the top level); an absolute path outside the repository is a Gap."""
-    if not os.path.isabs(batch):
-        return batch
+    """-> the batch folder as git names it (relative to the top level); a path leaving the repository is a Gap."""
     top = os.path.realpath(git("rev-parse", "--show-toplevel")[0])
     rel = os.path.relpath(os.path.realpath(batch), top).replace(os.sep, "/")
     if rel == ".." or rel.startswith("../"):
@@ -74,7 +72,7 @@ def increment_base(batch, inc):
 
 
 def is_ancestor(old, new):
-    run = subprocess.run(("git", "merge-base", "--is-ancestor", old, new), capture_output=True, text=True)
+    run = subprocess.run(("git", "merge-base", "--is-ancestor", old, new), capture_output=True, text=True, encoding="utf-8")
     if run.returncode not in (0, 1):
         raise Gap("git merge-base failed")
     return run.returncode == 0
@@ -109,6 +107,8 @@ def forwards_base(rest):  # --base, its `=` form or an abbreviation argparse wou
 
 
 def main(argv=None):
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     argv = sys.argv[1:] if argv is None else argv
     parts = split(argv)
     if parts is None or forwards_base(parts[2]):

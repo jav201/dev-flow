@@ -5,7 +5,7 @@ description: dev-flow — design-first batch in increments, graph prototype firs
 
 # Design-first dev-flow
 
-Design defects are cheapest before code: on a real project it took MAJOR/HIGH findings on code from 8 in a code-first increment to 0–2, for about 50 % more model output. This file is for the orchestrator; worker rules are in `roles/`. A single increment is a batch of one.
+Design defects are cheapest before code: on a real project MAJOR/HIGH findings on code fell from 8 (code-first) to 0–2, for about 50 % more model output. For the orchestrator; worker rules are in `roles/`. A single increment is a batch of one.
 
 ## Stage lines
 
@@ -15,14 +15,14 @@ Every stage ends on its line, run from the repository root:
 python3 <skill>/scripts/run_checks.py --skill <skill> --stage E1 --arg batch=.dev-flow --arg inc=<increment> --arg model=<model>
 ```
 
-- It prints a line per check and a summary (`dev-flow E1 inc-2 Requirements · … · after E0 · PASS`), writes the stage record under `<batch>/stages/` and appends the summary to `<batch>/steps.log`. Arguments and the chain: `references/tooling.md`.
-- A stage is done when its line says PASS; it needs the PASS record of the stage it follows in the chain. On FAIL, repair what each gap line names and run again; after 3 runs with one check still failing, stop and take the line to the operator.
+- It prints a line per check and a summary (`dev-flow E1 inc-2 Requirements · … · after E0 · PASS`), writes the stage record under `<batch>/stages/` and appends the summary to `steps.log`. Arguments and the chain: `references/tooling.md`.
+- A stage is done when its line says PASS; it needs the PASS record of the stage it follows in the chain, made on the files as they are now: after an edit of a file that stage judged (a correction at E3, a fix at E5), run the chain again from that stage. On FAIL, repair what each gap line names and run again; after 3 runs with one check still failing, stop and take the line to the operator.
 - NEVER write or edit a record or a `steps.log` line: the runner refuses a record it did not seal. [case: the trace check ran in 0 of 12 increments]
 - Report a stage with its summary line pasted. A step left out makes the stage not done: say so, never "done" with a note.
 
 ## Records
 
-Under `<batch>/` (`.dev-flow` for one batch) and `<batch>/<increment>/`; each file's form, with a good example: `references/forms.md`.
+Under `<batch>/` and `<batch>/<increment>/`; each file's form and a good example: `references/forms.md`.
 - **User stories (US)** and **requirements** (canon ids, each naming its US) — `01-requirements.md`.
 - **Test cases** — `02-test-cases-<group>.md`, one row per alternative of a requirement. A case's result comes from the test run, never a typed column. [case: 918 rows still said not_run]
 - **Rulings** — `03-rulings.md`: each finding (a review's, a surviving mutant) with its ruling.
@@ -41,7 +41,7 @@ Commit each stage's work when its line passes, the stage record and `steps.log` 
 - Cap an increment at about 80 requirements and a worker group at 4 source files; split along boundaries the user can see. [case: 40 nodes passed in 6 of 7, none split]
 - Done when: `--stage E0` prints PASS on `00-increments.md` and the operator approved the list.
 
-**E1 — Requirements.** Goal: each requirement is one EARS sentence that meets the ISO/IEC/IEEE 29148 criteria.
+**E1 — Requirements.** Goal: each requirement is one EARS sentence that meets the ISO 29148 criteria.
 - Form (the lint holds it; forms and criteria in `references/forms.md`): one `shall`, one response, "the system" as subject, one of the five EARS forms, a numeric pass threshold and a negative control (a mutant that turns its test RED). Split until it cannot be split.
 - Every failure path gets its own `If` requirement; alternatives in one condition share the response. Each input from outside (file, argument, clipboard, environment) gets `If` requirements for hostile content: size, depth, control characters, paths. [case: 7 BLOCKER/MAJOR were unspecified hostile input]
 - A statement names what can be observed, never the function, file or test that does it. A message requirement fixes its exact text, with `<placeholders>` in a code span. Definitions hold terms and formats only; anything the system does is a requirement.
@@ -63,7 +63,7 @@ Commit each stage's work when its line passes, the stage record and `steps.log` 
 - Done when: `--stage E3` prints PASS, and each MAJOR's ruling is visible in the graph or the requirements diff.
 
 **E4 — Build ∥ test design.** Goal: the approved graph as code, proven by independent tests.
-- Launch an implementer and a tester per file group, a tester for the black-box ATs across groups (keys and dialogs), then an integrator. Tests reach private seams inside the test body, so each node fails RED on base by itself. [case: 26 of 26 RED files were import errors]
+- Launch an implementer and a tester per file group, a tester for the black-box ATs across groups, then an integrator. Tests reach private seams inside the test body, so each node fails RED on base by itself. [case: 26 of 26 RED files were import errors]
 - A worker's summary is a self-report: before GREEN, re-read the diff and run the stage line; it runs the suite of `suite.json` and the trace.
 - After GREEN, a mechanical worker runs every E1 negative control in a copy of the tree with `scripts/mutant_runner_template.py`; a survivor or a timeout is a finding. [case: 12 of 32 final MAJOR were tests that could not fail]
 - Done when: `--stage E4` prints PASS, and RED on base is shown for each fix and each behaviour that exists on base.
@@ -86,5 +86,5 @@ Commit each stage's work when its line passes, the stage record and `steps.log` 
 
 - **Gates.** The operator approves the increment list, rules on prototype rounds and decides at the batch end; stop only for their decisions.
 - **Conducting.** The main session conducts every stage and reads every report; never one conductor agent per increment: its context fills and its children outlive it.
-- **Workers.** Before launching one, read `references/conducting.md` (what a brief carries, parallel agents, model classes). Brief each worker with its card verbatim; refuse a hand-back without the pasted output its card asks for. [case: a check skipped "because it was not in the brief"] Workers never commit; the conductor commits each stage.
+- **Workers.** Before launching one, read `references/conducting.md`. Brief each worker with its card verbatim; refuse a hand-back without the pasted output its card asks for. [case: a check skipped "because it was not in the brief"] Workers never commit; the conductor commits each stage.
 - **Log.** The runner writes `steps.log`; a stage's time is its commit's. Never type a time or a date. [case: log 35 h, commits 9.5 h]

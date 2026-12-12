@@ -77,6 +77,12 @@ class Stages(S.Toy, unittest.TestCase):
         self.edit(cases, lambda t: t.replace("R-GAUGE-005", "HLR-5"))
         self.edit("tests/test_gauges.py", lambda t: t.replace("r_gauge_005", "llr_5_1"))
 
+    def assert_e5_checks_pass(self, out):
+        """The requirements were edited after E4 ran, so the record of E4 no longer binds them and the stage fails on `requires E4`
+        (DF-2); what the twin shows is that none of E5's own five checks fails."""
+        self.assertIn("checks 5 ran \u00b7 5 pass \u00b7 0 fail", out.splitlines()[-1])
+        self.assertNotRegex(out, r"(?m)^FAIL E5-")
+
     def run_e5(self, text):
         self.edit(self.req, lambda t: text)
         return self.stage("E5", *self.e5_args())
@@ -93,8 +99,7 @@ class Stages(S.Toy, unittest.TestCase):
         self.setUp()
         self.rename_to_llr()
         code, out, _ = self.run_e5(p1_twins()["LLR id inside"])
-        self.assertEqual(code, 0, out)
-        self.assertTrue(out.splitlines()[-1].endswith("· PASS"), out)
+        self.assert_e5_checks_pass(out)
 
     def test_p1_stage_e5_fails_on_another_requirement_id_past_a_rule(self):
         """P-1: the second known-bad (an R- id after a rule) fails stage E5; its twin passes."""
@@ -104,7 +109,7 @@ class Stages(S.Toy, unittest.TestCase):
         self.assertRegex(out, r"(?m)^FAIL E5-req-lint")
         self.setUp()
         code, out, _ = self.run_e5(p1_twins()["R id inside"])
-        self.assertEqual(code, 0, out)
+        self.assert_e5_checks_pass(out)
 
 
 MARKS = {"em dash, bold word": "- **R-GAUGE-006** — **Withdrawn** (merged into R-GAUGE-001).",

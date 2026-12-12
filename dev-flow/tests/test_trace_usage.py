@@ -45,14 +45,13 @@ class TestsFolder(S.Toy, unittest.TestCase):
 
     def test_reviewer_case_end_to_end(self):
         """TEST / F-R5 (F21): tests/ deleted and committed, every requirement id named in a comment of a source file, E5 run with
-        `--arg tests=.`: it passed because TEST read the source; now the stage fails and prints no PASS."""
+        `--arg tests=.`: it passed because TEST read the source; now the runner refuses `.` as a tests path (exit 2) and prints no PASS."""
         self.sh(list(S.toy.GIT) + ["rm", "-rq", "tests"])
         self.edit("gaugekit/dial.py", lambda t: t + "# " + " ".join(sorted(re.findall(r"R-GAUGE-00\d", self.read(self.req)))) + "\n")
         self.sh(list(S.toy.GIT) + ["commit", "-qam", "drop the tests"])
         code, out, err = self.stage_run("E5", "--arg", "tests=.")
-        self.assertNotEqual(code, 0, out)
-        self.assertTrue(out.splitlines()[-1].endswith("· FAIL"), out)
-        self.assertRegex(out, r"(?m)^FAIL E5-trace")
+        self.assertEqual(code, 2, out + err)
+        self.assertNotIn("PASS", out)
 
     def read(self, rel):
         with open(os.path.join(self.root, rel), encoding="utf-8") as f:
@@ -156,12 +155,12 @@ class RunnerAfterE1(S.Toy, unittest.TestCase):
 
     def test_req_value_that_looks_like_an_option_is_not_a_pass(self):
         """U-10: a path value that looks like an option (`--arg batch=--help`; the `req` argument is gone, the path is built from the
-        batch) made req_lint print its usage and exit 0 (`PASS E1-req-lint`); with `--` before the path it is a file name, which does
-        not exist: the lint check FAILs, and so does the stage."""
+        batch) made req_lint print its usage and exit 0 (`PASS E1-req-lint`); the path is a file name that does not exist: since DF-2 the
+        stage stops on the missing input before any check, and it is not a pass."""
         code, out, _ = self.stage_run("E1", "--arg", "batch=--help")
         self.assertNotEqual(code, 0, out)
         self.assertNotRegex(out, r"(?m)^PASS E1-req-lint")
-        self.assertRegex(out, r"(?m)^FAIL E1-req-lint")
+        self.assertIn("checks 0 ran \u00b7 0 pass \u00b7 0 fail \u00b7 input {batch}/00-increments.md is missing", out)
         self.assertTrue(out.splitlines()[-1].endswith("· FAIL"), out)
 
     def test_e1_fails_on_a_hidden_character_in_a_story_id(self):

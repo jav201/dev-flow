@@ -19,10 +19,12 @@ Run everything from the repository root. `<skill>` is this skill's folder; `<cod
 - `batch` is the batch folder (`.dev-flow` for one batch); `inc` is the increment's folder name inside it.
 - `model` names the model that did the stage's work; it goes into the `steps.log` line.
 - `tests` defaults to `tests` and `canon` to `REQUIREMENTS.md`; change them with `--arg tests=…`, `--arg canon=…`.
-- The chain: E1 needs the PASS record of E0, E2 of E1, E3 and E4 of E2, E5 of E4, END of E0 and of every increment's stages. A record holds for the skill's checks and scripts as they are: after the skill changes, run the stage again.
+- The chain: E1 needs the PASS record of E0, E2 of E1, E3 and E4 of E2, E5 of E4, END of E0 and of every increment's stages. A record holds for the skill's checks and scripts as they are: after the skill changes, run the stage again, and for the files its stage declares (`inputs` in `checks.json`): after an edit of one, run that stage again; the batch end reads each record in its commit.
 - `src`, `tests`, `canon` and `codewire` are trusted: give the real canon and a real Code-Wire checkout. A batch folder serves one batch.
 - The stage lines take no `base`: `scripts/stage_trace.py` derives it from the first commit that adds the increment's `01-requirements.md`, and an `--arg base=` is ignored.
 - A missing value, an empty `model` or one made of spaces, a reserved key (`skill`, `python`) or a control character in a value is a usage error (exit 2), never a pass.
+- `batch`, `src` and `tests` are plain relative paths, spelled the same at every stage (`pkg`, never `./pkg`, `pkg/` or `.`), and `tests` does not lie inside `src`.
+- END runs every increment's suite in one check under the runner's per-check `--timeout` (600 s): give END `--timeout` at least the sum of the suites' times.
 
 ## Code-Wire
 

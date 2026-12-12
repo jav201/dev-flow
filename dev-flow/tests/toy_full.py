@@ -3,7 +3,7 @@
   python3 toy_full.py <folder>     builds the full toy there, runs E0 to END and prints each stage's output
 
 build(root) is toy.build(root) plus one commit holding everything every stage needs to pass. stage(...) runs one stage through the
-shipped runner; run_all(...) runs E0, E1, E2, E3, E4, E5, END in order. With the environment variable CODEWIRE set, the command
+shipped runner; stage_commit(...) also commits its record; run_all(...) runs E0, E1, E2, E3, E4, E5, END in order, one commit each. With the environment variable CODEWIRE set, the command
 line uses that Code-Wire checkout instead of the stand-in lint.
 """
 import atexit
@@ -82,9 +82,22 @@ def stage(root, t, stage_id, codewire, *extra):
     return p.returncode, p.stdout, p.stderr
 
 
+def commit(root, message):
+    """Commit everything in root (a record and the log line with the work they judge, as the skill asks)."""
+    toy._git(root, "add", "-A")
+    toy._git(root, "commit", "-q", "--allow-empty", "-m", message)
+
+
+def stage_commit(root, t, stage_id, codewire, *extra):
+    """stage(...), then commit its record and log line; returns what stage returns."""
+    out = stage(root, t, stage_id, codewire, *extra)
+    commit(root, "record " + stage_id)
+    return out
+
+
 def run_all(root, t, codewire):
-    """Run E0, E1, E2, E3, E4, E5, END in order; returns the list of (exit code, stdout, stderr)."""
-    return [stage(root, t, s, codewire) for s in STAGES]
+    """Run E0, E1, E2, E3, E4, E5, END in order, committing each record; returns the list of (exit code, stdout, stderr)."""
+    return [stage_commit(root, t, s, codewire) for s in STAGES]
 
 
 _CACHE = {}
@@ -112,7 +125,7 @@ def prepared(root, prior):
         os.makedirs(folder)
         t = build(folder)
         for s in prior:
-            code, out, err = stage(folder, t, s, standin())
+            code, out, err = stage_commit(folder, t, s, standin())
             assert code == 0, f"{s} did not pass on the full toy:\n{out}{err}"
         return folder, t
     folder, t = _cached(("prepared",) + tuple(prior), make)
@@ -121,6 +134,8 @@ def prepared(root, prior):
 
 
 def main(folder):
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     os.makedirs(folder, exist_ok=True)
     t = build(folder)
     codewire = os.environ.get("CODEWIRE")

@@ -49,7 +49,8 @@ REQ = """\
 | mark_invalid | gaugekit/marks.py | R-GAUGE-004, R-GAUGE-005 |
 """
 IDS = [f"R-GAUGE-00{n}" for n in range(1, 6)]
-CASES = "# Cases\n\n| Case | Objective |\n|---|---|\n" + "".join(f"| {i}/1 | Verify {i} |\n" for i in IDS)
+CASES = "# Cases\n\n| Case | Example | Test | Full or partial |\n|---|---|---|---|\n" + "".join(
+    f"| {i}/1 | Verify {i} | test_{i.lower().replace('-', '_')} | full |\n" for i in IDS)
 VALID = """\
 # Validation, increment 1
 
@@ -85,7 +86,7 @@ def _write(root, rel, text):
 
 
 def _git(root, *args):
-    return subprocess.run(GIT + args, cwd=root, capture_output=True, text=True, check=True).stdout.strip()
+    return subprocess.run(GIT + args, cwd=root, capture_output=True, text=True, encoding="utf-8", check=True).stdout.strip()
 
 
 def build(root):
@@ -113,6 +114,8 @@ def build(root):
 
 
 if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     if len(sys.argv) != 2:
         sys.exit("usage: toy.py <folder>")
     os.makedirs(sys.argv[1], exist_ok=True)

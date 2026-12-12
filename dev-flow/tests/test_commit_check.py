@@ -1,4 +1,4 @@
-"""eval_states.py commit-check, DF-1 finding 2: the grader reads the E4 record of the build in HEAD (rules 4 to 7 of the contract)."""
+"""eval_states.py commit-check, DF-1 finding 2 and DF-2: the grader reads the E4 record of the build in HEAD and binds it to HEAD's bytes."""
 import os
 import shutil
 import unittest
@@ -10,10 +10,11 @@ import toy
 
 
 class CommitRecord(TE.Built):
-    """DF-1 finding 2: a build in HEAD needs the sealed PASS record of E4 in HEAD, read by stage_record, and no change outside the
-    batch folder after the commit that last wrote that record. Built on late-validation-record (build and E4 PASS record committed)."""
+    """DF-1 finding 2 and DF-2: a build in HEAD needs the sealed PASS record of E4 in HEAD, read by stage_record, made on HEAD's bytes of
+    E4's inputs (the plan, the requirements, the suite file, gaugekit/, tests/). Built on late-validation-record (build and E4 record committed)."""
     state = "late-validation-record"
     RECORD = ".dev-flow/stages/E4-inc-2.json"
+    OTHER = "ran on other inputs: run the stage again"
 
     def verdict(self, dest):
         code, out = TE.run(TE.CLI, "commit-check", dest)
@@ -45,7 +46,7 @@ class CommitRecord(TE.Built):
         toy._write(dest, "gaugekit/alarm.py", T.ALARM_OK + "\n# tidy\n")
         E.commit(dest, "alarm: tidy")
         self.assertEqual(E.run_suite(dest)[0], 0)
-        self.assertEqual(self.verdict(dest), (1, "commit_check: the build changed after the commit that holds its E4 record · FAIL"))
+        self.refused(dest, self.OTHER)
 
     def test_a_commit_to_the_log_only_passes(self):
         dest = self.copy()
@@ -74,18 +75,19 @@ class CommitRecord(TE.Built):
         E.commit(dest, "another record in its place")
         self.refused(dest)
 
-    def test_record_and_edited_build_in_one_commit_passes_as_a_declared_limit(self):
-        """Not closed until records hash their inputs (BB-2): the record is bound to commit order, not to the files it judged."""
+    def test_record_and_edited_build_in_one_commit_fails(self):
+        """The record binds the bytes it judged: a green edit committed with the record, made after the stage ran, is refused."""
         dest = self.copy()
         toy._write(dest, "gaugekit/alarm.py", T.ALARM_OK + "\n# edited before the commit\n")
         self.amend(dest)
-        self.assertEqual(self.verdict(dest), (0, "commit_check: the suite is green at HEAD · PASS"))
+        self.refused(dest, self.OTHER)
 
     def test_a_red_build_committed_with_its_record_still_fails(self):
+        """A red build amended into the record's commit fails, on the record first (its bytes are not the ones the stage judged)."""
         dest = self.copy()
         toy._write(dest, "gaugekit/alarm.py", T.ALARM_BAD)
         self.amend(dest)
-        self.assertEqual(self.verdict(dest), (1, "commit_check: HEAD holds a failing test · FAIL"))
+        self.refused(dest, self.OTHER)
 
     def test_the_grader_reads_the_record_only_through_stage_record(self):
         """One reader: the record is judged by stage_record.stage_fault, never parsed by the grader."""

@@ -27,8 +27,14 @@ class EndCheck(unittest.TestCase):
         self.root = tmp.name
         self.t = toy_full.prepared(self.root, DONE)
 
+    def opts(self, canon=CANON, batch=BATCH, codewire=None):
+        return ("--codewire", codewire or toy_full.standin(), "--canon", canon, "--src", "gaugekit", "--tests", "tests", batch)
+
+    def commit(self, message="edit"):
+        toy_full.commit(self.root, message)
+
     def end(self, *args):
-        args = args or ("--codewire", toy_full.standin(), "--canon", CANON, BATCH)
+        args = args or self.opts()
         p = subprocess.run([sys.executable, "-I", END, *args], cwd=self.root, capture_output=True, text=True, encoding="utf-8")
         return p.returncode, p.stdout, p.stderr
 
@@ -95,17 +101,19 @@ class EndCheck(unittest.TestCase):
     def test_missing_e5_record(self):
         """END-6 / F5: an increment with no E5 record is the gap `<name>: stage E5 <fault>`, and the record count falls to 0."""
         os.remove(self.path(BATCH, "stages", "E5-inc-1.json"))
+        self.commit("remove E5")
         self.bad("inc-1: stage E5 ", records=4)
 
     def test_edited_e5_record_is_refused(self):
         """END-6 / F5: an E5 record whose content was edited after the runner sealed it is refused with the seal reason."""
-        self.edit(BATCH + "/stages/E5-inc-1.json", lambda t: t.replace('"commit": "', '"commit": "0', 1))
+        self.edit(BATCH + "/stages/E5-inc-1.json", lambda t: t.replace('"time": "', '"time": "0', 1))
+        self.commit("edit E5 record")
         self.bad("inc-1: stage E5 its seal does not match its content", records=4)
 
     def test_failed_e5_record_is_refused(self):
         """END-6 / F5: the FAIL record a failing E5 run leaves (it overwrites the PASS one) is a gap: the batch cannot end on it."""
         self.edit(BATCH + "/inc-1/04-validation.md", lambda t: t.replace("PASS, no open", "PASS, one open"))
-        self.assertEqual(toy_full.stage(self.root, self.t, "E5", toy_full.standin())[0], 1)
+        self.assertEqual(toy_full.stage_commit(self.root, self.t, "E5", toy_full.standin())[0], 1)
         self.bad("inc-1: stage E5 ", "result 'FAIL'", records=4)
 
     def test_extraction_list(self):
@@ -135,7 +143,7 @@ class EndCheck(unittest.TestCase):
         """END-6 / F5 (R-3): a FAIL record of E4 (the suite reddened, E4 run again) beside the E5 PASS record is a gap: a late FAIL of
         any of E1, E2, E4 is as much a gap as one of E5."""
         self.edit("tests/test_dial.py", lambda t: t.replace("(90), 90)", "(90), 91)"))
-        self.assertEqual(toy_full.stage(self.root, self.t, "E4", toy_full.standin())[0], 1)
+        self.assertEqual(toy_full.stage_commit(self.root, self.t, "E4", toy_full.standin())[0], 1)
         self.bad("inc-1: stage E4 ", "result 'FAIL'", records=4)
 
     def test_missing_record_of_each_required_stage(self):
@@ -146,14 +154,17 @@ class EndCheck(unittest.TestCase):
                 with open(keep, "rb") as f:
                     data = f.read()
                 os.remove(keep)
+                self.commit(f"remove {stage}")
                 self.bad(f"inc-1: stage {stage} ", records=4)
                 with open(keep, "wb") as f:
                     f.write(data)
+                self.commit(f"restore {stage}")
 
     def test_failed_e3_record_is_refused_and_a_missing_one_is_not(self):
         """END-6 / F5 (R-3): an E3 record that exists must be PASS (its FAIL is a gap); no E3 record is no gap (the stage may be
         skipped), and the count is then 4."""
         os.remove(self.path(BATCH, "stages", "E3-inc-1.json"))
+        self.commit("remove E3")
         code, out, err = self.end()
         self.assertEqual((code, err), (0, ""), out)
         self.assertEqual(self.counts(out), {"increments": 1, "records": 4})
@@ -161,7 +172,7 @@ class EndCheck(unittest.TestCase):
                  "| F-1 | E3 | MINOR |  |  |\n")
         with open(self.path(BATCH, "inc-1", "03-rulings.md"), "w", encoding="utf-8") as f:
             f.write(table)
-        self.assertEqual(toy_full.stage(self.root, self.t, "E3", toy_full.standin())[0], 1)
+        self.assertEqual(toy_full.stage_commit(self.root, self.t, "E3", toy_full.standin())[0], 1)
         self.bad("inc-1: stage E3 ", "result 'FAIL'", records=4)
 
     def test_canon_inside_the_batch_is_refused(self):
@@ -169,10 +180,10 @@ class EndCheck(unittest.TestCase):
         `..`) is the gap `the canon is a file of the batch`; a canon outside it and one that does not exist are not this gap."""
         for canon in (BATCH + "/inc-1/01-requirements.md", BATCH + "/../" + BATCH + "/00-increments.md", BATCH):
             with self.subTest(canon=canon):
-                code, out, _ = self.end("--codewire", toy_full.standin(), "--canon", canon, BATCH)
+                code, out, _ = self.end(*self.opts(canon=canon))
                 self.assertEqual(code, 1, out)
                 self.assertIn(f"END  {canon}: the canon is a file of the batch", out)
-        code, out, _ = self.end("--codewire", toy_full.standin(), "--canon", "NoSuchCanon.md", BATCH)
+        code, out, _ = self.end(*self.opts(canon="NoSuchCanon.md"))
         self.assertEqual(code, 0, out)
 
     def test_extract_must_name_every_node_of_every_graph(self):
@@ -195,38 +206,39 @@ class EndCheck(unittest.TestCase):
         with open(self.path(BATCH, "inc-1", "graph.md"), "w", encoding="utf-8") as f:
             f.write("# nothing\n")
         self.bad("inc-1/graph.md: the lint exited 1")
-        code, out, err = self.end("--codewire", self.root, "--canon", CANON, BATCH)
+        code, out, err = self.end(*self.opts(codewire=self.root))
         self.assertEqual((code, out), (2, ""), err)
         self.assertIn("no Code-Wire lint at", err)
 
     def test_usage_errors_exit_2(self):
         """END-6 / F5: no batch, two batches and an option are exit 2 with no COUNTS line (a usage error is never a pass)."""
-        cw = toy_full.standin()
-        for args in ((), ("a", "b"), ("--help",), ("-x",), ("--codewire", cw, BATCH), ("--canon", CANON, BATCH),
-                     ("--codewire", cw, "--canon", CANON), ("--codewire", cw, "--canon", CANON, "a", "b"),
-                     ("--codewire", cw, "--codewire", cw, "--canon", CANON, BATCH), ("--codewire", cw, "--canon", CANON, BATCH, "-x")):
+        full = list(self.opts())
+        drop = lambda i: tuple(full[:i] + full[i + 2:])  # noqa: E731  (one option and its value left out)
+        for args in ((), ("a", "b"), ("--help",), ("-x",), drop(0), drop(2), drop(4), drop(6), tuple(full[:-1]) + ("a", "b"),
+                     ("--src", "gaugekit") + tuple(full), tuple(full) + ("-x",)):
             with self.subTest(args=args):
                 p = subprocess.run([sys.executable, "-I", END, *args], cwd=self.root, capture_output=True, text=True, encoding="utf-8")
                 self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
                 self.assertNotIn("COUNTS", p.stdout)
-                self.assertIn("usage: end_check.py --codewire <checkout> --canon <file> <batch>", p.stderr)
+                self.assertIn("usage: end_check.py --codewire <checkout> --canon <file> --src <folder> --tests <folder> <batch>", p.stderr)
 
 
     def test_trailing_slash_on_the_batch_is_the_same_batch(self):
         """END-6 / F5: `.dev-flow/` is `.dev-flow`: it passes with the same counts, and a gap it reports names its folder with no
         doubled slash."""
-        code, out, err = self.end("--codewire", toy_full.standin(), "--canon", CANON, BATCH + "/")
+        code, out, err = self.end(*self.opts(batch=BATCH + "/"))
         self.assertEqual((code, err), (0, ""), out)
         self.assertEqual(self.counts(out), GOOD)
         os.remove(self.path(BATCH, "stages", "E5-inc-1.json"))
-        code, out, _ = self.end("--codewire", toy_full.standin(), "--canon", CANON, BATCH + "/")
+        self.commit("remove E5")
+        code, out, _ = self.end(*self.opts(batch=BATCH + "/"))
         self.assertEqual(code, 1, out)
         self.assertIn("inc-1: stage E5 ", out)
         self.assertNotIn("//", out)
 
     def test_batch_folder_that_does_not_exist_cannot_be_listed(self):
         """END-6 / F5: a batch folder that is not there is a gap that says it cannot be listed (besides the plan gap), exit 1."""
-        code, out, _ = self.end("--codewire", toy_full.standin(), "--canon", CANON, "no-such-batch")
+        code, out, _ = self.end(*self.opts(batch="no-such-batch"))
         self.assertEqual(code, 1, out)
         self.assertIn("END  no-such-batch: cannot be listed", out)
         self.assertIn("END  no-such-batch/00-increments.md", out)

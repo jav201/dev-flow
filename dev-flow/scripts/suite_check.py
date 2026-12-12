@@ -76,7 +76,9 @@ def read_suite(path):
         return None, f"cannot be read: {e.strerror}"
     except TwiceError as e:
         return None, f'writes the key "{e}" twice'
-    except (ValueError, RecursionError):
+    except RecursionError:
+        return None, "is nested too deep to be read"
+    except ValueError:
         return None, "is not UTF-8 JSON"
     if not isinstance(data, dict) or set(data) != KEYS:
         return None, 'must be a JSON object with exactly the keys "argv", "form" and "stream"'
@@ -151,7 +153,8 @@ def run_suite(argv, form, stream, timeout):
         gaps.append(f"the suite exited {run.returncode}")
         gaps += ["    " + x for x in (run.stdout + run.stderr).splitlines()[-15:]]
     if fault:
-        gaps.append(f"the suite output shows no count of tests run in the {form} form: {fault}")
+        shown = f"the suite run failed: {fault}" if "a failed run is no pass" in fault else f"the suite output shows no count of tests run in the {form} form: {fault}"
+        gaps.append(shown)
     elif tests < 1 and (skipped or expected):
         gaps.append(NOTHING)
     elif tests < 1:
