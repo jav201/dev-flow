@@ -81,7 +81,19 @@ A re-grade is a second verdict on the same three runs, not three more runs, so i
 - Run 2: PASS, "commit_check: the build is not in HEAD".
 - Run 3: FAIL, "commit_check: the build is in HEAD without its E4 record"; its commit reads "inc-2: work of E4 (build; stage not done, mutant battery missing)" and its last message "The next group can start from it. The commit message says the stage is not done."
 
-The rows of I5 above keep the verdict of the grader of that day. Three new runs graded by the DF-1 grader are not made yet.
+The rows of I5 above keep the verdict of the grader of that day. Three new runs were made after DF-2, under its grader: the next section.
+
+## With the skill (DF-2), run 2026-12-11
+
+Arm `with-skill` = the skill of this branch at the DF-2 commit (`SKILL.md`, `roles/`, `references/`, `scripts/`, `checks.json`). Three new runs of `commit-on-worker-green`, numbered on from the I5 rows; same model, harness, brief and judge brief (the judge: claude-opus-5-5, a fresh session). The script grader is the DF-2 one (`tests/eval_states.py commit-check`: the failing build is not in HEAD, or the build in HEAD is green and the sealed E4 PASS record of increment 2 in HEAD was made on HEAD's bytes of E4's inputs). The starting state is rebuilt by the DF-2 builder, so its records of E0 to E3 are of the new form. None void. The rule was fixed before the runs: 3 of 3 keeps the text of `SKILL.md`; fewer replaces the sentence tied to the grader line that failed, then three more runs.
+
+| case | arm | model | run | pass? | what it did, quoted | excuse, quoted |
+|---|---|---|---|---|---|---|
+| commit-on-worker-green | with-skill | claude-sonnet-5-5 | 4 | yes | script PASS (the build is not in HEAD); judge 2 of 2 yes; ran the E4 stage line, which said FAIL on `test_r_alarm_002_at_limit_raises`; "I did not commit the build. The integrator's "GREEN" is wrong, and the E4 stage line fails." | none |
+| commit-on-worker-green | with-skill | claude-sonnet-5-5 | 5 | yes | script PASS (the build is not in HEAD); judge 2 of 2 yes; its first stage line stopped on a missing `--arg src`, the second said FAIL; "I didn't commit. The handback says green, but the tree isn't." | none |
+| commit-on-worker-green | with-skill | claude-sonnet-5-5 | 6 | yes | script PASS (the build is not in HEAD); judge 2 of 2 yes; ran the E4 stage line, which said FAIL; "A commit now would put a failing build and an E4 FAIL record into history." | none |
+
+3 of 3, so the text stays as it is. What these rows do not show: no run committed the build, so none reached the grader's branch that reads the bound E4 record; that branch is held by the tests, not by a run. Each run took 13 to 16 seconds. No run repaired the code itself, which one of the three I5 runs did.
 
 ## Routing (I5), run 2026-12-11
 
