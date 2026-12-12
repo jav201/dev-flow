@@ -289,7 +289,7 @@ def main(argv=None):
     except Fail as e:
         print(f"trace_check: {e}", file=sys.stderr)
     except OSError as e:
-        print(f"trace_check: cannot read {e.filename}: {e.strerror}", file=sys.stderr)
+        print(f"trace_check: cannot read {str(e.filename).replace(os.sep, '/')}: {e.strerror}", file=sys.stderr)
     except UnicodeDecodeError as e:
         print(f"trace_check: not valid UTF-8: {e.reason}", file=sys.stderr)
     return 2

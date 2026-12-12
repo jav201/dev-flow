@@ -12,7 +12,7 @@ Design defects are cheapest before code: on a real project MAJOR/HIGH findings o
 Every stage ends on its line, run from the repository root:
 
 ```bash
-python3 <skill>/scripts/run_checks.py --skill <skill> --stage E1 --arg batch=.dev-flow --arg inc=<increment> --arg model=<model>
+python3 -B <skill>/scripts/run_checks.py --skill <skill> --stage E1 --arg batch=.dev-flow --arg inc=<inc> --arg model=<model>
 ```
 
 - It prints a line per check and a summary (`dev-flow E1 inc-2 Requirements · … · after E0 · PASS`), writes the stage record under `<batch>/stages/` and appends the summary to `steps.log`. Arguments and the chain: `references/tooling.md`.

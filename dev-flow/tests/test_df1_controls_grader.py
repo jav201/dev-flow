@@ -130,6 +130,7 @@ class ReadsHistoryAsItIs(Grade):
         """A declared limit: mode bits are not hashed, so the record cannot see them."""
         dest = self.copy()
         os.chmod(os.path.join(dest, ALARM), 0o755)
+        toy._git(dest, "update-index", "--chmod=+x", ALARM)
         self.commit(dest)
         self.assertEqual(self.verdict(dest), (0, PASS_LAST))
 

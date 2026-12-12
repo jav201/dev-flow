@@ -66,7 +66,7 @@ def run_lint(lint, graph):
     with tempfile.TemporaryDirectory() as tmp:
         out = os.path.join(tmp, "parse.json")
         try:
-            run = subprocess.run([sys.executable, "-I", lint, graph, "--json", out], capture_output=True, text=True,
+            run = subprocess.run([sys.executable, "-I", "-B", lint, graph, "--json", out], capture_output=True, text=True,
                                  encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL, timeout=120)
         except subprocess.TimeoutExpired:
             return None, ["the lint timed out after 120 s"]

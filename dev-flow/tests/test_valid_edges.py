@@ -251,6 +251,7 @@ class RegularEvidence(ValidBase, unittest.TestCase):
         S.toy._write(self.root, self.inc + "/evidence/run.sh", "echo ok\n")
         os.chmod(os.path.join(self.root, self.inc, "evidence", "run.sh"), 0o755)
         self.sh(list(S.toy.GIT) + ["add", "-A"])
+        self.sh(list(S.toy.GIT) + ["update-index", "--chmod=+x", self.inc + "/evidence/run.sh"])
         self.sh(list(S.toy.GIT) + ["commit", "-q", "-m", "exec"])
         self.assertIn("100755", self.sh(["git", "ls-tree", "-r", "HEAD"])[1])
         self.rec(lambda t: t.replace(RUNS_OLD, "`evidence/green.txt`, `evidence/run.sh`."))

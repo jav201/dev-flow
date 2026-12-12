@@ -2,7 +2,6 @@
 input and its passing twin: a later edit of the build does not refuse an earlier record (A7), a record in no commit is a gap (A8), a
 build edited after its E4 record fails the grader until E4 runs again (A9)."""
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -68,7 +67,7 @@ class EndReadsCommits(unittest.TestCase):
     def test_a_folder_that_is_not_a_repository_fails_closed(self):
         """Deny by default: with no git history the records cannot be placed, so each one is a gap and none is read as passed."""
         toy_full.prepared(self.root, DONE)
-        shutil.rmtree(os.path.join(self.root, ".git"))
+        toy.rmtree_force(os.path.join(self.root, ".git"))
         code, out = self.end()
         self.assertEqual(code, 1, out)
         self.assertIn("inc-1: stage E5 the commit of the record cannot be read", out)

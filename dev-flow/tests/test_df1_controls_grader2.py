@@ -6,6 +6,7 @@ import os
 import unittest
 
 import test_df1_controls_grader as G
+import toy
 
 
 RECORD = G.RECORD
@@ -114,9 +115,7 @@ class ShapeOfTheFile(G.Grade):
 
     def test_a_record_under_another_case_is_not_the_record(self):
         dest = self.copy()
-        text = self.read(dest)
-        os.remove(os.path.join(dest, RECORD))
-        self.write(dest, ".dev-flow/stages/e4-inc-2.json", text)
+        toy._git(dest, "mv", RECORD, ".dev-flow/stages/e4-inc-2.json")
         self.commit(dest, "lower case name")
         code, last = self.verdict(dest)
         self.assertEqual((code, last), (1, "commit_check: the build is in HEAD without its E4 record · FAIL"))

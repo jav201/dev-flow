@@ -4,7 +4,7 @@ Run everything from the repository root. `<skill>` is this skill's folder; `<cod
 
 ## Stage lines
 
-`python3 <skill>/scripts/run_checks.py --skill <skill> --stage <id> --arg key=value …` (`--list` shows the stages).
+`python3 -B <skill>/scripts/run_checks.py --skill <skill> --stage <id> --arg key=value …` (`--list` shows the stages).
 
 | stage | arguments | what its checks hold |
 |---|---|---|
@@ -35,7 +35,7 @@ Run everything from the repository root. `<skill>` is this skill's folder; `<cod
 ## The trace check alone
 
 - Tester: `python3 <skill>/scripts/trace_check.py --req <requirements file> --tests tests --ids <id patterns>`.
-- Integrator: `python3 <skill>/scripts/run_checks.py --skill <skill> --stage E4 --arg batch=<batch> --arg inc=<inc> --arg model=<model> --arg src=<package>`.
+- Integrator: `python3 -B <skill>/scripts/run_checks.py --skill <skill> --stage E4 --arg batch=<batch> --arg inc=<inc> --arg model=<model> --arg src=<package>`.
 
 ## Mutant battery
 

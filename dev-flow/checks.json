@@ -30,6 +30,7 @@
      "argv": [
       "{python}",
       "-I",
+      "-B",
       "{skill}/scripts/plan_check.py",
       "{batch}"
      ]
@@ -53,6 +54,7 @@
      "argv": [
       "{python}",
       "-I",
+      "-B",
       "{skill}/scripts/plan_check.py",
       "{batch}",
       "--inc",
@@ -65,6 +67,7 @@
      "argv": [
       "{python}",
       "-I",
+      "-B",
       "{skill}/scripts/req_lint.py",
       "--",
       "{batch}/{inc}/01-requirements.md"
@@ -76,6 +79,7 @@
      "argv": [
       "{python}",
       "-I",
+      "-B",
       "{skill}/scripts/trace_check.py",
       "--req",
       "{batch}/{inc}/01-requirements.md",
@@ -104,6 +108,7 @@
      "argv": [
       "{python}",
       "-I",
+      "-B",
       "{skill}/scripts/graph_check.py",
       "--codewire",
       "{codewire}",
@@ -129,6 +134,7 @@
      "argv": [
       "{python}",
       "-I",
+      "-B",
       "{skill}/scripts/rulings_check.py",
       "--stage",
       "E3",
@@ -157,6 +163,7 @@
      "argv": [
       "{python}",
       "-I",
+      "-B",
       "{skill}/scripts/suite_check.py",
       "{batch}/{inc}"
      ]
@@ -167,6 +174,7 @@
      "argv": [
       "{python}",
       "-I",
+      "-B",
       "{skill}/scripts/stage_trace.py",
       "--batch",
       "{batch}",
@@ -190,6 +198,7 @@
      "argv": [
       "{python}",
       "-I",
+      "-B",
       "{skill}/scripts/case_check.py",
       "{batch}/{inc}"
      ]
@@ -200,6 +209,7 @@
      "argv": [
       "{python}",
       "-I",
+      "-B",
       "{skill}/scripts/mutant_check.py",
       "{batch}/{inc}"
      ]
@@ -228,6 +238,7 @@
      "argv": [
       "{python}",
       "-I",
+      "-B",
       "{skill}/scripts/suite_check.py",
       "{batch}/{inc}"
      ]
@@ -238,6 +249,7 @@
      "argv": [
       "{python}",
       "-I",
+      "-B",
       "{skill}/scripts/req_lint.py",
       "--",
       "{batch}/{inc}/01-requirements.md"
@@ -249,6 +261,7 @@
      "argv": [
       "{python}",
       "-I",
+      "-B",
       "{skill}/scripts/stage_trace.py",
       "--batch",
       "{batch}",
@@ -272,6 +285,7 @@
      "argv": [
       "{python}",
       "-I",
+      "-B",
       "{skill}/scripts/valid_check.py",
       "{batch}/{inc}/01-requirements.md"
      ]
@@ -282,6 +296,7 @@
      "argv": [
       "{python}",
       "-I",
+      "-B",
       "{skill}/scripts/case_check.py",
       "{batch}/{inc}"
      ]
@@ -307,6 +322,7 @@
      "argv": [
       "{python}",
       "-I",
+      "-B",
       "{skill}/scripts/suite_check.py",
       "--batch",
       "{batch}"
@@ -318,6 +334,7 @@
      "argv": [
       "{python}",
       "-I",
+      "-B",
       "{skill}/scripts/end_check.py",
       "--codewire",
       "{codewire}",
@@ -336,6 +353,7 @@
      "argv": [
       "{python}",
       "-I",
+      "-B",
       "{skill}/scripts/stage_trace.py",
       "--batch",
       "{batch}",

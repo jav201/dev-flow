@@ -4,6 +4,8 @@
 """
 import json
 import os
+import shutil
+import stat
 import subprocess
 import sys
 
@@ -87,6 +89,14 @@ def _write(root, rel, text):
 
 def _git(root, *args):
     return subprocess.run(GIT + args, cwd=root, capture_output=True, text=True, encoding="utf-8", check=True).stdout.strip()
+
+
+def rmtree_force(path):
+    """Remove a folder whose files are read-only (git objects on Windows): make each writable first, then rmtree."""
+    for here, dirs, files in os.walk(path):
+        for name in dirs + files:
+            os.chmod(os.path.join(here, name), stat.S_IWRITE | stat.S_IREAD | stat.S_IEXEC)
+    shutil.rmtree(path)
 
 
 def build(root):

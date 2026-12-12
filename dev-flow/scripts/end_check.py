@@ -33,18 +33,23 @@ import record_tree  # noqa: E402
 SKILL = os.path.dirname(HERE)
 
 
+def _join(*parts):
+    """The paths this script prints are joined with `/` on every platform, as the records write them."""
+    return "/".join(parts)
+
+
 def folder_gaps(batch, names):
     """Gaps between the listed increments and the folders that hold a requirements file (check 2)."""
     gaps = []
     for name in names:
-        path = os.path.join(batch, name, "01-requirements.md")
+        path = _join(batch, name, "01-requirements.md")
         if not os.path.isfile(path):
             gaps.append(f"{path}: is missing for the listed increment {name}")
     try:
         found = sorted(d for d in os.listdir(batch) if os.path.isfile(os.path.join(batch, d, "01-requirements.md")))
     except OSError as e:
         return gaps + [f"{batch}: cannot be listed ({e.strerror})"]
-    gaps += [f"{os.path.join(batch, d)}: holds 01-requirements.md but is not an increment of 00-increments.md" for d in found if d not in names]
+    gaps += [f"{_join(batch, d)}: holds 01-requirements.md but is not an increment of 00-increments.md" for d in found if d not in names]
     return gaps
 
 
@@ -74,7 +79,7 @@ def node_names(lint, batch, names):
     """-> (node names of every listed increment's graph, gaps)."""
     found, gaps = [], []
     for name in names:
-        graph = os.path.join(batch, name, "graph.md")
+        graph = _join(batch, name, "graph.md")
         if not os.path.isfile(graph):
             gaps.append(f"{graph}: is missing for the listed increment {name}")
             continue
@@ -87,11 +92,11 @@ def node_names(lint, batch, names):
 def file_gaps(batch, nodes):
     """Checks 4 and 5: the extraction list and the corrections record."""
     gaps = []
-    extract = os.path.join(batch, "extract", "extract.json")
+    extract = _join(batch, "extract", "extract.json")
     fault = graph_check.extract_fault(extract, nodes)
     if fault:
         gaps.append(f"{extract}: {fault}")
-    corrections = os.path.join(batch, "05-corrections.md")
+    corrections = _join(batch, "05-corrections.md")
     if not os.path.isfile(corrections):
         gaps.append(f"{corrections}: is missing (a batch with no failure writes `No failures.`)")
     elif os.path.getsize(corrections) == 0 or not _text(corrections).strip():
@@ -145,7 +150,7 @@ def main(argv=None):
         print("usage: end_check.py --codewire <checkout> --canon <file> --src <folder> --tests <folder> <batch>", file=sys.stderr)
         return 2
     codewire, canon, src, tests, batch = given
-    lint = os.path.join(codewire, "tools", "codewire_lint.py")
+    lint = _join(codewire, "tools", "codewire_lint.py")
     if not os.path.isfile(lint):
         print(f"end_check: no Code-Wire lint at {lint}: pass the checkout with --arg codewire=<folder>", file=sys.stderr)
         return 2
