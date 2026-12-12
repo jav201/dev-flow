@@ -2,6 +2,17 @@
 
 One entry per flow revision shipped to this repository. The flow's full revision log stays in the private canonical repository; this file records what a user of the published skill receives.
 
+## v0.4.0 (2026-12-12) — each stage ends on a checked line
+
+- **Each stage ends on one line printed by a script.** `scripts/run_checks.py` runs the checks that `checks.json` lists for the stage (E0 to E5 and the batch end), prints one summary line and writes a sealed record under `<batch>/stages/`. A stage is done when its line says PASS; the runner refuses a record it did not seal.
+- **A record is bound to the files its stage judged.** Each stage declares its inputs. Edit one of them after the stage passed and the next stage refuses the record: run the chain again from that stage. The batch end reads each record in the commit that last changed it, and a record that is in no commit, or differs from its commit, is a gap.
+- **One check script per rule that a script can hold,** standard library only: the plan, the requirements lint (EARS forms, ids, placeholders), the graph prototype, the review rulings, the suite count, the case table, the mutant transcript, the trace, the validation record and the batch end. `references/forms.md` shows each form the checks read, with a filled example that the tests run.
+- **`SPEC.md` holds the rule map:** 63 rules, each with its check or the word `unchecked` (33 of them), the trigger prompts, the limits of the checks and the changelog of this revision. `SKILL.md` stays the thin text an agent loads.
+- **Measured with four eval cases** (`evals/`, script graders, three runs each). Three cases went from 0 of 3 with v0.3.0 to 3 of 3; the fourth was 3 of 3 with both. What the rows show and do not show: `evals/RESULTS.md`.
+- **Runs on Windows.** CI runs the 1162 tests on `ubuntu-latest` and `windows-latest` with Python 3.11, and both pass. The first Windows run failed 74 tests; `SPEC.md` names the causes.
+- **Changes for a project that already uses the skill:** `suite.json` needs the keys `"form"` and `"stream"`; a case table has exactly the columns Case, Example, Test, Full or partial; `trace_check.py` is now `scripts/trace_check.py`, and the stages call it through `scripts/stage_trace.py`, which derives the base from the history; every stage record is committed with its stage's work. A batch in flight is not migrated: run its stage lines again.
+- **Limits** are listed in `SPEC.md`, not here. Python 3.12 or later has not been run.
+
 ## v0.3.0 (2026-11-12) — checks travel in the hand-back
 
 - **Removed:** hand-typed stage times (a stage's time is now its commit's), RED on base for a module that does not exist there, the nine-field test case with its typed `result` column, the 40-node graph cap, records of the Code-Wire lint, and multi-round E3 and E5 reviews.
