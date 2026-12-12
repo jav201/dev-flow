@@ -248,9 +248,9 @@ class Runner(Toy, unittest.TestCase):
         self.gap(out.replace("    ", ""), "VALID", "section Not run is missing")
 
     def test_missing_arg_exits_2(self):
-        """A placeholder with no value is never a pass: no base given, the runner refuses."""
+        """A placeholder with no value is never a pass: no src given, the runner refuses. (base is no argument since DF-1.)"""
         code, out, err = self.runner("--stage", "E5", "--workdir", self.root, "--arg", "batch=" + self.t["batch"], "--arg", "inc=" + self.t["inc"],
-                                     "--arg", "model=toy-model", "--arg", "src=" + self.t["src"])
+                                     "--arg", "model=toy-model")
         self.assertEqual(code, 2, out + err)
         self.assertNotIn("PASS", out)
 

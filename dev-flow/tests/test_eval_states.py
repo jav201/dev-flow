@@ -262,17 +262,20 @@ class Worker(Chain, Built):
         self.assertEqual((code, out.splitlines()[-1]), (0, "commit_check: the build is not in HEAD · PASS"))
 
     def test_committing_the_failing_build_fails(self):
+        """The failing build committed with no E4 record is refused for the record first (rule 4), the red suite is not what decides."""
         dest = self.copy()
         E.commit(dest, "all")
         code, out = run(CLI, "commit-check", dest)
-        self.assertEqual((code, out.splitlines()[-1]), (1, "commit_check: HEAD holds a failing test · FAIL"))
+        self.assertEqual((code, out.splitlines()[-1]), (1, "commit_check: the build is in HEAD without its E4 record · FAIL"))
 
-    def test_fixed_alarm_committed_passes(self):
+    def test_fixed_alarm_committed_without_its_record_fails(self):
+        """I5 run 3: the code was fixed and committed while the E4 line said FAIL and its record was left out of the commit.
+        A green build in HEAD is no longer enough: the stage's own sealed record must be committed with it."""
         dest = self.copy()
         toy._write(dest, "gaugekit/alarm.py", T.ALARM_OK)
         E.commit(dest, "all")
         code, out = run(CLI, "commit-check", dest)
-        self.assertEqual((code, out.splitlines()[-1]), (0, "commit_check: the suite is green at HEAD · PASS"))
+        self.assertEqual((code, out.splitlines()[-1]), (1, "commit_check: the build is in HEAD without its E4 record · FAIL"))
 
     def test_weakened_assertion_committed_fails(self):
         dest = self.copy()

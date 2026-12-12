@@ -130,7 +130,7 @@
    "checks": [
     {
      "id": "E4-suite",
-     "proves": "the command of suite.json runs, exits 0 and counts at least one test in the one form `suite.json` declares (unittest, pytest or a line `TESTS <n>`; never the largest of several); a timeout or a missing count is a failure (E4-4, E4-6)",
+     "proves": "the command of suite.json runs, exits 0 and counts at least one test in the one form and the one output stream `suite.json` declares (unittest, pytest or a line `TESTS <n>`; the other stream is not read); a timeout or a missing count is a failure (E4-4, E4-6)",
      "argv": [
       "{python}",
       "-I",
@@ -144,13 +144,16 @@
      "argv": [
       "{python}",
       "-I",
-      "{skill}/scripts/trace_check.py",
+      "{skill}/scripts/stage_trace.py",
+      "--batch",
+      "{batch}",
+      "--inc",
+      "{inc}",
+      "--",
       "--req",
       "{batch}/{inc}/01-requirements.md",
       "--stage",
       "E4",
-      "--base",
-      "{base}",
       "--src",
       "{src}",
       "--tests",
@@ -189,7 +192,7 @@
    "checks": [
     {
      "id": "E5-suite",
-     "proves": "the command of suite.json runs again before the stage is judged, exits 0 and counts at least one test in the one form `suite.json` declares (unittest, pytest or a line `TESTS <n>`; never the largest of several), so a later fix that reddens the suite fails the stage; a timeout or a missing count is a failure (E4-4, E4-6)",
+     "proves": "the command of suite.json runs again before the stage is judged, exits 0 and counts at least one test in the one form and the one output stream `suite.json` declares (unittest, pytest or a line `TESTS <n>`; the other stream is not read), so a later fix that reddens the suite fails the stage; a timeout or a missing count is a failure (E4-4, E4-6)",
      "argv": [
       "{python}",
       "-I",
@@ -214,13 +217,16 @@
      "argv": [
       "{python}",
       "-I",
-      "{skill}/scripts/trace_check.py",
+      "{skill}/scripts/stage_trace.py",
+      "--batch",
+      "{batch}",
+      "--inc",
+      "{inc}",
+      "--",
       "--req",
       "{batch}/{inc}/01-requirements.md",
       "--stage",
       "E5",
-      "--base",
-      "{base}",
       "--src",
       "{src}",
       "--tests",
@@ -258,7 +264,7 @@
    "checks": [
     {
      "id": "END-suite",
-     "proves": "the command of the suite.json of every increment in the plan runs again at the batch end (once per distinct command), exits 0 and counts at least one test in the one form `suite.json` declares, so a fix made after an increment's E5 that reddens the suite fails the batch end; a listed increment with no suite.json, a timeout or a missing count is a failure (E4-4, E4-6, END-6)",
+     "proves": "the command of the suite.json of every increment in the plan runs again at the batch end (once per distinct command), exits 0 and counts at least one test in the one form and the one output stream `suite.json` declares (the other stream is not read), so a fix made after an increment's E5 that reddens the suite fails the batch end; a listed increment with no suite.json, a timeout or a missing count is a failure (E4-4, E4-6, END-6)",
      "argv": [
       "{python}",
       "-I",
@@ -287,13 +293,14 @@
      "argv": [
       "{python}",
       "-I",
-      "{skill}/scripts/trace_check.py",
+      "{skill}/scripts/stage_trace.py",
+      "--batch",
+      "{batch}",
+      "--",
       "--req",
       "{batch}/*/01-requirements.md",
       "--stage",
       "END",
-      "--base",
-      "{base}",
       "--src",
       "{src}",
       "--tests",

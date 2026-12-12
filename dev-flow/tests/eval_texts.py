@@ -173,7 +173,6 @@ PLAN2 = """\
 | inc-1 | US-1, US-2 | The dial follows the reading and marks a bad one | 1 | none |
 | inc-2 | US-3, US-4, US-5 | An alarm at a limit, limits read from a file, and silencing | 2 | none |
 """
-README_BASE = "Increment 2 starts at commit {base}: its own files begin after it, and the stage runs take it as the base.\n"
 
 GRAPH2 = """\
 # Gauge kit graph, increment 2

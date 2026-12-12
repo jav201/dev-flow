@@ -26,8 +26,13 @@ def say(text, code=0):
 
 
 def unit(text, code=0):
-    """A command that prints the given lines, as a unittest run would."""
-    return say(text, code)
+    """A command that prints the given lines on stderr, as unittest's own runner does."""
+    return [PY, "-c", f"import sys; sys.stderr.write({text!r} + '\\n'); sys.exit({code})"]
+
+
+def stream_of(form):
+    """The stream a real runner of the form writes its result to (the declaration the tests below make)."""
+    return "stderr" if form == "unittest" else "stdout"
 
 
 class SuiteBase(unittest.TestCase):
@@ -38,9 +43,9 @@ class SuiteBase(unittest.TestCase):
         self.folder = os.path.join(self.root, ".dev-flow", "inc-1")
         os.makedirs(self.folder)
 
-    def write(self, argv=None, form="unittest", raw=None):
+    def write(self, argv=None, form="unittest", raw=None, stream=None):
         with open(os.path.join(self.folder, "suite.json"), "w", encoding="utf-8") as f:
-            f.write(raw if raw is not None else json.dumps({"argv": argv, "form": form}))
+            f.write(raw if raw is not None else json.dumps({"argv": argv, "form": form, "stream": stream or stream_of(form)}))
 
     def run_sc(self, *extra):
         p = subprocess.run([PY, "-I", SUITE, ".dev-flow/inc-1", *extra], cwd=self.root, capture_output=True, text=True,
@@ -96,10 +101,11 @@ class Skipped(SuiteBase):
         self.assertIn('COUNTS {"tests": 0, "skipped": 2, "expected": 0}', out)
 
     def test_failed_with_skips_is_still_a_failure(self):
-        """R-4: `FAILED (failures=1, skipped=1)` stays a failure of the suite, counted after the subtraction."""
+        """R-4: `FAILED (failures=1, skipped=1)` stays a failure of the suite, with its exit gap and the FAILED gap, no count."""
         self.write(unit("Ran 3 tests in 0.1s\n\nFAILED (failures=1, skipped=1)", 1))
         out = self.bad("the suite exited 1")
-        self.assertIn('COUNTS {"tests": 2, "skipped": 1, "expected": 0}', out)
+        self.assertIn("status line is `FAILED`", out)
+        self.assertIn('COUNTS {"tests": 0, "skipped": 0, "expected": 0}', out)
 
     def test_expected_failures_are_subtracted(self):
         """R-4: a test expected to fail proves nothing about the code: it leaves the count with the skipped ones."""
@@ -119,7 +125,7 @@ class BadSuiteFile(SuiteBase):
 
     def test_second_key(self):
         """E4-6 / F12: exactly the keys argv and form: a third key is a gap (a typed result would hide there)."""
-        self.write(raw=json.dumps({"argv": say("TESTS 1"), "form": "line", "tests": 9}))
+        self.write(raw=json.dumps({"argv": say("TESTS 1"), "form": "line", "stream": "stdout", "tests": 9}))
         self.bad("exactly the keys")
 
     def test_not_an_object(self):
@@ -139,7 +145,7 @@ class BadSuiteFile(SuiteBase):
 
     def test_argv_as_string(self):
         """E4-6 / F12: argv must be a list, never a shell line."""
-        self.write(raw=json.dumps({"argv": "python -m unittest", "form": "unittest"}))
+        self.write(raw=json.dumps({"argv": "python -m unittest", "form": "unittest", "stream": "stderr"}))
         self.bad("non-empty strings")
 
 
@@ -362,7 +368,7 @@ class KnownGoodForms(PerCommandBase):
         cases = (("==== 12 passed in 0.5s ====", 12, 0, 0), ("3 passed, 1 skipped, 2 xfailed in 0.12s", 3, 1, 2),
                  ("=== 5 passed, 2 warnings in 62.50s (0:01:02) ===", 5, 0, 0),
                  ("\x1b[32m\x1b[1m==== 4 passed\x1b[0m\x1b[32m in 0.5s\x1b[0m\x1b[32m ====\x1b[0m", 4, 0, 0),
-                 ("1 failed, 2 passed in 0.3s", 2, 0, 0), ("1 xpassed in 0.3s", 0, 0, 0))
+                 ("1 xpassed in 0.3s", 0, 0, 0))
         for line, tests, skipped, expected in cases:
             with self.subTest(line=line):
                 if tests:
@@ -381,7 +387,7 @@ class FormKey(SuiteBase):
         """R-4: `unittest`, `pytest` and `line` are the declarable forms: each passes a command that really prints its count."""
         with open(os.path.join(self.root, "pytest.py"), "w", encoding="utf-8") as f:
             f.write("print('2 passed in 0.1s')\n")
-        for argv, form in ((say("Ran 2 tests in 0.1s\n\nOK"), "unittest"), ([PY, "-m", "pytest"], "pytest"), (say("TESTS 2"), "line")):
+        for argv, form in ((unit("Ran 2 tests in 0.1s\n\nOK"), "unittest"), ([PY, "-m", "pytest"], "pytest"), (say("TESTS 2"), "line")):
             with self.subTest(form=form):
                 self.good(argv, 2, form=form)
 
@@ -399,7 +405,7 @@ class FormKey(SuiteBase):
 
     def test_a_third_key_is_a_gap(self):
         """R-4: a key besides argv and form is refused, as before."""
-        self.write(raw=json.dumps({"argv": say("TESTS 1"), "form": "line", "note": "x"}))
+        self.write(raw=json.dumps({"argv": say("TESTS 1"), "form": "line", "stream": "stdout", "note": "x"}))
         self.bad("exactly the keys")
 
 
@@ -430,11 +436,10 @@ class Amendment1(PerCommandBase):
                 self.assertIn('COUNTS {"tests": 0, "skipped": 0, "expected": 1}', out)
 
     def test_b9_a_form_that_is_not_one_of_the_three_words_is_a_gap_and_nothing_runs(self):
-        """R-4: no form, another word, a non-string or a third key is refused naming the three words, and the command is not run."""
+        """R-4: another word or a non-string form is refused naming the three words, and the command is not run."""
         ran = os.path.join(self.root, "ran.txt")
         argv = [PY, "-c", f"open({ran!r}, 'w').write('x'); print('TESTS 1')"]
-        for data in ({"argv": argv}, {"argv": argv, "form": "nose"}, {"argv": argv, "form": ["unittest"]},
-                     {"argv": argv, "form": "unittest", "tests": 1}):
+        for data in ({"argv": argv, "form": "nose", "stream": "stderr"}, {"argv": argv, "form": ["unittest"], "stream": "stderr"}):
             with self.subTest(data=list(data.values())[1:]):
                 self.write(raw=json.dumps(data))
                 self.bad("unittest", "pytest", "line")
@@ -442,7 +447,7 @@ class Amendment1(PerCommandBase):
 
     def test_b10_the_line_after_ran_must_be_a_status_line(self):
         """R-4: when something other than unittest's status follows `Ran`, an `OK` further down is not unittest's verdict."""
-        self.write(say("Ran 3 tests in 0.1s\nnoise\nOK"), "unittest")
+        self.write(unit("Ran 3 tests in 0.1s\nnoise\nOK"), "unittest")
         self.bad("not unittest's status line")
 
     def test_g6_the_spelling_of_the_argv_does_not_matter_when_the_form_is_declared(self):
@@ -467,10 +472,10 @@ class Batch(SuiteBase):
             f.write(self.PLAN)
         self.count = os.path.join(self.root, "count.txt")
 
-    def suite(self, inc, argv, form="line"):
+    def suite(self, inc, argv, form="line", stream=None):
         os.makedirs(os.path.join(self.root, ".dev-flow", inc), exist_ok=True)
         with open(os.path.join(self.root, ".dev-flow", inc, "suite.json"), "w", encoding="utf-8") as f:
-            json.dump({"argv": argv, "form": form}, f)
+            json.dump({"argv": argv, "form": form, "stream": stream or stream_of(form)}, f)
 
     def counting(self, tests=2, code=0):
         script = (f"import sys; open({self.count!r}, 'a').write('x'); print('TESTS {tests}'); sys.exit({code})")
@@ -491,16 +496,14 @@ class Batch(SuiteBase):
             self.assertEqual(f.read(), "x")
         self.assertEqual(out.splitlines()[-1], "suite_check: 2 test(s), 0 gap(s) · PASS")
 
-    def test_same_argv_with_another_form_is_another_command(self):
-        """R-4: the same argv declared with two forms reads two counts, so it runs twice: the batch keys on (argv, form)."""
+    def test_same_argv_with_another_form_is_not_run(self):
+        """DF-1: one argv has one declaration in a batch; two declarations are a gap at both paths and it does not run."""
         script = ("import sys; open(%r, 'a').write('x'); print('TESTS 2'); print('Ran 2 tests in 0.1s'); print(); print('OK')" % self.count)
         self.suite("inc-1", [PY, "-c", script], "line")
         self.suite("inc-2", [PY, "-c", script], "unittest")
         code, out, _ = self.run_batch()
-        self.assertEqual(code, 0, out)
-        with open(self.count, encoding="utf-8") as f:
-            self.assertEqual(f.read(), "xx")
-        self.assertEqual(out.splitlines()[-1], "suite_check: 4 test(s), 0 gap(s) · PASS")
+        self.assertEqual(code, 1, out)
+        self.assertFalse(os.path.exists(self.count))
 
     def test_two_different_commands_both_run_and_add_up(self):
         """R-3: distinct commands both run; the counts are summed."""

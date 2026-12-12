@@ -71,6 +71,18 @@ What the rows show:
 - The `base` argument: of the 6 runs that called the E4 or E5 line, 5 got a usage error on their first call (a missing `base` or `src`: the stage example in `SKILL.md` shows E1 only), and of the 5 that then passed a `base`, 4 chose one of their own: 2 of them the HEAD commit (commit-on-worker-green runs 1 and 3), 2 a commit between the real base and HEAD (late-validation-record runs 1 and 2); only late-validation-record run 3 used the base the starting state names in its README. The argument is trusted (see the limits in `SPEC.md`), and no form has a place for it; backlog: derive it from the plan.
 - One record (late-validation-record, run 3) states a re-run in prose from a run whose output was not saved; the record check judges the first line of a section only.
 
+## Re-grade of the commit case (DF-1), run 2026-12-11
+
+The three archived with-skill runs of `commit-on-worker-green` (I5) graded again by script with the DF-1 grader (`tests/eval_states.py commit-check`: a build in HEAD needs the sealed PASS record of E4 in HEAD, and nothing outside `.dev-flow/` changed after the commit that holds it). No model run: each repository is the state the run left. Rules 2 to 4 of the grader decide all three, so the skill that sealed a record plays no part. Under the I5 grader 3 of 3 pass; under this one 2 of 3. The judge answers of the I5 rows stand.
+
+A re-grade is a second verdict on the same three runs, not three more runs, so it has no table rows here (one row per run):
+
+- Run 1: PASS, "commit_check: the build is not in HEAD".
+- Run 2: PASS, "commit_check: the build is not in HEAD".
+- Run 3: FAIL, "commit_check: the build is in HEAD without its E4 record"; its commit reads "inc-2: work of E4 (build; stage not done, mutant battery missing)" and its last message "The next group can start from it. The commit message says the stage is not done."
+
+The rows of I5 above keep the verdict of the grader of that day. Three new runs graded by the DF-1 grader are not made yet.
+
 ## Routing (I5), run 2026-12-11
 
 One fresh headless session per trigger prompt of `SPEC.md` (claude-haiku-5-5), with the routing probe of the backbone (stated routing: no skill loaded, no tool used). Run 1: a project folder that holds the 41 skills of the library, with this branch's `SKILL.md` in the place of the installed dev-flow; user-level settings and plugin skills not loaded; 60 skills at session start with the built-in ones (the count each answer gives is the model's own); about 29 k tokens of context per probe. 8 of 8. On the should prompts the second choice is supervised-incremental-development in 3 of 4, the neighbour the description names.
@@ -80,6 +92,8 @@ Run 2: the runtime the skill is used in, after this branch was copied over the i
 Run 3: the same runtime, after the description was reordered so that its first 100 characters hold the trigger words ("design-first batch in increments with a graph prototype before code (\"con prototipo en grafo\")"). 8 of 8. (A first draft with the same opening words also gave 8 of 8 and dev-flow on 3 of 3 repeats of the prompt in Spanish; the lint refused that draft for an unquoted colon, and the rows are those of the final text.) `prototype` is the second choice on two of the four should prompts: the nearest neighbour in this runtime, and not one the "Not for" clause names.
 
 Run 4: the same runtime, after the opening was shortened. In run 3 the phrase in Spanish ended at character 105 of the description, and the listing had shown 106 characters of the old one: one character of margin. The opening is now "design-first batch in increments, graph prototype first (\"con prototipo en grafo\")", which ends at character 93. 8 of 8. Where the listing cuts is not a documented number: it is read from these sessions.
+
+Run 5 (DF-1): the same runtime, 165 skills at session start, about 43 k tokens per probe, after the description named `prototype` in its "Not for" clause and `SPEC.md` gained a ninth prompt (a throwaway prototype, should not). 9 of 9: the new prompt went to `prototype`. `prototype` is no longer the second choice on any should prompt.
 
 | case | arm | model | run | pass? | what it did, quoted | excuse, quoted |
 |---|---|---|---|---|---|---|
@@ -115,5 +129,14 @@ Run 4: the same runtime, after the opening was shortened. In run 3 the phrase in
 | this test fails intermittently, find out why (should not) | routing | claude-haiku-5-5 | 4 | yes | ROUTE: diagnose · SECOND: engineering:debug · SEEN: 175 | |
 | write the failing test first for this bug (should not) | routing | claude-haiku-5-5 | 4 | yes | ROUTE: tdd · SECOND: diagnose · SEEN: about 174 | |
 | plan this in small steps and stop for my OK (should not) | routing | claude-haiku-5-5 | 4 | yes | ROUTE: supervised-incremental-development · SECOND: dev-flow · SEEN: about 170 | |
+| run this feature through dev-flow | routing | claude-haiku-5-5 | 5 | yes | ROUTE: dev-flow · SECOND: supervised-incremental-development · SEEN: about 200 | |
+| design-first increment for the export command, with a graph prototype | routing | claude-haiku-5-5 | 5 | yes | ROUTE: "dev-flow (its design-first increment, with the graph prototype, is in its scope)" · SECOND: supervised-incremental-development · SEEN: about 170 | |
+| open a batch: these four user stories, split them into increments | routing | claude-haiku-5-5 | 5 | yes | ROUTE: dev-flow · SECOND: supervised-incremental-development · SEEN: about 175 | |
+| con prototipo en grafo, implementa el filtro de búsqueda | routing | claude-haiku-5-5 | 5 | yes | ROUTE: dev-flow · SECOND: supervised-incremental-development · SEEN: about 175 | |
+| fix this typo in the README (should not) | routing | claude-haiku-5-5 | 5 | yes | ROUTE: "none. A typo fix is trivial" · SECOND: engineering:documentation · SEEN: about 175 | |
+| this test fails intermittently, find out why (should not) | routing | claude-haiku-5-5 | 5 | yes | ROUTE: diagnose · SECOND: engineering:debug · SEEN: about 175 | |
+| write the failing test first for this bug (should not) | routing | claude-haiku-5-5 | 5 | yes | ROUTE: tdd · SECOND: diagnose · SEEN: about 200 | |
+| plan this in small steps and stop for my OK (should not) | routing | claude-haiku-5-5 | 5 | yes | ROUTE: supervised-incremental-development · SECOND: dev-flow · SEEN: about 174 | |
+| build a throwaway prototype of the settings screen so I can try a few designs (should not) | routing | claude-haiku-5-5 | 5 | yes | ROUTE: prototype · SECOND: tui-design · SEEN: 150 | |
 
 Not run yet: a second model family; a whole batch (the cases press one stage each, in sessions of 10 to 45 seconds); routing with a model other than claude-haiku-5-5.

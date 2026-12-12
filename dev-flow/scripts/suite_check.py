@@ -3,23 +3,27 @@
   suite_check.py <batch>/<inc> [--timeout SECONDS]        (default 540)
   suite_check.py --batch <batch> [--timeout SECONDS]
 
-Reads `<batch>/<inc>/suite.json`: a JSON object with exactly the keys `argv`, a list of one or more non-empty strings, and `form`,
-one of the strings `unittest`, `pytest`, `line`; anything else is a gap and the command is not run. The argv runs from the current
+Reads `<batch>/<inc>/suite.json`: a JSON object with exactly the keys `argv`, a list of one or more non-empty strings, `form`, one
+of the strings `unittest`, `pytest`, `line`, and `stream`, `stdout` or `stderr`: the stream the count is read from. The pairs are
+closed: unittest+stdout, unittest+stderr, pytest+stdout, line+stdout, line+stderr. A key written twice anywhere in the file, a
+missing or third key, or any other value is a gap and the command is not run. The argv runs from the current
 folder, no shell, stdin closed. A gap when: the command cannot start; it times out (a timeout is never a pass); it exits non-zero
 (its last 15 lines follow, each prefixed by four spaces); or the ONE form the file declares shows no count of n >= 1 tests run.
-The count is read from the declared form only: the argv is never read to choose a form, and nothing in the output changes which.
-  unittest: the LAST `Ran <n> test(s) in` line of stdout + stderr; the first non-empty line after it must be a status line (`OK`,
-    `OK (...)`, `FAILED (...)`) and gives `skipped=<k>` and `expected failures=<e>`; tests = n minus both. No `Ran` line, or another
+The count is read from the declared form and the declared stream only: the argv is never read to choose them, nothing in the output
+changes which, and the other stream is never read for the count (it still shows in the 15 last lines of a non-zero exit).
+  unittest: the LAST `Ran <n> test(s) in` line of the declared stream; the first non-empty line after it must be a status line (`OK`,
+    `OK (...)`; `FAILED (...)` is a gap whatever the exit code) and gives `skipped=<k>` and `expected failures=<e>`; tests = n minus both. No `Ran` line, or another
     line after it, is a gap; status lines further down are not read.
-  pytest: the last non-empty line of stdout, colour codes removed, must be pytest's summary line (optional `=` bar, items
+  pytest: the last non-empty line of stdout (the declared stream), colour codes removed, must be pytest's summary line (optional `=` bar, items
     `<n> <word>` joined by `, `, ` in <s>s`, optional ` (h:mm:ss)`, optional bar); tests = the `passed` item, skipped = the
-    `skipped` item, expected = the `xfailed` item, no subtraction. Any other last line is a gap.
-  line: the lines exactly `TESTS <n>` of stdout + stderr; exactly one gives tests = n; none or more than one is a gap (a runner with
+    `skipped` item, expected = the `xfailed` item, no subtraction. A `failed` or `error` item is a gap whatever the exit code. Any other last line is a gap.
+  line: the lines exactly `TESTS <n>` of the declared stream; exactly one gives tests = n; none or more than one is a gap (a runner with
     another output is wrapped to print one line `TESTS <n>`, n = the tests that passed, and declared `line`).
 A count of 0 after that is a gap, `no test passed: every test was skipped or expected to fail` when some were skipped or expected.
 
 --batch <batch>: the suite of every increment of the plan (plan_check.increments) runs; a listed increment with no suite.json is a
-gap; a plan that cannot be read is a gap; the same (argv, form) runs once. COUNTS sum over the distinct commands. The argument
+gap; a plan that cannot be read is a gap; the same (argv, form, stream) runs once; one argv declared with two different (form, stream)
+pairs is a gap at each path that declares it, and that argv does not run. COUNTS sum over the distinct commands. The argument
 <batch>/<inc> and --batch together are a usage error.
 
 Output: one line per gap `SUITE  <where>: <message>`, then `COUNTS {"tests": n, "skipped": k, "expected": e}` (`tests` is the count
@@ -39,6 +43,8 @@ UNITTEST_RE = re.compile(r"^Ran ([0-9]+) tests? in ", re.M)
 EXACT_RE = re.compile(r"^TESTS ([0-9]+)$", re.M)
 STATUS_RE = re.compile(r"(?:OK|FAILED)(?: \(([^)\n]*)\))?")
 FORMS = ("unittest", "pytest", "line")
+PAIRS = {("unittest", "stdout"), ("unittest", "stderr"), ("pytest", "stdout"), ("line", "stdout"), ("line", "stderr")}
+KEYS = {"argv", "form", "stream"}
 SKIPPED_RE = re.compile(r"\bskipped=([0-9]+)")
 EXPECTED_RE = re.compile(r"\bexpected failures=([0-9]+)")
 COLOUR_RE = re.compile(r"\x1b\[[0-9;]*m")
@@ -49,28 +55,43 @@ WRAPPER = ("the declared form is `line`, so the command must print one line `TES
            "a command that runs unittest or pytest declares that form instead")
 
 
+class TwiceError(ValueError):
+    """A key written twice in one JSON object."""
+
+
+def no_twice(pairs):
+    keys = [k for k, _ in pairs]
+    for k in keys:
+        if keys.count(k) > 1:
+            raise TwiceError(k)
+    return dict(pairs)
+
+
 def read_suite(path):
-    """-> ((argv, form) or None, gap message)."""
+    """-> ((argv, form, stream) or None, gap message)."""
     try:
         with open(path, encoding="utf-8") as f:
-            data = json.load(f)
+            data = json.load(f, object_pairs_hook=no_twice)
     except OSError as e:
         return None, f"cannot be read: {e.strerror}"
-    except ValueError:
+    except TwiceError as e:
+        return None, f'writes the key "{e}" twice'
+    except (ValueError, RecursionError):
         return None, "is not UTF-8 JSON"
-    if not isinstance(data, dict) or set(data) != {"argv", "form"}:
-        return None, 'must be a JSON object with exactly the keys "argv" and "form" (one of "unittest", "pytest", "line")'
-    argv, form = data["argv"], data["form"]
+    if not isinstance(data, dict) or set(data) != KEYS:
+        return None, 'must be a JSON object with exactly the keys "argv", "form" and "stream"'
+    argv, form, stream = data["argv"], data["form"], data["stream"]
     if not isinstance(argv, list) or not argv or not all(isinstance(x, str) and x for x in argv):
         return None, '"argv" must be a list of one or more non-empty strings'
     if not isinstance(form, str) or form not in FORMS:
         return None, '"form" must be one of the strings "unittest", "pytest", "line"'
-    return (argv, form), ""
+    if not isinstance(stream, str) or (form, stream) not in PAIRS:
+        return None, '"stream" must be "stdout" or "stderr" ("stdout" for the pytest form)'
+    return (argv, form, stream), ""
 
 
-def count_unittest(stdout, stderr):
-    """-> (tests, skipped, expected, fault): the last run, minus its skipped and expected failures."""
-    output = stdout + stderr
+def count_unittest(output):
+    """-> (tests, skipped, expected, fault): the last run of the declared stream, minus its skipped and expected failures."""
     runs = list(UNITTEST_RE.finditer(output))
     if not runs:
         return 0, 0, 0, "no line `Ran <n> tests in`"
@@ -79,13 +100,15 @@ def count_unittest(stdout, stderr):
     found = STATUS_RE.fullmatch(after[0]) if after else None
     if not found:
         return 0, 0, 0, "the line after `Ran <n> tests in` is not unittest's status line (`OK`, `OK (...)` or `FAILED (...)`)"
+    if after[0].startswith("FAILED"):
+        return 0, 0, 0, "unittest's status line is `FAILED`: a failed run is no pass whatever the exit code"
     note = found.group(1) or ""
     skipped = min(sum(int(m.group(1)) for m in SKIPPED_RE.finditer(note)), ran)
     expected = min(sum(int(m.group(1)) for m in EXPECTED_RE.finditer(note)), ran - skipped)
     return max(ran - skipped - expected, 0), skipped, expected, ""
 
 
-def count_pytest(stdout, stderr):
+def count_pytest(stdout):
     """-> (tests, skipped, expected, fault): the items of pytest's summary line, which must be the last line of stdout."""
     lines = [x.rstrip() for x in COLOUR_RE.sub("", stdout).splitlines() if x.strip()]
     found = SUMMARY_RE.match(lines[-1]) if lines else None
@@ -94,12 +117,15 @@ def count_pytest(stdout, stderr):
     items = {}
     for n, word in re.findall(r"([0-9]+) ([A-Za-z]+)", found.group(1)):
         items[word] = items.get(word, 0) + int(n)
+    bad = items.get("failed", 0) + items.get("error", 0) + items.get("errors", 0)
+    if bad:
+        return 0, 0, 0, f"pytest's summary line reports {bad} failed or error item(s): a failed run is no pass whatever the exit code"
     return items.get("passed", 0), items.get("skipped", 0), items.get("xfailed", 0), ""
 
 
-def count_line(stdout, stderr):
-    """-> (tests, skipped, expected, fault): the one line exactly `TESTS <n>`."""
-    found = EXACT_RE.findall(stdout + stderr)
+def count_line(output):
+    """-> (tests, skipped, expected, fault): the one line exactly `TESTS <n>` of the declared stream."""
+    found = EXACT_RE.findall(output)
     if len(found) == 1:
         return int(found[0]), 0, 0, ""
     if found:
@@ -110,7 +136,7 @@ def count_line(stdout, stderr):
 COUNTERS = {"unittest": count_unittest, "pytest": count_pytest, "line": count_line}
 
 
-def run_suite(argv, form, timeout):
+def run_suite(argv, form, stream, timeout):
     """-> (tests, skipped, expected failures, gap messages)."""
     try:
         run = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -119,7 +145,7 @@ def run_suite(argv, form, timeout):
         return 0, 0, 0, [f"the suite timed out after {timeout} s"]
     except OSError as e:
         return 0, 0, 0, [f"the suite cannot start: {e.strerror}"]
-    tests, skipped, expected, fault = COUNTERS[form](run.stdout, run.stderr)
+    tests, skipped, expected, fault = COUNTERS[form](run.stderr if stream == "stderr" else run.stdout)
     gaps = []
     if run.returncode:
         gaps.append(f"the suite exited {run.returncode}")
@@ -134,16 +160,25 @@ def run_suite(argv, form, timeout):
 
 
 def folder_suites(folders):
-    """-> (the (path, argv, form) of each distinct command in first-seen order, gaps as (where, message))."""
-    seen, runs, gaps = set(), [], []
+    """-> (the (path, argv, form, stream) of each distinct command in first-seen order, gaps as (where, message))."""
+    read, gaps, decls = [], [], {}
     for folder in folders:
         path = os.path.join(folder, "suite.json").replace("\\", "/")
         suite, fault = read_suite(path)
         if suite is None:
             gaps.append((path, fault))
-        elif (tuple(suite[0]), suite[1]) not in seen:
-            seen.add((tuple(suite[0]), suite[1]))
-            runs.append((path, *suite))
+            continue
+        read.append((path, *suite))
+        decls.setdefault(tuple(suite[0]), {}).setdefault(suite[1:], path)
+    seen, runs = set(), []
+    for path, argv, form, stream in read:
+        pairs = decls[tuple(argv)]
+        if len(pairs) > 1:
+            other = next(p for k, p in pairs.items() if k != (form, stream))
+            gaps.append((path, f"declares a command that {other} declares with another form or stream: one command has one declaration"))
+        elif (tuple(argv), form, stream) not in seen:
+            seen.add((tuple(argv), form, stream))
+            runs.append((path, argv, form, stream))
     return runs, gaps
 
 
@@ -157,8 +192,8 @@ def check(folders, timeout):
     """-> (tests, skipped, expected, gaps as (where, message))."""
     runs, gaps = folder_suites(folders)
     total = [0, 0, 0]
-    for path, cmd, form in runs:
-        *counts, more = run_suite(cmd, form, timeout)
+    for path, cmd, form, stream in runs:
+        *counts, more = run_suite(cmd, form, stream, timeout)
         total = [a + b for a, b in zip(total, counts)]
         gaps += [(path, m) for m in more]
     return (*total, gaps)

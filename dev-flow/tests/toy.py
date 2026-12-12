@@ -89,22 +89,27 @@ def _git(root, *args):
 
 
 def build(root):
-    """Write the toy into root and return what a caller needs: req path, base commit, src and tests folder names."""
+    """Write the toy into root and return what a caller needs: req path, base commit (typed-base tests), inc_base (the commit before
+    the requirements are added: what stage_trace derives), src and tests folder names."""
     inc = ".dev-flow/inc-1/"
     _git(root, "init", "-q")
-    for rel, text in ((inc + "01-requirements.md", REQ), (inc + "02-test-cases-core.md", CASES),
-                      (inc + "04-validation.md", VALID), (inc + "evidence/green.txt", "5 passed\n"),
-                      ("tests/test_gauges.py", TESTS), ("gaugekit/__init__.py", ""),
+    for rel, text in (("tests/test_gauges.py", TESTS), ("gaugekit/__init__.py", ""),
                       ("gaugekit/dial.py", "def render_needle(angle):\n    return angle\n"),
                       ("gaugekit/pipeline.py", "def hold_reading(last):\n    return last\n"),
                       ("gaugekit/marks.py", "def mark_invalid(value):\n    return value < 0\n")):
+        _write(root, rel, text)
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "source")
+    inc_base = _git(root, "rev-parse", "HEAD")
+    for rel, text in ((inc + "01-requirements.md", REQ), (inc + "02-test-cases-core.md", CASES),
+                      (inc + "04-validation.md", VALID), (inc + "evidence/green.txt", "5 passed\n")):
         _write(root, rel, text)
     _git(root, "add", "-A")
     _git(root, "commit", "-q", "-m", "base")
     base = _git(root, "rev-parse", "HEAD")
     _write(root, "gaugekit/dial.py", "def render_needle(angle):\n    return angle % 360\n")
     _git(root, "commit", "-q", "-am", "change dial")
-    return {"req": inc + "01-requirements.md", "base": base, "src": "gaugekit", "tests": "tests"}
+    return {"req": inc + "01-requirements.md", "base": base, "inc_base": inc_base, "src": "gaugekit", "tests": "tests"}
 
 
 if __name__ == "__main__":

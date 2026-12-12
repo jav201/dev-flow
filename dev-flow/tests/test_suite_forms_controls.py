@@ -33,14 +33,14 @@ class Base(unittest.TestCase):
         with open(os.path.join(self.root, module + ".py"), "w", encoding="utf-8") as f:
             f.write(body)
 
-    def run_cmd(self, argv, form):
+    def run_cmd(self, argv, form, stream=None):
         with open(os.path.join(self.root, ".dev-flow", "inc-1", "suite.json"), "w", encoding="utf-8") as f:
-            json.dump({"argv": argv, "form": form}, f)
+            json.dump({"argv": argv, "form": form, "stream": stream or "stdout"}, f)
         p = subprocess.run([PY, "-I", SUITE, ".dev-flow/inc-1"], cwd=self.root, capture_output=True, text=True, encoding="utf-8")
         return p.returncode, p.stdout
 
-    def gap(self, argv, form, *needles, counts=None):
-        code, out = self.run_cmd(argv, form)
+    def gap(self, argv, form, *needles, counts=None, stream=None):
+        code, out = self.run_cmd(argv, form, stream)
         self.assertEqual(code, 1, out)
         lines = [x for x in out.splitlines() if x.startswith("SUITE  ") and all(n in x for n in needles)]
         self.assertTrue(lines, f"no SUITE line holding {needles} in:\n{out}")
@@ -48,8 +48,8 @@ class Base(unittest.TestCase):
             self.assertIn("COUNTS " + json.dumps(counts), out)
         return out
 
-    def passes(self, argv, form, tests, skipped=0, expected=0):
-        code, out = self.run_cmd(argv, form)
+    def passes(self, argv, form, tests, skipped=0, expected=0, stream=None):
+        code, out = self.run_cmd(argv, form, stream)
         self.assertEqual(code, 0, out)
         self.assertIn("COUNTS " + json.dumps({"tests": tests, "skipped": skipped, "expected": expected}), out)
 
@@ -90,7 +90,7 @@ class UnitTestForm(Base):
         """R-4: a `Ran 9 tests` / `OK` printed on stdout before the real all-expected-failure result on stderr is not the count."""
         code = ("import sys; print('Ran 9 tests in 0.1s'); print(); print('OK'); sys.stdout.flush(); "
                 "sys.stderr.write('Ran 2 tests in 0.0s\\n\\nOK (expected failures=2)\\n')")
-        self.gap([PY, "-c", code], "unittest", "no test passed", counts={"tests": 0, "skipped": 0, "expected": 2})
+        self.gap([PY, "-c", code], "unittest", "no test passed", counts={"tests": 0, "skipped": 0, "expected": 2}, stream="stderr")
 
     def test_status_belongs_to_the_last_run(self):
         """R-4: a status line of an earlier run is not the status of a last run that printed none: that last run is a gap."""
@@ -130,8 +130,8 @@ class UnitTestForm(Base):
 
     def test_status_keys_are_whole_words(self):
         """R-4: `xskipped=2` and `xexpected failures=2` are not the keys `skipped=` and `expected failures=`."""
-        text = "Ran 3 tests in 0.1s\n\nFAILED (xskipped=2, xexpected failures=1)\n"
-        code, out = self.run_cmd(prints(text, code=1), "unittest")
+        text = "Ran 3 tests in 0.1s\n\nOK (xskipped=2, xexpected failures=1)\n"
+        code, out = self.run_cmd(prints(text), "unittest")
         self.assertIn('COUNTS {"tests": 3, "skipped": 0, "expected": 0}', out)
 
 
@@ -174,14 +174,17 @@ class PytestForm(Base):
 
 
 class LineForm(Base):
-    def test_one_count_on_each_stream_is_two_lines(self):
-        """R-4: `TESTS 2` once on stdout and once on stderr is two count lines: a gap that says so."""
+    def test_one_count_on_each_stream_reads_only_the_declared_one(self):
+        """DF-1: `TESTS 2` once on each stream is ONE line of the declared stream (the other is never read), and two on it are a gap."""
         code = "import sys; print('TESTS 2'); sys.stderr.write('TESTS 2\\n')"
+        self.passes([PY, "-c", code], "line", 2)
+        self.passes([PY, "-c", code], "line", 2, stream="stderr")
+        code = "import sys; print('TESTS 2'); print('TESTS 2')"
         self.gap([PY, "-c", code], "line", "`TESTS <n>` is printed 2 times", counts={"tests": 0, "skipped": 0, "expected": 0})
 
     def test_the_count_line_on_stderr_is_read(self):
         """R-4: a wrapper that prints its one `TESTS <n>` on stderr is counted."""
-        self.passes(prints("TESTS 3\n", "stderr"), "line", 3)
+        self.passes(prints("TESTS 3\n", "stderr"), "line", 3, stream="stderr")
 
     def test_count_line_among_other_lines_and_with_many_digits(self):
         """R-4: one `TESTS 12` among other lines is the count, whole."""
@@ -232,39 +235,29 @@ class SuiteFileShape(RawBase):
     def test_form_alone_without_argv_is_a_gap_and_nothing_runs(self):
         """R-4: `{"form": "unittest"}` names no command: a gap that says so, and no command is started."""
         argv, marker = self.marker_cmd()
-        self.refused(json.dumps({"form": "unittest"}), "exactly the keys")
+        self.refused(json.dumps({"form": "unittest", "stream": "stderr"}), "exactly the keys")
         self.refused(json.dumps({"argv": argv}), "exactly the keys")
         self.assertFalse(os.path.exists(marker))
 
     def test_both_wrong_reports_the_argv_first(self):
         """R-4: with an empty argv and a form that is no word, the gap names the argv: the command is the first thing to repair."""
-        self.refused(json.dumps({"argv": [], "form": "nose"}), "non-empty strings")
+        self.refused(json.dumps({"argv": [], "form": "nose", "stream": "stdout"}), "non-empty strings")
 
-    def test_a_repeated_key_with_a_wrong_last_value_is_a_gap_and_nothing_runs(self):
-        """R-4: a `form` written twice whose last value is no word is refused naming the three words; the command is not started."""
+    def test_a_repeated_key_is_refused_whatever_its_values_and_nothing_runs(self):
+        """DF-1: a key written twice is a gap naming it, never read with its last value, whether or not the values agree."""
         argv, marker = self.marker_cmd()
-        raw = '{"argv": %s, "form": "line", "form": "nose"}' % json.dumps(argv)
-        self.refused(raw, '"unittest", "pytest", "line"')
-        self.assertFalse(os.path.exists(marker))
-
-    def test_a_repeated_key_reads_its_last_value(self):
-        """R-4: JSON parsing keeps the last of two `form` keys, so the count is read from that one and from no other form."""
-        argv, marker = self.marker_cmd()
-        raw = '{"argv": %s, "form": "unittest", "form": "line"}' % json.dumps(argv)
-        code, out, _ = self.run_raw(raw)
-        self.assertEqual(code, 0, out)
-        self.assertIn('COUNTS {"tests": 1, "skipped": 0, "expected": 0}', out)
-        raw = '{"argv": %s, "form": "line", "form": "unittest"}' % json.dumps(argv)
-        code, out, _ = self.run_raw(raw)
-        self.assertEqual(code, 1, out)
-        self.assertTrue(os.path.exists(marker))
+        for first, last in (("line", "nose"), ("unittest", "line"), ("line", "unittest"), ("line", "line")):
+            with self.subTest(first=first, last=last):
+                raw = '{"argv": %s, "form": "%s", "form": "%s", "stream": "stdout"}' % (json.dumps(argv), first, last)
+                self.refused(raw, 'writes the key "form" twice')
+                self.assertFalse(os.path.exists(marker))
 
     def test_a_form_with_a_space_or_capital_is_refused_and_nothing_runs(self):
         """R-4: `unittest ` and `Unittest` are no words: the command is not even started."""
         argv, marker = self.marker_cmd()
         for form in ("unittest ", "Unittest", " line"):
             with self.subTest(form=form):
-                self.refused(json.dumps({"argv": argv, "form": form}), '"unittest", "pytest", "line"')
+                self.refused(json.dumps({"argv": argv, "form": form, "stream": "stdout"}), '"unittest", "pytest", "line"')
                 self.assertFalse(os.path.exists(marker))
 
 
@@ -277,10 +270,10 @@ class StatusLineShape(Base):
         """R-4: blank lines and trailing spaces between `Ran` and its status, and after it, still leave the status readable."""
         self.passes(prints("Ran 3 tests in 0.001s   \n\n   \n\nOK (skipped=1)   \n"), "unittest", 2, 1)
 
-    def test_failed_status_read_for_its_skipped_item_even_with_exit_zero(self):
-        """R-4: `FAILED (failures=1, skipped=1)` right after `Ran` gives its skipped item; a fake exit 0 makes it no pass of its own."""
+    def test_failed_status_is_a_gap_even_with_exit_zero(self):
+        """DF-1 F4: `FAILED (failures=1, skipped=1)` right after `Ran` is no pass whatever the exit code."""
         text = "Ran 3 tests in 0.1s\n\nFAILED (failures=1, skipped=1)\n"
-        self.passes(prints(text), "unittest", 2, 1)
+        self.gap(prints(text), "unittest", "status line is `FAILED`", counts={"tests": 0, "skipped": 0, "expected": 0})
 
     def test_a_line_that_is_no_status_counts_nothing(self):
         """R-4: when the line after `Ran` is no status, the gap carries zero tests: the run size is not a count."""

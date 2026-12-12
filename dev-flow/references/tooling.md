@@ -12,15 +12,16 @@ Run everything from the repository root. `<skill>` is this skill's folder; `<cod
 | E1 | `batch`, `inc`, `model` | the increment is in the list; the requirements lint; every story is named |
 | E2 | `batch`, `inc`, `model`, `codewire=<code-wire>` | the Code-Wire lint lists no line; every requirement has a node with an example; the extraction output exists when an earlier increment has a graph |
 | E3 | `batch`, `inc`, `model` | every finding has a ruling; no MAJOR or worse is deferred |
-| E4 | `batch`, `inc`, `model`, `base=<increment base commit>`, `src=<package>` | the suite of `suite.json` is green; the trace has no gap; no case table has a result column; every negative control ran and no survivor is unruled |
-| E5 | `batch`, `inc`, `model`, `base`, `src` | the suite is still green; the requirements lint; the trace with no gap; the validation record and its evidence are in the commit; no result column |
-| END | `batch`, `model`, `base=<batch base commit>`, `src`, `codewire` | every increment's suite is still green; every increment has the PASS records of E1, E2, E4 and E5 and no FAIL record; the batch extraction output names every node of the batch's graphs; `05-corrections.md` exists; the trace passes with the corrections and the canon |
+| E4 | `batch`, `inc`, `model`, `src=<package>` | the suite of `suite.json` is green; the trace has no gap; no case table has a result column; every negative control ran and no survivor is unruled |
+| E5 | `batch`, `inc`, `model`, `src` | the suite is still green; the requirements lint; the trace with no gap; the validation record and its evidence are in the commit; no result column |
+| END | `batch`, `model`, `src`, `codewire` | every increment's suite is still green; every increment has the PASS records of E1, E2, E4 and E5 and no FAIL record; the batch extraction output names every node of the batch's graphs; `05-corrections.md` exists; the trace passes with the corrections and the canon |
 
 - `batch` is the batch folder (`.dev-flow` for one batch); `inc` is the increment's folder name inside it.
 - `model` names the model that did the stage's work; it goes into the `steps.log` line.
 - `tests` defaults to `tests` and `canon` to `REQUIREMENTS.md`; change them with `--arg tests=…`, `--arg canon=…`.
 - The chain: E1 needs the PASS record of E0, E2 of E1, E3 and E4 of E2, E5 of E4, END of E0 and of every increment's stages. A record holds for the skill's checks and scripts as they are: after the skill changes, run the stage again.
-- `base`, `src`, `tests`, `canon` and `codewire` are trusted: give the increment's real base commit, the real canon and a real Code-Wire checkout. A batch folder serves one batch.
+- `src`, `tests`, `canon` and `codewire` are trusted: give the real canon and a real Code-Wire checkout. A batch folder serves one batch.
+- The stage lines take no `base`: `scripts/stage_trace.py` derives it from the first commit that adds the increment's `01-requirements.md`, and an `--arg base=` is ignored.
 - A missing value, an empty `model` or one made of spaces, a reserved key (`skill`, `python`) or a control character in a value is a usage error (exit 2), never a pass.
 
 ## Code-Wire
@@ -32,7 +33,7 @@ Run everything from the repository root. `<skill>` is this skill's folder; `<cod
 ## The trace check alone
 
 - Tester: `python3 <skill>/scripts/trace_check.py --req <requirements file> --tests tests --ids <id patterns>`.
-- Integrator: `python3 <skill>/scripts/trace_check.py --req <requirements file> --stage E4 --base <increment base> --src <package>`.
+- Integrator: `python3 <skill>/scripts/run_checks.py --skill <skill> --stage E4 --arg batch=<batch> --arg inc=<inc> --arg model=<model> --arg src=<package>`.
 
 ## Mutant battery
 

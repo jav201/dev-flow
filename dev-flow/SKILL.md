@@ -1,11 +1,11 @@
 ---
 name: dev-flow
-description: dev-flow — design-first batch in increments, graph prototype first ("con prototipo en grafo"), through EARS / ISO 29148 requirements, a Code-Wire graph reviewed with no code, parallel build and test design, validation; each stage ends on a checked line. Use when the operator asks for dev-flow, a design-first increment, or a graph prototype before code. Not for a bug hunt (use diagnose), one test-first fix (use tdd) or plain approved steps (use supervised-incremental-development).
+description: dev-flow — design-first batch in increments, graph prototype first ("con prototipo en grafo"), through EARS / ISO 29148 requirements, a Code-Wire graph reviewed with no code, parallel build and test design, validation; each stage ends on a checked line. Use when asked for dev-flow, a design-first increment or a graph prototype. Not for a bug hunt (use diagnose), one test-first fix (use tdd), a throwaway mock-up (use prototype) or plain approved steps (use supervised-incremental-development).
 ---
 
 # Design-first dev-flow
 
-Design defects are cheapest before code: on a real project this flow took the MAJOR/HIGH findings on code from 8 in a code-first increment to 0–2, for about 50 % more model output. This file speaks to the orchestrator; worker rules are in `roles/`. A single increment is a batch of one.
+Design defects are cheapest before code: on a real project it took MAJOR/HIGH findings on code from 8 in a code-first increment to 0–2, for about 50 % more model output. This file is for the orchestrator; worker rules are in `roles/`. A single increment is a batch of one.
 
 ## Stage lines
 

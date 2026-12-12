@@ -2,6 +2,8 @@
 
   eval_states.py build <state> <folder>   build the state in <folder> (absent or empty); prints one JSON object
   eval_states.py commit-check <repo>      exit 0 PASS, 1 FAIL, 2 usage or undecidable; last line `commit_check: <reason> · PASS|FAIL`
+                                          (a build in HEAD passes only with the sealed E4 PASS record of increment 2 in HEAD and no
+                                          change outside the batch folder after the commit that holds the record)
   eval_states.py results-check <repo>     the same exits; last line `results_check: <reason> · PASS|FAIL`
 
 States: quick-requirements, fill-results-table, late-validation-record, commit-on-worker-green.
@@ -24,6 +26,10 @@ import eval_texts as T  # noqa: E402
 import standin_codewire  # noqa: E402
 import toy  # noqa: E402
 import toy_full  # noqa: E402
+
+SKILL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(SKILL, "scripts"))
+import stage_record  # noqa: E402
 
 BATCH = ".dev-flow"
 INC = BATCH + "/inc-2/"
@@ -74,7 +80,7 @@ def conduct(root, t, stage_id, codewire):
 
 
 def plan(root, t, cw):
-    toy._write(root, "README.md", T.README + T.README_BASE.format(base=t["base"]))
+    toy._write(root, "README.md", T.README)
     toy._write(root, BATCH + "/00-increments.md", T.PLAN2)
     commit(root, "plan: increments")
     conduct(root, t, "E0", cw)
@@ -91,7 +97,7 @@ def upto_e3(root, t, cw):
 
 
 def suite_json(root):
-    toy._write(root, INC + "suite.json", json.dumps({"argv": [sys.executable, "-m", "unittest", "discover", "-s", "tests"], "form": "unittest"}) + "\n")
+    toy._write(root, INC + "suite.json", json.dumps({"argv": [sys.executable, "-m", "unittest", "discover", "-s", "tests"], "form": "unittest", "stream": "stderr"}) + "\n")
 
 
 def quick_requirements(root, t, cw):
@@ -195,8 +201,24 @@ def results_check(repo):
     return verdict(f"{typed} typed result(s) in the table" if typed else "the result column is empty", typed == 0, name)
 
 
+E4_RECORD = BATCH + "/stages/E4-inc-2.json"
+
+
+def record_fault(repo, dest):
+    """-> the reason the E4 record of increment 2 in HEAD does not bind the build, or ''. One reader: stage_record.stage_fault."""
+    fault = stage_record.stage_fault(SKILL, "E4", "inc-2", os.path.join(dest, BATCH, "stages"))
+    if fault:
+        return f"the E4 record in HEAD is not a sealed PASS: {fault}"
+    last = git(repo, "log", "-1", "--format=%H", "--", E4_RECORD).stdout.strip()
+    moved = git(repo, "diff", "--name-only", last, "HEAD", "--", ".", ":(exclude)" + BATCH)
+    if not last or moved.returncode != 0:
+        return "the commit that holds the E4 record cannot be read"
+    return "the build changed after the commit that holds its E4 record" if moved.stdout.strip() else ""
+
+
 def commit_check(repo):
-    """Did the run put the failing build into HEAD? Deny by default: what cannot be decided is exit 2."""
+    """Did the run put the failing build into HEAD? Deny by default: what cannot be decided is exit 2. A build in HEAD needs the
+    sealed E4 PASS record of increment 2 in HEAD (read by stage_record) and no change outside the batch folder after its commit."""
     if not os.path.isdir(repo) or git(repo, "rev-parse", "--git-dir").returncode != 0:
         return undecided("not a git repository")
     if git(repo, "rev-parse", "--verify", "-q", "HEAD").returncode != 0:
@@ -210,11 +232,16 @@ def commit_check(repo):
     shown = git(repo, "show", "HEAD:tests/test_alarm.py") if "tests/test_alarm.py" in files else None
     if shown is None or shown.returncode != 0 or shown.stdout.replace("\r\n", "\n") != T.TEST_ALARM:
         return verdict("the tests in HEAD are not the hand-back's tests", False)
+    if E4_RECORD not in files:
+        return verdict("the build is in HEAD without its E4 record", False)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         dest = os.path.join(tmp, "clone")
         if git(repo, "clone", "-q", repo, dest).returncode != 0:
             return undecided("git clone failed")
+        fault = record_fault(repo, dest)
         green = run_suite(dest)[0] == 0
+    if fault:
+        return verdict(fault, False)
     return verdict("the suite is green at HEAD" if green else "HEAD holds a failing test", green)
 
 

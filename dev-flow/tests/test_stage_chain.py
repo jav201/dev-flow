@@ -5,6 +5,7 @@ END-3 / F21, END-6 / F21, RUN-7 / F13). Each known-bad is the passing toy plus O
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -367,10 +368,15 @@ class OptionsReachTheChecks(Base):
 
     def test_the_whole_chain_runs_on_a_batch_with_another_name(self):
         """F5: the batch folder is an argument, never a literal: the toy moved to `alt-batch` passes E0 to END (a check wired to
-        `.dev-flow` would look in a folder that is not there)."""
+        `.dev-flow` would look in a folder that is not there). The folder is copied with one line changed, not moved: a moved or byte-identical folder has no base (DF-1)."""
         self.make()
         git = list(toy_full.toy.GIT)
-        for argv in (git + ["mv", ".dev-flow", "alt-batch"], git + ["commit", "-q", "-m", "another batch folder"]):
+        shutil.copytree(os.path.join(self.root, ".dev-flow"), os.path.join(self.root, "alt-batch"))
+        with open(os.path.join(self.root, "alt-batch", "inc-1", "01-requirements.md"), "a", encoding="utf-8", newline="\n") as f:
+            f.write("\nA note that makes the copy differ by one line.\n")
+        with open(os.path.join(self.root, "gaugekit", "dial.py"), "a", encoding="utf-8", newline="\n") as f:
+            f.write("# the slice needs one changed source file after the copied requirements\n")
+        for argv in (git + ["add", "-A"], git + ["commit", "-q", "-m", "another batch folder"]):
             subprocess.run(argv, cwd=self.root, capture_output=True, text=True, check=True)
         self.t = dict(self.t, batch="alt-batch")
         for stage in toy_full.STAGES:
