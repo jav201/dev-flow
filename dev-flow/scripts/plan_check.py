@@ -113,7 +113,7 @@ def table_gaps(where, table):
 
 def increments(batch):
     """-> (rows, gaps) of <batch>/00-increments.md."""
-    where = os.path.join(batch, FILE)
+    where = f"{batch}/{FILE}"  # printed: `/` on every platform
     try:
         lines, finds = md_lines.load(where)
     except UnicodeDecodeError:
@@ -147,7 +147,7 @@ def main(argv=None):
         return a
     rows, gaps = increments(a.batch)
     if a.inc is not None and a.inc not in [r["name"] for r in rows]:
-        gaps.append(f"{os.path.join(a.batch, FILE)}: increment '{a.inc}' is not a row")
+        gaps.append(f"{a.batch}/{FILE}: increment '{a.inc}' is not a row")
     stories = {s for r in rows for s in r["stories"]}
     for gap in gaps:
         print(f"PLAN  {gap}")
