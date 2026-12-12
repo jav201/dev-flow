@@ -1,0 +1,379 @@
+{
+ "skill": "dev-flow",
+ "runner": {
+  "source": "write-a-skill 2.4.0, scripts/run_checks.py, scripts/stage_record.py and scripts/stage_spec.py",
+  "sha256": {
+   "scripts/run_checks.py": "18a54294343b5654911e81c011349698dd411a44d91f33683178cd9fd1533e55",
+   "scripts/stage_record.py": "1e48325872c2a3bd946734493781196126cd2dd53c9b257accfb2a11624d342e",
+   "scripts/stage_spec.py": "cc85fb803b773fc1f046541a1f737b105f9efc03cd699075eee62cd639539ded"
+  }
+ },
+ "records": "{batch}/stages",
+ "log": "{batch}/steps.log",
+ "log_args": [
+  "model"
+ ],
+ "defaults": {
+  "tests": "tests",
+  "canon": "REQUIREMENTS.md"
+ },
+ "stages": {
+  "E0": {
+   "title": "Plan",
+   "inputs": [
+    "{batch}/00-increments.md"
+   ],
+   "checks": [
+    {
+     "id": "E0-plan",
+     "proves": "{batch}/00-increments.md holds exactly one table with the header Increment, Stories, Scope, Order, Shared interfaces and at least one row; increment names are unique and in the closed name form, stories are US ids with none twice in a cell, scope and shared interfaces are filled and not placeholders (none is an answer), and the orders are exactly 1..N, each once (E0-4)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/plan_check.py",
+      "{batch}"
+     ]
+    }
+   ]
+  },
+  "E1": {
+   "title": "Requirements",
+   "unit": "{inc}",
+   "requires": [
+    "E0"
+   ],
+   "inputs": [
+    "{batch}/00-increments.md",
+    "{batch}/{inc}/01-requirements.md"
+   ],
+   "checks": [
+    {
+     "id": "E1-plan",
+     "proves": "the increment is a row of the increment plan, and the plan itself passes plan_check (E0-4)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/plan_check.py",
+      "{batch}",
+      "--inc",
+      "{inc}"
+     ]
+    },
+    {
+     "id": "E1-req-lint",
+     "proves": "a user story in the story form is defined and each active requirement names a defined one (REC-1); each active statement has one shall with the system as subject (E1-1), starts with one of the five EARS forms and holds none of the listed second-condition words (E1-2, E1-3); it names no call form, test name or source file name (E1-6); it carries a pass threshold in the closed grammar and a negative control of at least 3 words that is not a listed placeholder (E1-9); split ids are checked when parent and children are in the file, and the slice is mapped (E1-12); a file over the size limit is noted as INFO, never as a failure (E0-3); a line outside the closed line grammar is a failure",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/req_lint.py",
+      "--",
+      "{batch}/{inc}/01-requirements.md"
+     ]
+    },
+    {
+     "id": "E1-trace",
+     "proves": "every user story is named by an active requirement (REC-1)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/trace_check.py",
+      "--req",
+      "{batch}/{inc}/01-requirements.md",
+      "--stage",
+      "E1",
+      "--counts"
+     ]
+    }
+   ]
+  },
+  "E2": {
+   "title": "Prototype",
+   "unit": "{inc}",
+   "requires": [
+    "E1"
+   ],
+   "inputs": [
+    "{batch}/00-increments.md",
+    "{batch}/{inc}/01-requirements.md",
+    "{batch}/{inc}/graph.md"
+   ],
+   "checks": [
+    {
+     "id": "E2-graph",
+     "proves": "the Code-Wire lint at the given checkout reads every line of graph.md (E2-5); every active requirement is named in req by at least one node that has an example line (E2-6); when an increment with a lower order has a graph, the extract.json of this increment exists and holds its five lists with no parse failure (E2-3); without the checkout the check fails closed (E2-3, E2-5, E2-6)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/graph_check.py",
+      "--codewire",
+      "{codewire}",
+      "{batch}",
+      "{inc}"
+     ]
+    }
+   ]
+  },
+  "E3": {
+   "title": "Design review",
+   "unit": "{inc}",
+   "requires": [
+    "E2"
+   ],
+   "inputs": [
+    "{batch}/{inc}/03-rulings.md"
+   ],
+   "checks": [
+    {
+     "id": "E3-rulings",
+     "proves": "03-rulings.md has at most one table in the closed header and closed vocabularies; every E3 finding has a ruling, a BLOCKER or MAJOR is not deferred and names where, and a review with no finding says so with the line E3: no findings. (E3-5)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/rulings_check.py",
+      "--stage",
+      "E3",
+      "{batch}/{inc}"
+     ]
+    }
+   ]
+  },
+  "E4": {
+   "title": "Build",
+   "unit": "{inc}",
+   "requires": [
+    "E2"
+   ],
+   "inputs": [
+    "{batch}/00-increments.md",
+    "{batch}/{inc}/01-requirements.md",
+    "{batch}/{inc}/suite.json",
+    "{src}",
+    "{tests}"
+   ],
+   "checks": [
+    {
+     "id": "E4-suite",
+     "proves": "the command of suite.json runs, exits 0 and counts at least one test in the one form and the one output stream `suite.json` declares (unittest, pytest or a line `TESTS <n>`; the other stream is not read); a timeout or a missing count is a failure (E4-4, E4-6)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/suite_check.py",
+      "{batch}/{inc}"
+     ]
+    },
+    {
+     "id": "E4-trace",
+     "proves": "the trace has no gap before the build is judged: every user story is named, every requirement has a case and a test, and every changed source file is named in a requirement file; names are matched, not meanings (REC-1, E4-4)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/stage_trace.py",
+      "--batch",
+      "{batch}",
+      "--inc",
+      "{inc}",
+      "--",
+      "--req",
+      "{batch}/{inc}/01-requirements.md",
+      "--stage",
+      "E4",
+      "--src",
+      "{src}",
+      "--tests",
+      "{tests}",
+      "--counts"
+     ]
+    },
+    {
+     "id": "E4-cases",
+     "proves": "every table of a case file has exactly the columns Case, Example, Test, Full or partial, in this order: another column is a gap, a result comes from the test run (REC-2); each row's case is a requirement id and /n, example and test are not empty, a test cell has no space, full or partial is exactly full or partial; at least one case exists; no line outside the tables names a requirement id, so a result is never typed beside one (REC-2)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/case_check.py",
+      "{batch}/{inc}"
+     ]
+    },
+    {
+     "id": "E4-mutants",
+     "proves": "evidence/mutants.txt holds only lines the mutant runner writes, with the header count equal to the distinct names; every active requirement has a mutant and every name is an active requirement; a last verdict of ANCHOR-MISSING is a gap, and a SURVIVED or TIMEOUT needs a ruling of equivalent, rejected, removed or deferred at stage E4 in 03-rulings.md (E4-2, E4-6)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/mutant_check.py",
+      "{batch}/{inc}"
+     ]
+    }
+   ]
+  },
+  "E5": {
+   "title": "Validate",
+   "unit": "{inc}",
+   "requires": [
+    "E4"
+   ],
+   "inputs": [
+    "{batch}/00-increments.md",
+    "{batch}/{inc}/01-requirements.md",
+    "{batch}/{inc}/suite.json",
+    "{src}",
+    "{tests}",
+    "{batch}/{inc}/04-validation.md",
+    "{batch}/{inc}/evidence"
+   ],
+   "checks": [
+    {
+     "id": "E5-suite",
+     "proves": "the command of suite.json runs again before the stage is judged, exits 0 and counts at least one test in the one form and the one output stream `suite.json` declares (unittest, pytest or a line `TESTS <n>`; the other stream is not read), so a later fix that reddens the suite fails the stage; a timeout or a missing count is a failure (E4-4, E4-6)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/suite_check.py",
+      "{batch}/{inc}"
+     ]
+    },
+    {
+     "id": "E5-req-lint",
+     "proves": "a user story in the story form is defined and each active requirement names a defined one (REC-1); each active statement has one shall with the system as subject (E1-1), starts with one of the five EARS forms and holds none of the listed second-condition words (E1-2, E1-3); it names no call form, test name or source file name (E1-6); it carries a pass threshold in the closed grammar and a negative control of at least 3 words that is not a listed placeholder (E1-9); split ids are checked when parent and children are in the file, and the slice is mapped (E1-12); a file over the size limit is noted as INFO, never as a failure (E0-3); a line outside the closed line grammar is a failure",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/req_lint.py",
+      "--",
+      "{batch}/{inc}/01-requirements.md"
+     ]
+    },
+    {
+     "id": "E5-trace",
+     "proves": "the trace has no gap: every user story is named, every requirement has a case and a test, every changed source file is named, and a 04-validation.md sits beside the requirements with its evidence paths listed in git, and E5-valid checks the commit (REC-1, E5-3); names are matched, not meanings",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/stage_trace.py",
+      "--batch",
+      "{batch}",
+      "--inc",
+      "{inc}",
+      "--",
+      "--req",
+      "{batch}/{inc}/01-requirements.md",
+      "--stage",
+      "E5",
+      "--src",
+      "{src}",
+      "--tests",
+      "{tests}",
+      "--counts"
+     ]
+    },
+    {
+     "id": "E5-valid",
+     "proves": "04-validation.md carries its five sections in the closed form, every evidence path it cites is in the HEAD commit, and the record itself is committed and equal to its commit (REC-3, E5-3); a line outside the closed line grammar is a failure",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/valid_check.py",
+      "{batch}/{inc}/01-requirements.md"
+     ]
+    },
+    {
+     "id": "E5-cases",
+     "proves": "every table of a case file has exactly the columns Case, Example, Test, Full or partial, in this order: another column is a gap, a result comes from the test run (REC-2); each row's case is a requirement id and /n, example and test are not empty, a test cell has no space, full or partial is exactly full or partial; at least one case exists; no line outside the tables names a requirement id, so a result is never typed beside one (REC-2)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/case_check.py",
+      "{batch}/{inc}"
+     ]
+    }
+   ]
+  },
+  "END": {
+   "title": "Batch end",
+   "requires": [
+    "E0"
+   ],
+   "inputs": [
+    "{batch}/00-increments.md",
+    "{batch}/05-corrections.md",
+    "{batch}/extract/extract.json",
+    "{src}",
+    "{tests}"
+   ],
+   "checks": [
+    {
+     "id": "END-suite",
+     "proves": "the command of the suite.json of every increment in the plan runs again at the batch end (once per distinct command), exits 0 and counts at least one test in the one form and the one output stream `suite.json` declares (the other stream is not read), so a fix made after an increment's E5 that reddens the suite fails the batch end; a listed increment with no suite.json, a timeout or a missing count is a failure (E4-4, E4-6, END-6)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/suite_check.py",
+      "--batch",
+      "{batch}"
+     ]
+    },
+    {
+     "id": "END-records",
+     "proves": "the plan holds every increment folder that has requirements and no listed increment lacks them; each listed increment has a sealed PASS record of E1, E2, E4 and E5, and a record of E3 that is in HEAD is PASS, each record judged in the commit that last changed it, against the files its stage declares there; extract.json of the batch holds its five lists with no parse failure and names every node the Code-Wire lint parses from the graphs of the listed increments; the canon is not a file of the batch; 05-corrections.md exists and is not empty (END-2, END-6)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/end_check.py",
+      "--codewire",
+      "{codewire}",
+      "--canon",
+      "{canon}",
+      "--src",
+      "{src}",
+      "--tests",
+      "{tests}",
+      "{batch}"
+     ]
+    },
+    {
+     "id": "END-trace",
+     "proves": "the batch trace has no gap over every increment's requirements: stories named, a case and a test per requirement, every changed source file named in a requirement file or in 05-corrections.md, evidence committed, and every active requirement in the canon (REC-1, END-3)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/stage_trace.py",
+      "--batch",
+      "{batch}",
+      "--",
+      "--req",
+      "{batch}/*/01-requirements.md",
+      "--stage",
+      "END",
+      "--src",
+      "{src}",
+      "--tests",
+      "{tests}",
+      "--fixes",
+      "{batch}/05-corrections.md",
+      "--canon",
+      "{canon}",
+      "--counts"
+     ]
+    }
+   ]
+  }
+ }
+}
