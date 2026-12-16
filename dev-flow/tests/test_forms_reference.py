@@ -26,6 +26,7 @@ TARGETS = {
     "<batch>/<increment>/suite.json": INC + "/suite.json",
     "<batch>/<increment>/evidence/mutants.txt": INC + "/evidence/mutants.txt",
     "<batch>/<increment>/04-validation.md": INC + "/04-validation.md",
+    "REQUIREMENTS.md": "REQUIREMENTS.md",
 }
 
 
@@ -111,6 +112,10 @@ class FormsReference(unittest.TestCase):
     def test_validation(self):
         """E5-3 / F21: the validation example passes valid_check (the record and its evidence file are committed)."""
         self.run_check("valid_check.py", INC + "/01-requirements.md")
+
+    def test_canon(self):
+        """END-3 / F25, F26: the REQUIREMENTS.md canon example passes canon_check at END against the requirements example."""
+        self.run_check("canon_check.py", "--stage", "END", "--canon", "REQUIREMENTS.md", "--batch", BATCH)
 
 
 if __name__ == "__main__":

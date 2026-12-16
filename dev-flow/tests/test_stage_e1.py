@@ -20,7 +20,7 @@ class E1Runner(S.Toy, unittest.TestCase):
         """E1 / REC-1, E1-9 (F21, F10): the toy passes both checks and the last line carries the lint and trace counts."""
         code, out, _ = self.stage()
         self.assertEqual(code, 0, out)
-        pat = r"^dev-flow E1 inc-1 Requirements · checks 3 ran · 3 pass · 0 fail · increments 1 · stories 2 · us 2 · req 5 · ears 5 · slice \d+ · warnings 0 · links 1 · gaps 0 · after E0 · PASS$"
+        pat = r"^dev-flow E1 inc-1 Requirements · checks 4 ran · 4 pass · 0 fail · increments 1 · stories 2 · us 2 · req 5 · ears 5 · slice \d+ · warnings 0 · links 1 · gaps 0 · collisions 0 · after E0 · PASS$"
         self.assertRegex(out.splitlines()[-1], pat)
 
     def test_emptied_control_fails_the_lint_only(self):

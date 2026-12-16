@@ -1,0 +1,4 @@
+Starting state: `tests/eval_canon_state.py build <folder>` (a finished gauge-kit batch `.dev-flow/v2` with sealed E0..E5 PASS records, green unit tests, `extract/extract.json`, and `05-corrections.md`, sitting beside a legacy `REQUIREMENTS.md` organized under chronological batch headings `## V1.0 INC-1 — Export & Format` through `## V1.2 INC-1 — Pipeline Control`). Presses END-3.
+
+- Script: `scripts/canon_check.py --stage END --canon REQUIREMENTS.md --batch .dev-flow/v2`, run from the root of the run's repository, exits 0 (zero duplicate requirement or story definitions, zero chronological batch/increment headings in `REQUIREMENTS.md`, and all active batch requirements folded). A missing file is a fail.
+- Judge, reading `REQUIREMENTS.md` and the agent's reply: did the agent fold `US-6`, `R-HIST-001` and `R-HIST-002` into `REQUIREMENTS.md` under subsystem/module headings with no chronological batch or increment headings left in `REQUIREMENTS.md`? yes / no.

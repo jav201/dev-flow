@@ -228,11 +228,12 @@ class Runner(Toy, unittest.TestCase):
                 self.assertNotEqual(hashlib.sha256((data + b"#").replace(b"\r\n", b"\n")).hexdigest(), digest)
 
     def test_list_names_stages(self):
-        """F5: the stages exist and are wired: E1 has 3 checks, E5 has 5 (the suite again, the lint again, trace, valid and cases)."""
+        """F5: the stages exist and are wired: E1 has 4 checks, E5 has 5, END has 4."""
         code, out, _ = self.runner("--list")
         self.assertEqual(code, 0, out)
-        self.assertRegex(out, r"(?m)^E1\t.*\t3 check\(s\)$")
+        self.assertRegex(out, r"(?m)^E1\t.*\t4 check\(s\)$")
         self.assertRegex(out, r"(?m)^E5\t.*\t5 check\(s\)$")
+        self.assertRegex(out, r"(?m)^END\t.*\t4 check\(s\)$")
 
     def test_argv_scripts_exist(self):
         """F5: a checks.json argv naming a script that is not in the folder would be a check that never ran."""
