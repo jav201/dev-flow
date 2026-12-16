@@ -23,15 +23,15 @@ PLAN = ".dev-flow/00-increments.md"
 INC = ".dev-flow/inc-1/"
 SUMMARY = {
     "E0": r"dev-flow E0 Plan · checks 1 ran · 1 pass · 0 fail · increments 1 · stories 2 · PASS",
-    "E1": r"dev-flow E1 inc-1 Requirements · checks 3 ran · 3 pass · 0 fail · increments 1 · stories 2 · us 2 · req 5 · ears 5 · slice 3 · "
-          r"warnings 0 · links 1 · gaps 0 · after E0 · PASS",
+    "E1": r"dev-flow E1 inc-1 Requirements · checks 4 ran · 4 pass · 0 fail · increments 1 · stories 2 · us 2 · req 5 · ears 5 · slice 3 · "
+          r"warnings 0 · links 1 · gaps 0 · collisions 0 · after E0 · PASS",
     "E2": r"dev-flow E2 inc-1 Prototype · checks 1 ran · 1 pass · 0 fail · nodes 3 · examples 4 · req 5 · extract 0 · after E1 · PASS",
     "E3": r"dev-flow E3 inc-1 Design review · checks 1 ran · 1 pass · 0 fail · findings 0 · major 0 · ruled 0 · after E2 · PASS",
     "E4": r"dev-flow E4 inc-1 Build · checks 4 ran · 4 pass · 0 fail · tests 2 · skipped 0 · expected 0 · links 4 · gaps 0 · cases 5 · mutants 5 · killed 5 · "
           r"ruled 0 · after E2 · PASS",
     "E5": r"dev-flow E5 inc-1 Validate · checks 5 ran · 5 pass · 0 fail · tests 2 · skipped 0 · expected 0 · us 2 · req 5 · ears 5 · slice 3 · warnings 0 · links 5 · "
           r"gaps 0 · sections 5 · evidence 1 · cases 5 · after E4 · PASS",
-    "END": r"dev-flow END Batch end · checks 3 ran · 3 pass · 0 fail · tests 2 · skipped 0 · expected 0 · increments 1 · records 5 · links 6 · gaps 0 · after E0 · PASS",
+    "END": r"dev-flow END Batch end · checks 4 ran · 4 pass · 0 fail · tests 2 · skipped 0 · expected 0 · increments 1 · records 5 · links 6 · gaps 0 · canon 5 · canon_dups 0 · batch_headings 0 · after E0 · PASS",
 }
 RECORDS = {"E0": "E0.json", "E1": "E1-inc-1.json", "E2": "E2-inc-1.json", "E3": "E3-inc-1.json", "E4": "E4-inc-1.json",
            "E5": "E5-inc-1.json", "END": "END.json"}

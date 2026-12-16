@@ -1,6 +1,9 @@
-"""plan_check.py: checks the increment plan of a batch (E0-4, F2). Run it from the repository root.
+"""plan_check.py: checks the increment plan of a batch (E0-4, REC-6; failures F2, F26). Run it from the repository root.
 
   plan_check.py <batch> [--inc <name>]
+
+Successive batches nest under `.dev-flow/<name>/` (`.dev-flow` for a single batch): any path component starting with `.dev-flow`
+(case-insensitive) other than exact `.dev-flow` (such as `.dev-flow-v2`) is a gap (REC-6). Custom non-`.dev-flow` batch paths remain valid.
 
 It reads <batch>/00-increments.md with md_lines.py, the closed line grammar: every reader finding (a tab, a comment, a tag, a
 refused line) is a gap of this check, and every value is read in both readings of md_lines (what must hold, what must not).
@@ -26,6 +29,7 @@ Exit 0: no gap. 1: gaps. 2: usage error (no <batch>, a bad option).
 import argparse
 import json
 import os
+import posixpath
 import re
 import sys
 
@@ -111,16 +115,29 @@ def table_gaps(where, table):
     return gaps + set_gaps(where, rows), rows
 
 
+def batch_path_gap(batch):
+    """REC-6: refuse sibling `.dev-flow-*` batch folders; successive batches nest under `.dev-flow/<name>/`."""
+    shown = batch.replace("\\", "/")
+    parts = [p for p in posixpath.normpath(shown).split("/") if p and p != "."]
+    bad = next((p for p in parts if p.lower().startswith(".dev-flow") and p != ".dev-flow"), None)
+    if bad is None:
+        return None
+    return f"{shown}: sibling batch folder '{bad}' is not nested under .dev-flow/ (use .dev-flow/<name>)"
+
+
 def increments(batch):
     """-> (rows, gaps) of <batch>/00-increments.md."""
-    where = f"{batch}/{FILE}"  # printed: `/` on every platform
+    shown = batch.replace("\\", "/")
+    where = f"{shown}/{FILE}"  # printed: `/` on every platform
+    path_gap = batch_path_gap(batch)
+    prefix = [path_gap] if path_gap else []
     try:
         lines, finds = md_lines.load(where)
     except UnicodeDecodeError:
-        return [], [f"{where}: is not valid UTF-8"]
+        return [], prefix + [f"{where}: is not valid UTF-8"]
     except OSError as e:
-        return [], [f"{where}: cannot be read ({e.strerror})"]
-    gaps = [f"{where}:{n}: {msg}" for n, msg in finds]
+        return [], prefix + [f"{where}: cannot be read ({e.strerror})"]
+    gaps = prefix + [f"{where}:{n}: {msg}" for n, msg in finds]
     found = md_lines.tables(lines)
     if not found:
         return [], gaps + [f"{where}: holds no table"]
@@ -147,7 +164,8 @@ def main(argv=None):
         return a
     rows, gaps = increments(a.batch)
     if a.inc is not None and a.inc not in [r["name"] for r in rows]:
-        gaps.append(f"{a.batch}/{FILE}: increment '{a.inc}' is not a row")
+        shown = a.batch.replace("\\", "/")
+        gaps.append(f"{shown}/{FILE}: increment '{a.inc}' is not a row")
     stories = {s for r in rows for s in r["stories"]}
     for gap in gaps:
         print(f"PLAN  {gap}")

@@ -4,7 +4,7 @@ One good example per file, for an invented gauge kit. Each stage check reads its
 
 ## `<batch>/00-increments.md` · E0 · `scripts/plan_check.py`
 
-One table, exactly these five columns. Orders are 1..N, each once. `none` is an answer for the shared interfaces; an empty cell is not.
+One table, exactly these five columns. Orders are 1..N, each once. `none` is an answer for the shared interfaces; an empty cell is not. Successive batches nest under `.dev-flow/<name>/` (`.dev-flow` for a single batch); sibling root folders named `.dev-flow-*` are refused (`REC-6`).
 
 ```markdown
 # Increment plan
@@ -171,3 +171,33 @@ One entry per failure of the full suite: its cause, its requirement and the file
 ## `<batch>/stages/` and `<batch>/steps.log`
 
 Written by `scripts/run_checks.py` at every stage run: one sealed record per stage and increment (`E1-inc-1.json`) and one log line per run. Never written or edited by hand; commit them with the stage's work.
+
+## `REQUIREMENTS.md` (the canon) · E1, END · `scripts/canon_check.py`
+
+One repository-wide requirements document organized by subsystem or module (never by batch, increment, release or date). Every user story (`US-`) and requirement (`HLR-`, `LLR-`, `R-`) is defined once. At E1, new requirement ids must not collide with sibling increments or with existing formal definitions in `REQUIREMENTS.md` unless intentionally revised with an `E1` `fixed`/`removed` row in `03-rulings.md` (`E1-13`). At Batch end, fold every new story and active requirement into its subsystem section and rewrite any legacy chronological headings (`END-3`).
+
+```markdown
+# Gauge Kit — Canonical Requirements
+
+## User stories
+
+**US-1.** As an operator, I want the dial to follow the reading, so that I see the pipeline state.
+
+**US-2.** As an operator, I want a bad reading marked, so that I do not trust it.
+
+## Dial & Display
+
+| Id | Requirement | Pass threshold | Negative control |
+|---|---|---|---|
+| R-GAUGE-001 | The system shall render the needle at the reading angle. [US-1] | >= 1 | a mutant that fixes the angle at zero |
+| R-GAUGE-002 | When a reading arrives, the system shall update the dial. [US-1] | >= 1 | a mutant that skips the update |
+
+## Validation Marks
+
+### R-GAUGE-004 Invalid marks
+
+- **Story:** US-2
+- **Statement:** If a reading is out of range, then the system shall mark the gauge invalid.
+- **Pass threshold:** 3/3 ranges
+- **Negative control:** a mutant that accepts any range
+```

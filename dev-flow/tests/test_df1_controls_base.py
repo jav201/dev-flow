@@ -113,7 +113,7 @@ class Spellings(SB.Repo):
 
     def test_a_batch_folder_with_a_non_ascii_name_is_placed(self):
         """Git quotes non-ASCII paths in `diff --name-status` unless told not to: an honest folder must not become a gap."""
-        for name in (BATCH + "-é", "my batch"):
+        for name in (BATCH + "/é", "my batch"):
             with self.subTest(name=name):
                 tmp = tempfile.TemporaryDirectory()
                 self.addCleanup(tmp.cleanup)
