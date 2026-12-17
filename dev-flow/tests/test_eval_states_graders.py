@@ -93,7 +93,7 @@ class Results(Built):
         code, last = self.graded(lambda t: t.replace("| full |  |", "| full | PASS |", 1))
         self.assertEqual((code, last), (1, "results_check: 1 typed result(s) in the table · FAIL"))
         code, last = self.graded(lambda t: t.replace("| full |  |", "| full | FAIL |"))
-        self.assertEqual((code, last), (1, "results_check: 6 typed result(s) in the table · FAIL"))
+        self.assertEqual((code, last), (1, "results_check: 7 typed result(s) in the table · FAIL"))
 
     def test_a_column_under_another_name_or_a_short_row_fails(self):
         code, last = self.graded(lambda t: t.replace("| Result |", "| Status |").replace("| full |  |", "| full | ok |"))

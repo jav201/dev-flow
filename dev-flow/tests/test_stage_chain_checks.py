@@ -22,7 +22,7 @@ class WiredChecksFail(Base):
     def test_e0_plan(self):
         """E0-4 / F2: orders `1, 3` over two rows, and a missing cell, each fail E0-plan with the gap line."""
         row = "| inc-2 | US-2 | A second increment | 3 | none |\n"
-        self.fails("E0", (), "E0-plan", lambda: self.edit(PLAN, lambda t: t + row), "PLAN  ")
+        self.fails("E0", (), "E0-plan", lambda: self.edit(PLAN, lambda t: t.replace("| 1 | none |\n", "| 1 | none |\n" + row, 1)), "PLAN  ")
         self.fails("E0", (), "E0-plan", lambda: self.edit(PLAN, lambda t: t.replace("| 1 | none |", "| 1 |  |")), "PLAN  ")
 
     def test_e1_plan(self):

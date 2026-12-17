@@ -48,6 +48,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hostile as H  # noqa: E402
 import md_lines as M  # noqa: E402
 import req_parse as P  # noqa: E402
 import trace_check as T  # noqa: E402
@@ -260,7 +261,7 @@ def check(doc, lines):
         got = list(dict.fromkeys(got))
         finds += [(r, rec["id"], m) for r, m in got]
         ears += not any(r in ("E1-1", "E1-2") for r, _ in got)
-    return finds + lint_split(doc) + lint_slice(doc), ears
+    return finds + lint_split(doc) + lint_slice(doc) + H.lint_hostile(doc, lines), ears
 
 
 def main(argv=None):
@@ -271,13 +272,16 @@ def main(argv=None):
     ap.add_argument("file", help="the 01-requirements.md to lint")
     ap.add_argument("--max", type=int, default=80, help="active requirements before the E0-3 notice (default 80)")
     a = ap.parse_args(argv)
-    try:
-        lines, grammar = M.load(a.file)
-    except (OSError, UnicodeDecodeError) as e:
-        print(f"req_lint: cannot read {a.file}: {e}", file=sys.stderr)
-        return 2
-    doc = P.load(a.file, lines, grammar)
-    finds, ears = check(doc, lines)
+    if fault := H.record_fault(a.file):
+        doc, finds, ears = P.Doc(a.file), [("PARSE", 1, fault)], 0
+    else:
+        try:
+            lines, grammar = M.load(a.file)
+        except (OSError, UnicodeDecodeError) as e:
+            print(f"req_lint: cannot read {a.file}: {e}", file=sys.stderr)
+            return 2
+        doc = P.load(a.file, lines, grammar)
+        finds, ears = check(doc, lines)
     for rule, where, msg in finds:
         print(f"FAIL {rule} {where if isinstance(where, str) else f'{doc.path}:{where}'}: {msg}")
     active = [r for r in doc.recs if not r["withdrawn"]]

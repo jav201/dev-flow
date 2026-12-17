@@ -50,7 +50,13 @@ class RecordsMustBeSettled(Fixture):
         record is in no commit); twin: no E3 record anywhere passes with 4 records."""
         t = toy_full.prepared(self.root, ("E0", "E1", "E2"))
         with open(os.path.join(self.root, BATCH, "inc-1", "03-rulings.md"), "w", encoding="utf-8", newline="\n") as f:
-            f.write("# Rulings\n\nnothing to see here\n")
+            f.write(
+                "# Rulings, increment 1\n\n"
+                "E5 builder: gemini-flash\n"
+                "Conductor: claude-opus-5-5\n"
+                "E5 reviewer: code (claude-opus-5-5)\n\n"
+                "E5: no findings.\n"
+            )
         self.assertEqual(toy_full.stage(self.root, t, "E3", toy_full.standin())[0], 1)
         for stage in ("E4", "E5"):
             self.assertEqual(toy_full.stage(self.root, t, stage, toy_full.standin())[0], 0)

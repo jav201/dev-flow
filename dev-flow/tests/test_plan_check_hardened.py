@@ -62,7 +62,7 @@ class Hardened(PlanBase):
 
     def test_short_header_is_a_gap_not_a_crash(self):
         """E0-4 (F2): a header of four cells is a gap and the check still prints COUNTS and its last line."""
-        self.write(GOOD.replace("| Order | Shared interfaces |", "| Order |").replace("|---|---|---|---|---|", "|---|---|---|---|")
+        self.write(GOOD.replace("| Order | Shared interfaces |", "| Order |").replace("|---|---|---|---|---|", "|---|---|---|---|", 1)
                    .replace("| 1 | none |", "| 1 |").replace("| 2 | `AlarmBus` message shape |", "| 2 |"))
         code, out, err = self.run_check()
         self.assertEqual(code, 1, out)

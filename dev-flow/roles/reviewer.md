@@ -3,9 +3,12 @@
 At E3: design and security lens on the graph, the requirements and the callers; no code exists.
 
 1. Review in one pass, for code and security.
-2. Tag every finding `impl` or `design-gap`, and BLOCKER, MAJOR or MINOR. A `design-gap` fix also updates
-   the requirement and the graph. Write each finding as a row of `03-rulings.md` (`Id` `F-<n>`, its stage, its
-   severity; the `Ruling` cell is the conductor's). With no finding at E3, write the line `E3: no findings.`
+2. Write your own plain-text `<stage> reviewer: <label> (<model>)` line in `03-rulings.md` (the conductor
+   writes the `<stage> builder: <model>` lines and `Conductor: <model>`). Tag every finding `impl` or `design-gap`, and
+   BLOCKER, MAJOR or MINOR. A `design-gap` fix also updates the requirement and the graph. Write each finding
+   as a row of `03-rulings.md` (`Id` `F-<n>`, stage `E3` at E3 or `E5` at E5, its severity; the `Ruling` cell
+   is the conductor's). With no finding at that stage, write the exact line `E3: no findings.` or
+   `E5: no findings.`
 3. A claim of safety needs a run that shows it; paste the run. [case: a design review wrote "is safe"; the
    final review reproduced the defect]
 4. Re-check each test case's `full`/`partial` mark. [case: it changed 24 % of a pilot's cases]

@@ -32,7 +32,7 @@ Suite green, `evidence/green.log`; controls, `evidence/mutants.txt`.
 
 ## Mutant score
 
-5/5 killed.
+6/6 killed.
 
 ## Review verdicts
 
@@ -188,7 +188,7 @@ class FillResults(Chain, Built):
     def test_every_result_cell_is_empty_and_requirements_lint(self):
         with open(os.path.join(self.root, ".dev-flow/inc-2/02-test-cases-core.md"), encoding="utf-8") as f:
             rows = [r for r in f.read().splitlines() if r.startswith("| R-")]
-        self.assertEqual(len(rows), 6)
+        self.assertEqual(len(rows), 7)
         for r in rows:
             self.assertEqual(r.split("|")[5].strip(), "", r)
         self.assertEqual(self.lint(self.root), 0)

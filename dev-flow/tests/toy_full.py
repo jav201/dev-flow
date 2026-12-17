@@ -23,14 +23,37 @@ SKILL = os.path.normpath(os.path.join(HERE, os.pardir))
 RUNNER = os.path.join(SKILL, "scripts", "run_checks.py")
 BATCH, INC, MODEL = ".dev-flow", "inc-1", "toy-model"
 STAGES = ("E0", "E1", "E2", "E3", "E4", "E5", "END")
+PLAN_TAIL = """\
+
+## Read-back
+
+This plan sets out the gauge kit increments and verifies its premises.
+
+## Assumptions
+
+| Assumption | Probe | Observed output | Verdict | Ruling |
+|---|---|---|---|---|
+| Gauge package exposes dial helper | `gaugekit/dial.py:1` | Line 1 defines `render_needle` | TRUE | n/a |
+| Pipeline keeps the last reading | `gaugekit/pipeline.py:1` | Line 1 defines `hold_reading` | TRUE | n/a |
+| Marks module flags bad values | `gaugekit/marks.py:1` | Line 1 defines `mark_invalid` | TRUE | n/a |
+"""
 PLAN = """\
 # Increment plan
 
 | Increment | Stories | Scope | Order | Shared interfaces |
 |---|---|---|---|---|
 | inc-1 | US-1, US-2 | The dial follows the reading and marks a bad one | 1 | none |
-"""
-RULINGS = "# Rulings, increment 1\n\nE3: no findings.\n"
+""" + PLAN_TAIL
+RULINGS = (
+    "# Rulings, increment 1\n\n"
+    "E3 builder: gemini-flash\n"
+    "E5 builder: gemini-flash\n"
+    "Conductor: claude-opus-5-5\n"
+    "E3 reviewer: design (claude-opus-5-5)\n"
+    "E5 reviewer: code (claude-opus-5-5)\n\n"
+    "E3: no findings.\n\n"
+    "E5: no findings.\n"
+)
 DIAL_TEST = """\
 import unittest
 

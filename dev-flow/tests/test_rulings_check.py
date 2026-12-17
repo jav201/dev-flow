@@ -14,6 +14,10 @@ INC = ".dev-flow/inc-1"
 GOOD = """\
 # Rulings, increment 1
 
+E3 builder: gemini-flash
+Conductor: claude-opus-5-5
+E3 reviewer: design (claude-opus-5-5)
+
 Review of the dial slice, two findings.
 
 | Id | Stage | Severity | Ruling | Where |
@@ -25,6 +29,10 @@ Review of the dial slice, two findings.
 """
 NONE = """\
 # Rulings, increment 1
+
+E3 builder: gemini-flash
+Conductor: claude-opus-5-5
+E3 reviewer: design (claude-opus-5-5)
 
 E3: no findings.
 
@@ -93,8 +101,9 @@ class Good(RulingBase):
         import rulings_check
         rows, gaps = rulings_check.rulings(os.path.join(self.root, INC))
         self.assertEqual(gaps, [])
+        want_line = GOOD.splitlines().index("| R-GAUGE-004/1 | E4 | MINOR | equivalent | `gaugekit/marks.py` mark_invalid |") + 1
         self.assertEqual(rows[2], {"id": "R-GAUGE-004/1", "stage": "E4", "severity": "MINOR", "ruling": "equivalent",
-                                   "where": "gaugekit/marks.py mark_invalid", "n": 9})
+                                   "where": "gaugekit/marks.py mark_invalid", "n": want_line})
         self.assertEqual(len(rows), 4)
 
 

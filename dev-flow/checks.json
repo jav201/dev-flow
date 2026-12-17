@@ -26,7 +26,7 @@
    "checks": [
     {
      "id": "E0-plan",
-     "proves": "{batch}/00-increments.md holds exactly one table with the header Increment, Stories, Scope, Order, Shared interfaces and at least one row; increment names are unique and in the closed name form, stories are US ids with none twice in a cell, scope and shared interfaces are filled and not placeholders (none is an answer), and the orders are exactly 1..N, each once (E0-4); successive batches nest under .dev-flow/<name>/ and never use a sibling .dev-flow-* folder (REC-6)",
+     "proves": "{batch}/00-increments.md is a regular file of at most 1048576 bytes holding exactly two tables — the increments table (header Increment, Stories, Scope, Order, Shared interfaces; unique increment names in the closed form, US story ids with none twice in a cell, non-placeholder scope and shared interfaces where none is an answer, orders 1..N each once) and the Assumptions table directly under ## Assumptions (header Assumption, Probe, Observed output, Verdict, Ruling; at least 3 rows with >= 3-word non-placeholder assumption, probed code span or relative path:line, non-placeholder observed output holding a digit, code span or path:line, closed verdict TRUE/FALSE/UNDECIDABLE, and >= 3-word non-placeholder ruling on FALSE/UNDECIDABLE) — plus a single ## Read-back section with no whole-value placeholder line and a plain-text line of at least 5 alphabetic words (E0-4); successive batches nest under .dev-flow/<name>/ and never use a sibling .dev-flow-* folder (REC-6)",
      "argv": [
       "{python}",
       "-I",
@@ -50,7 +50,7 @@
    "checks": [
     {
      "id": "E1-plan",
-     "proves": "the increment is a row of the increment plan, and the plan itself passes plan_check (E0-4)",
+     "proves": "the increment is a row of the increment plan, and the plan itself passes plan_check including Read-back, probed Assumptions, regular-file check and 1048576-byte cap (E0-4)",
      "argv": [
       "{python}",
       "-I",
@@ -63,7 +63,7 @@
     },
     {
      "id": "E1-req-lint",
-     "proves": "a user story in the story form is defined and each active requirement names a defined one (REC-1); each active statement has one shall with the system as subject (E1-1), starts with one of the five EARS forms and holds none of the listed second-condition words (E1-2, E1-3); it names no call form, test name or source file name (E1-6); it carries a pass threshold in the closed grammar and a negative control of at least 3 words that is not a listed placeholder (E1-9); split ids are checked when parent and children are in the file, and the slice is mapped (E1-12); a file over the size limit is noted as INFO, never as a failure (E0-3); a line outside the closed line grammar is a failure",
+     "proves": "01-requirements.md is a regular file of at most 1048576 bytes; a user story in the story form is defined and each active requirement names a defined one (REC-1); each active statement has one shall with the system as subject (E1-1), starts with one of the five EARS forms and holds none of the listed second-condition words (E1-2, E1-3); active statements naming an outside input surface from the closed vocabulary require an active hostile-content unwanted-event requirement naming a surface word and hostile vocabulary or a valid per-id E1-5 ruling with no input verb and no trust stem (E1-5); it names no call form, test name or source file name (E1-6); it carries a pass threshold in the closed grammar and a negative control of at least 3 words that is not a listed placeholder (E1-9); split ids are checked when parent and children are in the file, and the slice is mapped (E1-12); a file over the --max active-requirement count is noted as INFO, never as a failure (E0-3); a line outside the closed line grammar is a failure",
      "argv": [
       "{python}",
       "-I",
@@ -148,7 +148,7 @@
    "checks": [
     {
      "id": "E3-rulings",
-     "proves": "03-rulings.md has at most one table in the closed header and closed vocabularies; every E3 finding has a ruling, a BLOCKER or MAJOR is not deferred and names where, and a review with no finding says so with the line E3: no findings. (E3-5)",
+     "proves": "03-rulings.md is a regular file within the 1048576-byte size cap, has at most one table in the closed header and closed vocabularies, names each builder model, the conductor model, and E3 reviewer models where at least one E3 reviewer matches the conductor family and each builder family has an E3 reviewer of another family, closes every E3 finding with no BLOCKER or MAJOR deferred or lacking a location, and uses E3: no findings. when there is no E3 row (E3-5)",
      "argv": [
       "{python}",
       "-I",
@@ -247,7 +247,8 @@
     "{src}",
     "{tests}",
     "{batch}/{inc}/04-validation.md",
-    "{batch}/{inc}/evidence"
+    "{batch}/{inc}/evidence",
+    "{batch}/{inc}/03-rulings.md"
    ],
    "checks": [
     {
@@ -263,7 +264,7 @@
     },
     {
      "id": "E5-req-lint",
-     "proves": "a user story in the story form is defined and each active requirement names a defined one (REC-1); each active statement has one shall with the system as subject (E1-1), starts with one of the five EARS forms and holds none of the listed second-condition words (E1-2, E1-3); it names no call form, test name or source file name (E1-6); it carries a pass threshold in the closed grammar and a negative control of at least 3 words that is not a listed placeholder (E1-9); split ids are checked when parent and children are in the file, and the slice is mapped (E1-12); a file over the size limit is noted as INFO, never as a failure (E0-3); a line outside the closed line grammar is a failure",
+     "proves": "01-requirements.md is a regular file of at most 1048576 bytes; a user story in the story form is defined and each active requirement names a defined one (REC-1); each active statement has one shall with the system as subject (E1-1), starts with one of the five EARS forms and holds none of the listed second-condition words (E1-2, E1-3); active statements naming an outside input surface from the closed vocabulary require an active hostile-content unwanted-event requirement naming a surface word and hostile vocabulary or a valid per-id E1-5 ruling with no input verb and no trust stem (E1-5); it names no call form, test name or source file name (E1-6); it carries a pass threshold in the closed grammar and a negative control of at least 3 words that is not a listed placeholder (E1-9); split ids are checked when parent and children are in the file, and the slice is mapped (E1-12); a file over the --max active-requirement count is noted as INFO, never as a failure (E0-3); a line outside the closed line grammar is a failure",
      "argv": [
       "{python}",
       "-I",
@@ -316,6 +317,19 @@
       "-I",
       "-B",
       "{skill}/scripts/case_check.py",
+      "{batch}/{inc}"
+     ]
+    },
+    {
+     "id": "E5-rulings",
+     "proves": "03-rulings.md is a regular file within the size cap, has at most one table in the closed header and closed vocabularies, names each builder model, the conductor model, and E5 reviewer models where at least one E5 reviewer matches the conductor family and each builder family has an E5 reviewer of another family, closes every E5 finding with no BLOCKER or MAJOR deferred or lacking a location, and uses E5: no findings. when there is no E5 row (E5-2, E5-3)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/rulings_check.py",
+      "--stage",
+      "E5",
       "{batch}/{inc}"
      ]
     }

@@ -26,7 +26,7 @@ BATCH = ".dev-flow"
 
 
 def plan_text(*names):
-    return PLAN + "".join(ROW.format(name=n, order=i) for i, n in enumerate(names, 1))
+    return PLAN + "".join(ROW.format(name=n, order=i) for i, n in enumerate(names, 1)) + toy_full.PLAN_TAIL
 
 
 def commit(root, message):

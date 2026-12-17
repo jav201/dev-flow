@@ -6,7 +6,7 @@ import subprocess
 import sys
 import unittest
 
-from lintbase import CTL1, LINT, REQ, S1, Lint, rep
+from lintbase import CTL1, LINT, REQ, S1, ST4, Lint, rep
 
 
 def stmt(new):
@@ -37,9 +37,10 @@ class Good(Lint):
 
     def test_known_good_names(self):
         """E1-6 / none: the plural `file(s)` and non-source file names are not identifiers or source files."""
+        base = rep(REQ, ST4, "- **Statement:** If a file exceeds 1048576 bytes, then the system shall mark the gauge invalid.")
         for f in ("The system shall list the file(s) it read.", "The system shall write report.html.", "The system shall write totals.csv."):
             with self.subTest(statement=f):
-                self.ok(stmt(f))
+                self.ok(rep(base, S1, f))
 
 
 class EarsCount(Lint):

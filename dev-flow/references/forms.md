@@ -4,7 +4,7 @@ One good example per file, for an invented gauge kit. Each stage check reads its
 
 ## `<batch>/00-increments.md` · E0 · `scripts/plan_check.py`
 
-One table, exactly these five columns. Orders are 1..N, each once. `none` is an answer for the shared interfaces; an empty cell is not. Successive batches nest under `.dev-flow/<name>/` (`.dev-flow` for a single batch); sibling root folders named `.dev-flow-*` are refused (`REC-6`).
+Regular file of at most 1048576 bytes holding exactly two tables (any third table is a gap). Table 1 holds the five closed increment columns (orders 1..N, each once; `none` is an answer for shared interfaces, an empty cell is not). `## Read-back` appears once with no whole-value placeholder line outside code spans and at least one plain-text line of at least 5 alphabetic words. `## Assumptions` appears once with Table 2 directly under it (only blank lines between heading and header `Assumption | Probe | Observed output | Verdict | Ruling`) and at least 3 rows: each Assumption holds at least 3 alphabetic words (not a placeholder); Probe holds a non-placeholder code span of at least 2 visible characters or a relative `path:line` citation; Observed output is non-empty, not a whole-value placeholder or bare rubber-stamp (`ok`, `yes`, `checked`, `verified`, `confirmed`) outside code spans, and holds a digit, code span or relative `path:line`; Verdict is `TRUE`, `FALSE` or `UNDECIDABLE`; on `FALSE` or `UNDECIDABLE`, Ruling is non-empty, not a prefix placeholder (`none` fails) and holds at least 3 alphabetic words (on `TRUE`, empty and `none`/`n/a` are allowed). Successive batches nest under `.dev-flow/<name>/` (`.dev-flow` for a single batch); sibling root folders named `.dev-flow-*` are refused (`REC-6`).
 
 ```markdown
 # Increment plan
@@ -12,6 +12,18 @@ One table, exactly these five columns. Orders are 1..N, each once. `none` is an 
 | Increment | Stories | Scope | Order | Shared interfaces |
 |---|---|---|---|---|
 | inc-1 | US-1, US-2 | The dial follows the reading and marks a bad one | 1 | none |
+
+## Read-back
+
+This increment updates the gauge dial needle to follow each reading and marks out-of-range readings as invalid without changing any external interface.
+
+## Assumptions
+
+| Assumption | Probe | Observed output | Verdict | Ruling |
+|---|---|---|---|---|
+| The dial helper returns the angle unchanged today | `gaugekit/dial.py:1-2` | `return angle` at line 2 | TRUE | none |
+| Out-of-range check lives in marks module | `gaugekit/marks.py:1-2` | `return value < 0` at line 2 | TRUE | none |
+| Dial wraps angles over 360 already | `python3 -c "import gaugekit.dial as d; print(d.render_needle(450))"` | `450` (no modulo wrap) | FALSE | Add modulo wrapping in `render_needle` during increment 1. |
 ```
 
 ## `<batch>/<increment>/01-requirements.md` · E1 · `scripts/req_lint.py`
@@ -27,6 +39,13 @@ The five EARS forms, one `shall` each, "the system" as subject:
 - Optional: `Where <feature>, the system shall …` (a feature a build or configuration may leave out)
 
 The ISO/IEC/IEEE 29148 criteria a reviewer reads each requirement against: necessary, appropriate, unambiguous, complete, singular, feasible, verifiable, correct, conforming.
+
+**Outside-input hostile-content rule (`E1-5`, `scripts/hostile.py`, regular file <= 1048576 bytes):** if any active requirement statement (story bracket stripped) names a word or phrase from the closed surface vocabulary (never the Slice table), the file must hold either at least one active unwanted-event requirement (`If <condition>, then the system shall …`) naming both a surface word and a hostile-content word or phrase in its `If` condition only (never the response clause) in both markup readings, or a plain-text per-id waiver covering each unwaived surface requirement. A statement pairing a surface word with an input verb from the closed input-verb list is never waived, and naming an id that is not an active surface requirement is a failure.
+
+- **Closed surface vocabulary (case-insensitive, whole words/phrases):** `file`, `files`, `path`, `paths`, `argument`, `arguments`, `clipboard`, `clipboards`, `environment`, `environments`, `url`, `urls`, `stdin`, `input`, `inputs`, `standard input`, `folder`, `folders`, `directory`, `directories`, `upload`, `uploads`.
+- **Closed hostile-content vocabulary (case-insensitive, whole words/phrases; a word joined by a hyphen to a letter or digit, as in an id token, never counts; everyday words `limit`, `size`, `byte`, `length`, `depth`, `nesting`, `escape`, `ansi`, `encoding`, `UTF-8` and bare comparators count only inside the listed phrases, never on their own):** `oversized`, `limit` and `limits` only directly after `size`, `byte`, `length`, `depth`, or `line` (singular or plural), `too large`, `too long`, `outside the`, `control char`, `control chars`, `control character`, `control characters`, `nul`, `null byte`, `null bytes`, `escape sequence`, `escape sequences`, `escape char`, `escape chars`, `escape character`, `escape characters`, `escape code`, `escape codes`, `ansi escape`, `ansi escapes`, `not`, `not valid`, `invalid`, or `non-` before `UTF-8` or `encoding`, each bound comparator with the units that fit it and a positive ASCII number from 1 (leading digit `1` to `9`, optional `,`, `.`, or `_`, optional space before the unit: `more than`, `greater than`, `larger than`, `exceed`, or `exceeds` with `byte`, `bytes`, `KiB`, `MiB`, `GiB`, `KB`, `MB`, or `GB`; `longer than`, `more than`, or `greater than` with `chars` or `characters`; `deeper than` with `levels`), a comparator (`larger than`, `longer than`, `deeper than`, `greater than`, `more than`, `exceed`, or `exceeds`) before `the`, `its`, or `a`, an optional modifier word (letters or hyphens), and `limit`, `maximum`, or `cap`, `malformed`, `non-printable`, `traversal`, `traversals`, `symlink`, `symlinks`, and parent-directory token `..` only as a whole path segment (never `1..N`, id ranges, or ellipsis `...`). Declared limit: a listed phrase used in its ordinary sense (`outside the`, `too long`, `too large`, `traversal`, `symlinks`, `nul`, `..`) or a byte or character count in a business rule still satisfies E1-5; the E3 review is the backstop.
+- **Closed input-verb list (case-insensitive, whole words; blocks waiver):** `read`, `reads`, `reading`, `open`, `opens`, `opened`, `opening`, `load`, `loads`, `loaded`, `loading`, `import`, `imports`, `imported`, `importing`, `parse`, `parses`, `parsed`, `parsing`, `accept`, `accepts`, `accepted`, `accepting`, `receive`, `receives`, `received`, `receiving`, `given`, `take`, `takes`, `took`, `taken`, `taking`.
+- **Waiver line form (false positives only, plain text at column 0, closed alphabet, reason non-placeholder of >= 3 alphabetic words with no form of `trust`):** `E1-5: no outside input in <id>[, <id>] — <reason>.`
 
 ```markdown
 # Requirements, gauge kit, increment 1
@@ -87,18 +106,37 @@ module: gaugekit/marks.py
 
 When an earlier increment has a `graph.md`, the extractor's output sits in `<batch>/<increment>/extract/extract.json`, as the tool wrote it.
 
-## `<batch>/<increment>/03-rulings.md` · E3, E4 · `scripts/rulings_check.py`
+## `<batch>/<increment>/03-rulings.md` · E3, E4, E5 · `scripts/rulings_check.py`
 
-At most one table, exactly these five columns; free text around it. `Id`: `F-<n>` for a review finding, the requirement id (with `/<n>` when it has several) for a negative control. `Stage`: E1, E3, E4 or E5. `Severity`: BLOCKER, MAJOR or MINOR. `Ruling`: fixed, removed, rejected, deferred, or equivalent (a negative control only); empty means not ruled yet. `Where` may be empty only for MINOR. A review with no finding writes the line `E3: no findings.` and no E3 row.
+Regular file of at most 1048576 bytes; at most one table, exactly these five columns; free text around it. At E3 and E5, plain-text role lines at column 0 (outside fences and tables) name that stage's builders, the conductor and the stage reviewers:
+
+- `<stage> builder: <model>` (`E3 builder: <model>` or `E5 builder: <model>`) — one line per distinct builder model of that stage (a **builder** is each model that wrote files under review at that stage: requirements and graph at E3, source code and tests at E5; each stage reads only its own builder lines, repeating the same model in a stage is a gap, and a bare `Builder:` line without a stage is a gap).
+- `Conductor: <model>` — one line naming the conductor model (no stage; more than one is a gap).
+- `<stage> reviewer: <label> (<model>)` — one line per reviewer of that stage (`E3` or `E5`); `<label>` is not a placeholder; reviewer lines of the other stage are ignored.
+
+Any text or field line whose prefix before the first `:` consists of one or two tokens and holds a character outside the closed alphabet is a gap (write role lines in plain ASCII). Each `<model>` maps by the lowercased segment after the last `/` against the closed family prefix table (`claude`, `gemini`, `openai`/`gpt`/`o1`/`o3`/`o4`, `deepseek`, `kimi`, `qwen`; alphabetic prefixes allow a following digit; unlisted families fail closed). At least one `<stage> reviewer` must match the conductor's family, and for each `<stage> builder` family at least one `<stage> reviewer` must belong to another family.
+
+Table columns: `Id` (`F-<n>` for a review finding, the requirement id with optional `/<n>` for a negative control), `Stage` (`E1`, `E3`, `E4` or `E5`; `(Id, Stage)` unique), `Severity` (`BLOCKER`, `MAJOR` or `MINOR`), `Ruling` (`fixed`, `removed`, `rejected`, `deferred`, or `equivalent` for a negative control only; empty means not ruled yet), `Where` (empty only for `MINOR`). At E3 or E5, every row of that stage must have a ruling, with no `BLOCKER` or `MAJOR` ruled `deferred` or lacking `Where`; a review with no finding at that stage writes the exact plain-text line `E3: no findings.` or `E5: no findings.` and no row of that stage.
 
 ```markdown
 # Rulings, increment 1
+
+E3 builder: gemini-flash
+
+E5 builder: gemini-flash
+
+Conductor: claude-opus-5-5
+
+E3 reviewer: design-security (claude-opus-5-5)
+
+E5 reviewer: code-security (claude-opus-5-5)
 
 | Id | Stage | Severity | Ruling | Where |
 |---|---|---|---|---|
 | F-1 | E3 | MAJOR | fixed | `gaugekit/dial.py` render_needle |
 | F-2 | E3 | MINOR | rejected |  |
 | R-GAUGE-004/1 | E4 | MINOR | equivalent | `gaugekit/marks.py` mark_invalid |
+| F-3 | E5 | MINOR | fixed | `gaugekit/dial.py` render_needle |
 ```
 
 ## `<batch>/<increment>/02-test-cases-<group>.md` · E4, E5 · `scripts/case_check.py`

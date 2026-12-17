@@ -94,8 +94,9 @@ class FormsReference(unittest.TestCase):
         self.run_check("graph_check.py", "--codewire", toy_full.standin(), BATCH, "inc-1")
 
     def test_rulings(self):
-        """E3-5 / F8: the rulings example passes rulings_check at E3."""
+        """E3-5, E5-2 / F8, R-TAN-001..003: the rulings example passes rulings_check at E3 and E5."""
         self.run_check("rulings_check.py", "--stage", "E3", INC)
+        self.run_check("rulings_check.py", "--stage", "E5", INC)
 
     def test_cases(self):
         """REC-2 / F1: the case example passes case_check."""
