@@ -85,7 +85,7 @@ class PreloadGuardTests(unittest.TestCase):
         import plan_check  # noqa: E402
         rows, gaps = plan_check.increments(self.batch)
         self.assertEqual(rows, [])
-        self.assertEqual(gaps, [f"{self.batch}/00-increments.md: exceeds the 1048576-byte size limit"])
+        self.assertEqual(gaps, [self.batch.replace("\\", "/") + "/00-increments.md: exceeds the 1048576-byte size limit"])
 
         with open(self.req_path, "wb") as f:
             f.write(payload)
