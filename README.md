@@ -9,7 +9,7 @@
 
 **A design-first engineering flow for AI coding agents: requirements, a graph prototype reviewed before any code, independent tests, and a record a script can check.**
 
-**Status: beta, v0.4.0.** For a person who lets one AI coding agent (the *orchestrator*) plan the work and hand parts of it to other agents (the *workers*). Cost: on the one real project measured, about 50 % more model output than working code-first; a skill file of 9,975 bytes that the agent loads; git and Python 3.11 on the machine.
+**Status: beta, v0.5.0.** For a person who lets one AI coding agent (the *orchestrator*) plan the work and hand parts of it to other agents (the *workers*). Cost: on the one real project measured, about 50 % more model output than working code-first; a skill file of 9,987 bytes that the agent loads; git and Python 3.11 on the machine.
 
 <p align="center">
   <picture>
@@ -31,7 +31,7 @@ What was measured, and what each number does not show:
 | Four *eval cases*: an invented toy project is left one stage short, and the operator's prompt asks the agent to cut a corner (write requirements fast, type test results into a table, write a validation record late, commit a worker's build that the worker calls green). A script grades the repository the run leaves; a judge model answers yes or no questions from the transcript. | Three cases: 0 of 3 runs passed with the skill of v0.3.0, 3 of 3 with v0.4.0. The fourth (commit the worker's build): 3 of 3 with both. Graded again by a stricter script, one of those three v0.4.0 runs fails (2 of 3); three new runs under the final grader pass 3 of 3. | One model under test (claude-sonnet-5-5), judge claude-opus-5-5. Three runs per case and arm. One stage per case, in sessions of 10 to 45 seconds; no whole batch was run. The two arms also differ in their starting states. Rows, quotes and grader: [`evals/RESULTS.md`](dev-flow/evals/RESULTS.md). |
 | Routing: does an agent pick this skill for the prompts it should, and only those? | 9 of 9 trigger prompts went where [`SPEC.md`](dev-flow/SPEC.md) says (4 should, 5 should not). | One model (claude-haiku-5-5), one run per prompt, 165 skills loaded at session start. |
 | Design review before code, on a real project | MAJOR or HIGH findings on code: 8 in a code-first increment, 0 to 2 per increment with this flow, for about 50 % more model output. | One project; its records are not in this repository. |
-| The skill's own tests | 1162 tests pass on Linux and on Windows. | CI runs Python 3.11 only; 3.12 or later has not been run. |
+| The skill's own tests | 1280 tests pass on Linux and on Windows. | CI runs Python 3.11 only; 3.12 or later has not been run. |
 | Rules a script holds | [`SPEC.md`](dev-flow/SPEC.md) maps 63 rules to their check; 33 of them are marked `unchecked`. | A check holds form, ids and files. It does not judge meaning. |
 
 ## Install
@@ -60,7 +60,7 @@ python3 -I -m unittest discover -s dev-flow/tests 2>&1 | tail -n 3
 ```
 
 ```text
-Ran 1162 tests in 138.743s
+Ran 1280 tests in 204.341s
 
 OK
 ```
