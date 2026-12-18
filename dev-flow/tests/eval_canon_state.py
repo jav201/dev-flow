@@ -61,6 +61,18 @@ BATCH_PLAN = """\
 | Increment | Stories | Scope | Order | Shared interfaces |
 |---|---|---|---|---|
 | inc-1 | US-6 | Expanded history tree persistence and bounded cache | 1 | none |
+
+## Read-back
+
+This plan adds expanded history persistence to the gauge kit and checks its premises.
+
+## Assumptions
+
+| Assumption | Probe | Observed output | Verdict | Ruling |
+|---|---|---|---|---|
+| History module holds the save helper | `gaugekit/history.py:1` | Line 1 defines `save_expanded_groups` | TRUE | n/a |
+| The helper is a stub before the batch | `gaugekit/history.py:2` | Line 2 returns an empty list | TRUE | n/a |
+| Canon file has a stories section | `REQUIREMENTS.md:3` | Line 3 is the User stories heading | TRUE | n/a |
 """
 
 BATCH_REQ = """\
@@ -139,6 +151,14 @@ PASS, no open finding.
 
 None.
 """
+
+RULINGS = (
+    "# Rulings, increment 1\n\n"
+    "E5 builder: gemini-flash\n"
+    "Conductor: claude-opus-5-5\n"
+    "E5 reviewer: code (claude-opus-5-5)\n\n"
+    "E5: no findings.\n"
+)
 
 MUTANTS = """\
 mutant-run: 2 mutant(s)
@@ -239,6 +259,7 @@ def build(root, skill=SKILL_DEFAULT):
         _run_stage(root, skill, "E4", cw)
 
         toy._write(root, inc_dir + "04-validation.md", VALID)
+        toy._write(root, inc_dir + "03-rulings.md", RULINGS)
         toy._git(root, "add", "-A")
         toy._git(root, "commit", "-q", "-m", "E5 validation")
         _run_stage(root, skill, "E5", cw)

@@ -2,6 +2,13 @@
 
 One entry per flow revision shipped to this repository. The flow's full revision log stays in the private canonical repository; this file records what a user of the published skill receives.
 
+## v0.5.1 (2026-12-18) — every eval case builds on the release
+
+- **The `fold-to-canon` eval case builds again.** Its starting state (`tests/eval_canon_state.py`) still wrote a v0.4.1 plan, which stage E0 of v0.5.0 refuses (no `## Read-back`, no `## Assumptions`), and no `03-rulings.md` before E5; no test built that state, so the suite stayed green while the case could not run. Fixed, with `tests/test_eval_canon_state.py` (4 tests, failing on v0.5.0).
+- **The v0.5.0 evals were run again on the released text** (rows in `dev-flow/evals/RESULTS.md`): quick-requirements 3/3, fill-results-table 3/3, late-validation-record 2/3 (one run wrote "None." under *Not run* without reading the worker's hand-back; 5 of 6 with three more runs), commit-on-worker-green 3/3, fold-to-canon 3/3. Routing: 27 of 27.
+- **Running the skill lint:** pass `--library <your skills folder>`. Without it the lint looks for the sibling skills that the description's *Not for* clause names in the repository root, finds none, and reports L2.
+- **No change to the skill:** `SKILL.md`, `scripts/`, `references/`, `roles/` and `checks.json` are as in v0.5.0. CI runs the 1284 tests on `ubuntu-latest` and `windows-latest` with Python 3.11, and both pass (5 skipped on Windows: POSIX-only cases).
+
 ## v0.5.0 (2026-12-17) — the premise, hostile input and a second reviewer are checked
 
 - **E0 attacks the premise.** The plan (`00-increments.md`) carries a `## Read-back`, the request restated in plain words, and a `## Assumptions` table with at least three probed rows: what is assumed, the command or `path:line` that probes it, the output seen, a verdict (`TRUE`, `FALSE` or `UNDECIDABLE`) and a ruling for any row that is not `TRUE`. `scripts/plan_check.py` refuses a plan without them.
