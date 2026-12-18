@@ -78,8 +78,11 @@ def build(root):
     t = toy.build(root)
     inc = f"{BATCH}/{INC}/"
     suite = {"argv": [sys.executable, "-m", "unittest", "discover", "-s", "tests"], "form": "unittest", "stream": "stderr"}
+    suite_text = json.dumps(suite) + "\n"
+    waiver = toy.suite_waiver(inc + "suite.json", suite_text)
+    rulings = RULINGS + (f"\n{waiver}\n" if waiver else "")
     files = ((f"{BATCH}/00-increments.md", PLAN), (inc + "graph.md", standin_codewire.GRAPH),
-             (inc + "03-rulings.md", RULINGS), (inc + "suite.json", json.dumps(suite) + "\n"),
+             (inc + "03-rulings.md", rulings), (inc + "suite.json", suite_text),
              ("tests/test_dial.py", DIAL_TEST), (inc + "evidence/mutants.txt", MUTANTS),
              ("REQUIREMENTS.md", CANON), (".gitignore", "__pycache__/\n*.pyc\n"), (f"{BATCH}/05-corrections.md", "No failures.\n"),
              (f"{BATCH}/extract/extract.json", json.dumps(EXTRACT) + "\n"))

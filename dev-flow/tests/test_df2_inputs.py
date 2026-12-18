@@ -73,20 +73,20 @@ class EditRefusesTheNextStage(Base):
 
 
 class TranscriptAtE4(Base):
-    def test_a5_no_transcript_still_runs_all_four_checks(self):
-        """A5: E4 on a build with no evidence/mutants.txt runs its four checks and E4-mutants fails (the transcript is not an input, so
+    def test_a5_no_transcript_still_runs_all_five_checks(self):
+        """A5: E4 on a build with no evidence/mutants.txt runs its five checks and E4-mutants fails (the transcript is not an input, so
         the suite and the trace are still shown); twin: with the transcript E4 passes."""
         self.make(("E0", "E1", "E2"))
         os.remove(os.path.join(self.root, INC, "evidence", "mutants.txt"))
         code, out, _ = self.run_stage("E4")
         self.assertEqual(code, 1, out)
-        self.assertIn("checks 4 ran", out)
+        self.assertIn("checks 5 ran", out)
         self.assert_fail_line(out, "E4-mutants")
         self.assertRegex(out, r"(?m)^PASS E4-suite ")
         self.make(("E0", "E1", "E2"))
         code, out, _ = self.run_stage("E4")
         self.assertEqual(code, 0, out)
-        self.assertIn("checks 4 ran", out)
+        self.assertIn("checks 5 ran", out)
 
 
 class PlainPaths(Base):

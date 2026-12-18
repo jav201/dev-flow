@@ -97,7 +97,13 @@ def upto_e3(root, t, cw):
 
 
 def suite_json(root):
-    toy._write(root, INC + "suite.json", json.dumps({"argv": [sys.executable, "-m", "unittest", "discover", "-s", "tests"], "form": "unittest", "stream": "stderr"}) + "\n")
+    """Write the suite command; when its interpreter path is a HOME finding, waive it in the rulings record of increment 2 (the same commit)."""
+    text = json.dumps({"argv": [sys.executable, "-m", "unittest", "discover", "-s", "tests"], "form": "unittest", "stream": "stderr"}) + "\n"
+    toy._write(root, INC + "suite.json", text)
+    waiver = toy.suite_waiver(INC + "suite.json", text)
+    if waiver:
+        with open(os.path.join(root, INC + "03-rulings.md"), "a", encoding="utf-8", newline="\n") as f:
+            f.write(f"\n{waiver}\n")
 
 
 def quick_requirements(root, t, cw):

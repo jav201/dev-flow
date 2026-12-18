@@ -10,6 +10,7 @@ import unittest
 
 import toy
 import toy_full
+from scan_check_base import toy_suite_waived
 from tan_fixtures_t1 import CHECKS_JSON, END_SCRIPT, INC, SKILL, WHERE, RulingsT1Case, lineno, make_rulings
 
 EXPECTED_E5_INPUTS = [
@@ -22,7 +23,7 @@ EXPECTED_E5_INPUTS = [
     "{batch}/{inc}/evidence",
     "{batch}/{inc}/03-rulings.md",
 ]
-EXPECTED_E5_IDS = ["E5-suite", "E5-req-lint", "E5-trace", "E5-valid", "E5-cases", "E5-rulings"]
+EXPECTED_E5_IDS = ["E5-suite", "E5-req-lint", "E5-trace", "E5-valid", "E5-cases", "E5-rulings", "E5-scan"]
 EXPECTED_E5_RULINGS_ARGV = ["{python}", "-I", "-B", "{skill}/scripts/rulings_check.py", "--stage", "E5", "{batch}/{inc}"]
 BRAND_WORDS = ("claude", "gemini", "gpt", "openai", "deepseek", "kimi", "qwen")
 
@@ -223,7 +224,7 @@ class E5RunnerWiringTests(unittest.TestCase):
                 self.assertRegex(out, r"(?m)^PASS E5-rulings ")
                 self.assertRegex(
                     out.splitlines()[-1],
-                    r"^dev-flow E5 inc-1 Validate · checks 6 ran · 6 pass · 0 fail · .* · cases 5 · findings 0 · major 0 · ruled 0 · after E4 · PASS$",
+                    r"^dev-flow E5 inc-1 Validate · checks 7 ran · 7 pass · 0 fail · .* · cases 5 · findings 0 · major 0 · ruled 0 · scanned \d+ · patterns 0 · waived " + str(toy_suite_waived()) + " · after E4 · PASS$",
                 )
                 # Break E5 rulings with an unruled E5 finding and verify E5 fails on E5-rulings.
                 bad = make_rulings(rows=["| F-1 | E5 | MINOR |  |  |"])

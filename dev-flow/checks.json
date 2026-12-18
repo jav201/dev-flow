@@ -231,6 +231,18 @@
       "{skill}/scripts/mutant_check.py",
       "{batch}/{inc}"
      ]
+    },
+    {
+     "id": "E4-scan",
+     "proves": "what the batch adds to the work tree since its base, the parent of the first commit that adds the batch plan, read from the repository top level (every line of each file added since the base and of each untracked file git does not ignore, the added lines of each other changed tracked file, and the path name of each added or untracked file), holds no account home path, no pattern of the clone-local deny list (Unicode case folding, no other normalisation), no bytes that are not valid UTF-8, no U+FFFD, no U+0000, U+0008 or bidirectional control character, no added, untracked or edited text file with both CRLF and LF line ends and no file larger than 16777216 bytes, apart from the findings that a Scan: line with their exact count in the 03-rulings.md of an increment the plan lists waives (DENY has no waiver); every Scan: line is in the waiver form and its count matches; a file with a binary suffix is judged by the home-path and deny-list rules alone; a submodule or nested repository is not opened; a deny list out of its form, a plan in no commit or with a gap, a failing git command or a judged file that cannot be read fails the check; not judged: a file git ignores and does not track, the bytes of a binary file are judged as stored, so a home path or a deny-list literal inside a compressed file (zip-based office files, archives, compressed PDF or PNG streams) is not seen, the history between the base and HEAD (a finding committed and later removed stays in it, so publish a squashed branch), content staged in the index and absent from the work tree, content a clean filter changes on its way into a commit, and commits made after the batch end",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/scan_check.py",
+      "--batch",
+      "{batch}"
+     ]
     }
    ]
   },
@@ -332,6 +344,18 @@
       "E5",
       "{batch}/{inc}"
      ]
+    },
+    {
+     "id": "E5-scan",
+     "proves": "the scan of E4 runs again before the stage is judged, so a record, a transcript or a fix added after E4 is judged: what the batch adds to the work tree since its base, the parent of the first commit that adds the batch plan, read from the repository top level (every line of each file added since the base and of each untracked file git does not ignore, the added lines of each other changed tracked file, and the path name of each added or untracked file), holds no account home path, no pattern of the clone-local deny list (Unicode case folding, no other normalisation), no bytes that are not valid UTF-8, no U+FFFD, no U+0000, U+0008 or bidirectional control character, no added, untracked or edited text file with both CRLF and LF line ends and no file larger than 16777216 bytes, apart from the findings that a Scan: line with their exact count in the 03-rulings.md of an increment the plan lists waives (DENY has no waiver); every Scan: line is in the waiver form and its count matches; a file with a binary suffix is judged by the home-path and deny-list rules alone; a submodule or nested repository is not opened; a deny list out of its form, a plan in no commit or with a gap, a failing git command or a judged file that cannot be read fails the check; not judged: a file git ignores and does not track, the bytes of a binary file are judged as stored, so a home path or a deny-list literal inside a compressed file (zip-based office files, archives, compressed PDF or PNG streams) is not seen, the history between the base and HEAD (a finding committed and later removed stays in it, so publish a squashed branch), content staged in the index and absent from the work tree, content a clean filter changes on its way into a commit, and commits made after the batch end",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/scan_check.py",
+      "--batch",
+      "{batch}"
+     ]
     }
    ]
   },
@@ -417,6 +441,18 @@
       "END",
       "--canon",
       "{canon}",
+      "--batch",
+      "{batch}"
+     ]
+    },
+    {
+     "id": "END-scan",
+     "proves": "the scan runs once more over the whole batch at its end, so a waiver whose findings changed fails: what the batch adds to the work tree since its base, the parent of the first commit that adds the batch plan, read from the repository top level (every line of each file added since the base and of each untracked file git does not ignore, the added lines of each other changed tracked file, and the path name of each added or untracked file), holds no account home path, no pattern of the clone-local deny list (Unicode case folding, no other normalisation), no bytes that are not valid UTF-8, no U+FFFD, no U+0000, U+0008 or bidirectional control character, no added, untracked or edited text file with both CRLF and LF line ends and no file larger than 16777216 bytes, apart from the findings that a Scan: line with their exact count in the 03-rulings.md of an increment the plan lists waives (DENY has no waiver); every Scan: line is in the waiver form and its count matches; a file with a binary suffix is judged by the home-path and deny-list rules alone; a submodule or nested repository is not opened; a deny list out of its form, a plan in no commit or with a gap, a failing git command or a judged file that cannot be read fails the check; not judged: a file git ignores and does not track, the bytes of a binary file are judged as stored, so a home path or a deny-list literal inside a compressed file (zip-based office files, archives, compressed PDF or PNG streams) is not seen, the history between the base and HEAD (a finding committed and later removed stays in it, so publish a squashed branch), content staged in the index and absent from the work tree, content a clean filter changes on its way into a commit, and commits made after the batch end",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/scan_check.py",
       "--batch",
       "{batch}"
      ]

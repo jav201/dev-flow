@@ -118,6 +118,8 @@ Any text or field line whose prefix before the first `:` consists of one or two 
 
 Table columns: `Id` (`F-<n>` for a review finding, the requirement id with optional `/<n>` for a negative control), `Stage` (`E1`, `E3`, `E4` or `E5`; `(Id, Stage)` unique), `Severity` (`BLOCKER`, `MAJOR` or `MINOR`), `Ruling` (`fixed`, `removed`, `rejected`, `deferred`, or `equivalent` for a negative control only; empty means not ruled yet), `Where` (empty only for `MINOR`). At E3 or E5, every row of that stage must have a ruling, with no `BLOCKER` or `MAJOR` ruled `deferred` or lacking `Where`; a review with no finding at that stage writes the exact plain-text line `E3: no findings.` or `E5: no findings.` and no row of that stage.
 
+A scan finding that cannot be removed is waived here, in the record of an increment the plan lists (`scripts/scan_check.py`, E4, E5 and END): a plain-text line at column 0, outside fences and tables, ``Scan: <RULE> `<path>` (<n>) — <reason>.`` `<RULE>` is HOME, UTF8, FFFD, CTRL, EOL or SIZE (DENY has no waiver); `<path>` is the exact repository-relative path, no glob; `<n>` is how many findings of that rule the file holds, printed or not (1 for EOL and SIZE), with no leading zero; the reason holds at least 3 alphabetic words, is no placeholder and ends in a period. The scan fails on a `Scan:` line in any other shape (indented, in a list or a quote, any letter case), on a waiver that matches no finding and on a wrong count. `rulings_check.py` passes such a line without judging it.
+
 ```markdown
 # Rulings, increment 1
 
@@ -130,6 +132,8 @@ Conductor: claude-opus-5-5
 E3 reviewer: design-security (claude-opus-5-5)
 
 E5 reviewer: code-security (claude-opus-5-5)
+
+Scan: HOME `docs/routes.md` (2) — the web routes name example folders on purpose.
 
 | Id | Stage | Severity | Ruling | Where |
 |---|---|---|---|---|
@@ -154,7 +158,7 @@ Every table is a case table. Its header is exactly `Case | Example | Test | Full
 
 ## `<batch>/<increment>/suite.json` · E4 · `scripts/suite_check.py`
 
-The command that runs the increment's touched suites, as an argument list (no shell), with the project's interpreter. The stage runs it and needs exit 0 and a count of tests run. The file declares the form the count is read from and the one output stream the runner writes its result to (`stream`: unittest's default runner writes stderr, pytest stdout), and nothing else decides either; the other stream is not read for the count: `unittest` reads the status line that follows the last `Ran <n> tests in` line, `pytest` reads pytest's summary line (the last line of stdout), `line` reads one line `TESTS <n>`. A runner with another output is wrapped to print one line `TESTS <n>`, n = the tests that passed, and declared `line`; a line the suite itself prints is never read as the count of another form.
+The command that runs the increment's touched suites, as an argument list (no shell), with the project's interpreter. The stage runs it and needs exit 0 and a count of tests run. The file declares the form the count is read from and the one output stream the runner writes its result to (`stream`: unittest's default runner writes stderr, pytest stdout), and nothing else decides either; the other stream is not read for the count: `unittest` reads the status line that follows the last `Ran <n> tests in` line, `pytest` reads pytest's summary line (the last line of stdout), `line` reads one line `TESTS <n>`. A runner with another output is wrapped to print one line `TESTS <n>`, n = the tests that passed, and declared `line`; a line the suite itself prints is never read as the count of another form. Write the interpreter as a bare name (`python3`) or a path relative to the repository root, never an absolute path under an account home folder: the scan reads this file and flags such a path.
 
 ```json
 {"argv": ["<project interpreter>", "-m", "unittest", "discover", "-s", "tests"], "form": "unittest", "stream": "stderr"}
@@ -176,7 +180,7 @@ R-GAUGE-004/1: SURVIVED
 
 ## `<batch>/<increment>/04-validation.md` · E5 · `scripts/valid_check.py`
 
-One optional title, then exactly these five sections, each title exactly its name, nothing else at heading level and nothing between the title and the first section. `Verdict` and `Review verdicts` start with `PASS`; `Mutant score` starts with `N/M`; `Runs` cites each evidence path in a code span; `Not run` says what was not run (`None.` is an answer). The record and every cited path are committed before the stage line runs. The trace output is not pasted here: to keep it, save it under `evidence/` and cite it in `Runs`.
+One optional title, then exactly these five sections, each title exactly its name, nothing else at heading level and nothing between the title and the first section. `Verdict` and `Review verdicts` start with `PASS`; `Mutant score` starts with `N/M`; `Runs` cites each evidence path in a code span; `Not run` says what was not run (`None.` is an answer). The record and every cited path are committed before the stage line runs. The trace output is not pasted here: to keep it, save it under `evidence/` and cite it in `Runs`. A transcript names the repository root as `.`, written so by the command that writes the transcript and never edited by hand afterwards; the scan judges transcripts too.
 
 ```markdown
 # Validation, increment 1

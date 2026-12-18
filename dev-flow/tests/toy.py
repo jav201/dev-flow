@@ -91,6 +91,19 @@ def _git(root, *args):
     return subprocess.run(GIT + args, cwd=root, capture_output=True, text=True, encoding="utf-8", check=True).stdout.strip()
 
 
+def suite_waiver(rel, text):
+    """The waiver line for a toy suite.json at the repository-relative path rel holding text: it names the HOME findings of the
+    interpreter path the builder wrote there, counted line by line as the scan counts them; "" when the path makes none."""
+    scripts = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    from scan_rules import line_findings
+    found = sum(1 for raw in text.encode("utf-8").split(b"\n") for rule, _ in line_findings(raw) if rule == "HOME")
+    if not found:
+        return ""
+    return f"Scan: HOME `{rel}` ({found}) \u2014 the toy suite names the interpreter that runs the tests."
+
+
 def rmtree_force(path):
     """Remove a folder whose files are read-only (git objects on Windows): make each writable first, then rmtree."""
     for here, dirs, files in os.walk(path):

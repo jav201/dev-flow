@@ -140,9 +140,9 @@ class RunnerAfterE1(S.Toy, unittest.TestCase):
         code, out, err = self.e5()
         self.assertEqual(code, 0, out + err)
         self.assertEqual([x.split()[1] for x in out.splitlines() if x.startswith("PASS ") and x.split()[1] != "requires"],
-                         ["E5-suite", "E5-req-lint", "E5-trace", "E5-valid", "E5-cases", "E5-rulings"])
-        self.assertRegex(out.splitlines()[-1], r"^dev-flow E5 inc-1 Validate · checks 6 ran · 6 pass · 0 fail · tests 2 · skipped 0 · expected 0 · us 2 · req 5 · ears 5 · slice 3 · "
-                                               r"warnings 0 · links 5 · gaps 0 · sections 5 · evidence \d+ · cases 5 · findings 0 · major 0 · ruled 0 · after E4 · PASS$")
+                         ["E5-suite", "E5-req-lint", "E5-trace", "E5-valid", "E5-cases", "E5-rulings", "E5-scan"])
+        self.assertRegex(out.splitlines()[-1], r"^dev-flow E5 inc-1 Validate · checks 7 ran · 7 pass · 0 fail · tests 2 · skipped 0 · expected 0 · us 2 · req 5 · ears 5 · slice 3 · "
+                                               r"warnings 0 · links 5 · gaps 0 · sections 5 · evidence \d+ · cases 5 · findings 0 · major 0 · ruled 0 · scanned \d+ · patterns 0 · waived " + str(S.toy_suite_waived()) + " · after E4 · PASS$")
 
     def test_e5_fails_when_the_requirements_break_the_lint_after_e1(self):
         """E5 / F-T4, F-R3: a slice row added after E1 that starts with a defined id and says `- withdrawn` makes the tools disagree
@@ -188,11 +188,11 @@ class ChecksJson(unittest.TestCase):
                 self.assertTrue(os.path.isfile(os.path.join(S.SKILL, a[len("{skill}/"):])))
 
     def test_e5_holds_five_checks_in_order(self):
-        """F-R2, F-T4, R-3, R-TAN-004: E5 is the suite again, the lint again, the trace, the record, the case files and the rulings, in that order; without the
+        """F-R2, F-T4, R-3, R-TAN-004: E5 is the suite again, the lint again, the trace, the record, the case files, the rulings and the scan, in that order; without the
         suite a fix made after E4 that turns it red still passes; without the lint a requirement edited or withdrawn after E1 is never read again; without the
-        record check a record with no sections passes; without rulings open E5 findings pass."""
+        record check a record with no sections passes; without rulings open E5 findings pass; without the scan a home path added after E4 passes."""
         self.assertEqual([c["id"] for c in self.cfg["stages"]["E5"]["checks"]],
-                         ["E5-suite", "E5-req-lint", "E5-trace", "E5-valid", "E5-cases", "E5-rulings"])
+                         ["E5-suite", "E5-req-lint", "E5-trace", "E5-valid", "E5-cases", "E5-rulings", "E5-scan"])
 
     def test_e5_lint_runs_the_e1_lint_argv(self):
         """F-T4: E5-req-lint is the E1 lint's own argv; a no-op in its place would print PASS and read nothing."""

@@ -13,6 +13,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import toy_full  # noqa: E402
+from scan_check_base import toy_suite_waived  # noqa: E402
 
 sys.path.insert(0, os.path.join(toy_full.SKILL, "scripts"))
 import stage_record  # noqa: E402
@@ -27,11 +28,12 @@ SUMMARY = {
           r"warnings 0 · links 1 · gaps 0 · collisions 0 · after E0 · PASS",
     "E2": r"dev-flow E2 inc-1 Prototype · checks 1 ran · 1 pass · 0 fail · nodes 3 · examples 4 · req 5 · extract 0 · after E1 · PASS",
     "E3": r"dev-flow E3 inc-1 Design review · checks 1 ran · 1 pass · 0 fail · findings 0 · major 0 · ruled 0 · after E2 · PASS",
-    "E4": r"dev-flow E4 inc-1 Build · checks 4 ran · 4 pass · 0 fail · tests 2 · skipped 0 · expected 0 · links 4 · gaps 0 · cases 5 · mutants 5 · killed 5 · "
-          r"ruled 0 · after E2 · PASS",
-    "E5": r"dev-flow E5 inc-1 Validate · checks 6 ran · 6 pass · 0 fail · tests 2 · skipped 0 · expected 0 · us 2 · req 5 · ears 5 · slice 3 · warnings 0 · links 5 · "
-          r"gaps 0 · sections 5 · evidence 1 · cases 5 · findings 0 · major 0 · ruled 0 · after E4 · PASS",
-    "END": r"dev-flow END Batch end · checks 4 ran · 4 pass · 0 fail · tests 2 · skipped 0 · expected 0 · increments 1 · records 5 · links 6 · gaps 0 · canon 5 · canon_dups 0 · batch_headings 0 · after E0 · PASS",
+    "E4": r"dev-flow E4 inc-1 Build · checks 5 ran · 5 pass · 0 fail · tests 2 · skipped 0 · expected 0 · links 4 · gaps 0 · cases 5 · mutants 5 · killed 5 · "
+          r"ruled 0 · scanned \d+ · patterns 0 · waived " + str(toy_suite_waived()) + " · after E2 · PASS",
+    "E5": r"dev-flow E5 inc-1 Validate · checks 7 ran · 7 pass · 0 fail · tests 2 · skipped 0 · expected 0 · us 2 · req 5 · ears 5 · slice 3 · warnings 0 · links 5 · "
+          r"gaps 0 · sections 5 · evidence 1 · cases 5 · findings 0 · major 0 · ruled 0 · scanned \d+ · patterns 0 · waived " + str(toy_suite_waived()) + " · after E4 · PASS",
+    "END": r"dev-flow END Batch end · checks 5 ran · 5 pass · 0 fail · tests 2 · skipped 0 · expected 0 · increments 1 · records 5 · links 6 · gaps 0 · canon 5 · canon_dups 0 · batch_headings 0 · "
+           r"scanned \d+ · patterns 0 · waived " + str(toy_suite_waived()) + " · after E0 · PASS",
 }
 RECORDS = {"E0": "E0.json", "E1": "E1-inc-1.json", "E2": "E2-inc-1.json", "E3": "E3-inc-1.json", "E4": "E4-inc-1.json",
            "E5": "E5-inc-1.json", "END": "END.json"}
