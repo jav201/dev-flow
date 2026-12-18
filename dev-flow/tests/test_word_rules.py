@@ -13,7 +13,7 @@ import os
 import unittest
 
 SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts")
-MODULES = ("req_parse.py", "req_lint.py", "valid_check.py")
+MODULES = ("req_parse.py", "req_lint.py", "valid_check.py", "plan_check.py", "hostile.py", "rulings_check.py")
 METHODS = {"search", "match", "fullmatch", "findall", "finditer", "sub", "split"}
 STRUCTURAL = {
     "req_parse.py:T.ID_RE": "the form of a requirement, story or test id, read as trace_check reads it",

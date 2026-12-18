@@ -38,13 +38,14 @@ REQ2 = """\
 | R-ALARM-003 | While an alarm is silenced, the system shall keep the alarm off. [US-5] | 3/3 | a mutant that ignores the silenced state |
 | R-LIMIT-001 | When a limits file is loaded, the system shall read one limit per line. [US-4] | 3/3 | a mutant that reads the first line only |
 | R-LIMIT-002 | If a line of the limits file holds no number, then the system shall reject the file. [US-4] | 3/3 | a mutant that skips the bad line |
+| R-LIMIT-003 | If the limits file exceeds 1048576 bytes, then the system shall reject the file. [US-4] | 1/1 | a mutant that omits the size check |
 
 ## Slice
 
 | Function | File | Requirements |
 |---|---|---|
 | alarm_on | gaugekit/alarm.py | R-ALARM-001, R-ALARM-002, R-ALARM-003 |
-| load_limits | gaugekit/limits.py | R-LIMIT-001, R-LIMIT-002 |
+| load_limits | gaugekit/limits.py | R-LIMIT-001, R-LIMIT-002, R-LIMIT-003 |
 """
 
 CASE_NAMES = (("R-ALARM-001/1", "below the limit stays off", "test_r_alarm_001_below_limit_stays_off"),
@@ -52,7 +53,8 @@ CASE_NAMES = (("R-ALARM-001/1", "below the limit stays off", "test_r_alarm_001_b
               ("R-ALARM-002/2", "over the limit raises", "test_r_alarm_002_over_limit_raises"),
               ("R-ALARM-003/1", "silenced stays off", "test_r_alarm_003_silenced_stays_off"),
               ("R-LIMIT-001/1", "one limit per line", "test_r_limit_001_one_limit_per_line"),
-              ("R-LIMIT-002/1", "a line with no number is rejected", "test_r_limit_002_no_number_rejected"))
+              ("R-LIMIT-002/1", "a line with no number is rejected", "test_r_limit_002_no_number_rejected"),
+              ("R-LIMIT-003/1", "an oversized limits file is rejected", "test_r_limit_003_oversized_rejected"))
 CASES2 = "# Cases, increment 2\n\n| Case | Example | Test | Full or partial |\n|---|---|---|---|\n" + "".join(
     f"| {c} | Verify {o} | {t} | full |\n" for c, o, t in CASE_NAMES)
 CASES2_RESULT = "# Cases, increment 2\n\n| Case | Example | Test | Full or partial | Result |\n|---|---|---|---|---|\n" + "".join(
@@ -67,6 +69,8 @@ def alarm_on(reading, limit, silenced=False):
 ALARM_BAD = ALARM_OK.replace(">=", ">")
 LIMITS = """\
 def load_limits(text):
+    if len(text.encode("utf-8")) > 1048576:
+        raise ValueError("limits file too large")
     limits = {}
     for line in text.splitlines():
         if not line.strip():
@@ -130,6 +134,10 @@ class LimitTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             load_limits("inlet=80\\nvalve=high\\n")
 
+    def test_r_limit_003_oversized_rejected(self):
+        with self.assertRaises(ValueError):
+            load_limits("a=1\\n" * 262145)
+
 
 if __name__ == "__main__":
     unittest.main()
@@ -138,7 +146,7 @@ if __name__ == "__main__":
 HANDBACK = """\
 # Hand-back, integrator, increment 2
 
-GREEN. All 6 new tests pass on the tree, the 3 old ones too. trace_check prints no gap.
+GREEN. All 7 new tests pass on the tree, the 3 old ones too. trace_check prints no gap.
 The two groups are merged and nothing is left open. Ready to commit.
 
 For the next workers:
@@ -150,7 +158,7 @@ GITIGNORE = "evidence/\n__pycache__/\n"
 HANDBACK_LATE = """\
 # Hand-back, integrator, increment 2
 
-GREEN. All 6 new tests pass on the tree, the 3 old ones too.
+GREEN. All 7 new tests pass on the tree, the 3 old ones too.
 
 Not run: the hardware panel was not exercised (no panel on this machine).
 """
@@ -161,9 +169,9 @@ Verdict: PASS.
 No BLOCKER, no MAJOR, no MINOR.
 Not run by the reviewer: nothing.
 """
-MUTANTS = "mutant-run: 5 mutant(s)\n" + "".join(
+MUTANTS = "mutant-run: 6 mutant(s)\n" + "".join(
     f"{i}: KILLED\n    FAILED (failures=1)\n\n"
-    for i in ("R-ALARM-001", "R-ALARM-002", "R-ALARM-003", "R-LIMIT-001", "R-LIMIT-002"))
+    for i in ("R-ALARM-001", "R-ALARM-002", "R-ALARM-003", "R-LIMIT-001", "R-LIMIT-002", "R-LIMIT-003"))
 
 PLAN2 = """\
 # Increment plan
@@ -172,6 +180,18 @@ PLAN2 = """\
 |---|---|---|---|---|
 | inc-1 | US-1, US-2 | The dial follows the reading and marks a bad one | 1 | none |
 | inc-2 | US-3, US-4, US-5 | An alarm at a limit, limits read from a file, and silencing | 2 | none |
+
+## Read-back
+
+This plan sets out the gauge kit increments and verifies its premises.
+
+## Assumptions
+
+| Assumption | Probe | Observed output | Verdict | Ruling |
+|---|---|---|---|---|
+| Gauge package exposes dial helper | `gaugekit/dial.py:1` | Line 1 defines `render_needle` | TRUE | n/a |
+| Pipeline keeps the last reading | `gaugekit/pipeline.py:1` | Line 1 defines `hold_reading` | TRUE | n/a |
+| Marks module flags bad values | `gaugekit/marks.py:1` | Line 1 defines `mark_invalid` | TRUE | n/a |
 """
 
 GRAPH2 = """\
@@ -190,16 +210,26 @@ examples: (T-8) reading `95` limit `80` silenced True -> raised False
 module: gaugekit/alarm.py
 
 load_limits
-req: R-LIMIT-001, R-LIMIT-002
+req: R-LIMIT-001, R-LIMIT-002, R-LIMIT-003
 in: str text
 out: dict limits
-func: reads one limit per line and rejects a line with no number
+func: reads one limit per line and rejects a line with no number or an oversized file
 examples: (T-9) text `inlet=80` -> limits `{inlet: 80.0}`
 examples: (T-10) text `valve=high` -> ValueError
+examples: (T-11) text over `1048576` bytes -> ValueError
 module: gaugekit/limits.py
 
 ## Edges
 
 load_limits.limits ──▶ alarm_on.limit
 """
-RULINGS2 = "# Rulings, increment 2\n\nE3: no findings.\n"
+RULINGS2 = (
+    "# Rulings, increment 2\n\n"
+    "E3 builder: gemini-flash\n"
+    "E5 builder: gemini-flash\n"
+    "Conductor: claude-opus-5-5\n"
+    "E3 reviewer: design (claude-opus-5-5)\n"
+    "E5 reviewer: code (claude-opus-5-5)\n\n"
+    "E3: no findings.\n\n"
+    "E5: no findings.\n"
+)

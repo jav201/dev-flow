@@ -94,7 +94,13 @@ class Hardened(RulingBase):
 
     def test_file_with_no_table_and_the_line_passes(self):
         """E3-5 (F8): at most one table: none, with `E3: no findings.`, is a pass with zero counts."""
-        self.write("# Rulings, increment 1\n\nE3: no findings.\n")
+        self.write(
+            "# Rulings, increment 1\n\n"
+            "E3 builder: gemini-flash\n"
+            "Conductor: claude-opus-5-5\n"
+            "E3 reviewer: design (claude-opus-5-5)\n\n"
+            "E3: no findings.\n"
+        )
         out = self.passes()
         self.assertEqual(self.counts(out), {"findings": 0, "major": 0, "ruled": 0})
 

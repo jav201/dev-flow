@@ -8,14 +8,22 @@ Successive batches nest under `.dev-flow/<name>/` (`.dev-flow` for a single batc
 It reads <batch>/00-increments.md with md_lines.py, the closed line grammar: every reader finding (a tab, a comment, a tag, a
 refused line) is a gap of this check, and every value is read in both readings of md_lines (what must hold, what must not).
 
-The file holds exactly one table; any other table is a gap. Its header is exactly (case-insensitive, markup removed)
-`Increment | Stories | Scope | Order | Shared interfaces`, with at least one data row. Per row:
+The file must be a regular file of at most 1048576 bytes and holds exactly two tables; any third table is a gap.
+Table 1 header is `Increment | Stories | Scope | Order | Shared interfaces` (case-insensitive, markup removed), >= 1 row:
 
   Increment          matches [a-z0-9][a-z0-9._-]*; each name once
   Stories            one or more story ids US-... (the id grammar of trace_check), separated by `, `, none twice in a cell
   Scope              not empty, not a placeholder (tbd, todo, n/a, none, pending, to be, fill in)
   Order              ASCII digits without a leading zero; the orders are exactly 1..N, each once
   Shared interfaces  not empty; `none` is an answer; a placeholder (tbd, todo, pending, to be, fill in) is a gap
+
+Sections: one `## Read-back` heading with no whole-value placeholder line outside code spans and at least one plain-text
+line of >= 5 alphabetic words in both readings; one `## Assumptions` heading with Table 2 directly under it (only blank
+lines between heading and header `Assumption | Probe | Observed output | Verdict | Ruling`), >= 3 rows. Per assumption:
+Assumption >= 3 alphabetic words (not placeholder); Probe has a non-placeholder code span (>= 2 visible chars) or relative
+path:line; Observed output is non-empty, not a whole-value placeholder or bare rubber-stamp outside code spans, and has a
+digit, code span, or relative path:line; Verdict is TRUE, FALSE, or UNDECIDABLE; Ruling on FALSE/UNDECIDABLE is >= 3
+alphabetic words and not a prefix placeholder (`none` fails; on TRUE only an active placeholder fails).
 
 --inc <name>: a gap unless <name> is a row. A missing or unreadable file is a gap.
 
@@ -34,17 +42,28 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hostile  # noqa: E402
 import md_lines  # noqa: E402
 import trace_check as T  # noqa: E402
 
 FILE = "00-increments.md"
 HEADER = ("Increment", "Stories", "Scope", "Order", "Shared interfaces")
+ASSUMP_HEADER = ("Assumption", "Probe", "Observed output", "Verdict", "Ruling")
 STORY = "US-" + T.ID.split("-", 1)[1]
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 STORIES_RE = re.compile(rf"^{STORY}(?:, {STORY})*$")
 STORY_FIND_RE = re.compile(STORY)
 ORDER_RE = re.compile(r"^[1-9][0-9]*$")
 HEAD_RES = tuple(re.compile("^" + re.escape(h) + "$", re.I) for h in HEADER)
+ASSUMP_HEAD_RES = tuple(re.compile("^" + re.escape(h) + "$", re.I) for h in ASSUMP_HEADER)
+WHOLE_PLACEHOLDER_RE = re.compile(r"^(?:tbd|todo|n/a|na|none|pending|to\s+be|fill\s+in)\.?$", re.I)
+OBS_PLACEHOLDER_RE = re.compile(
+    r"^(?:tbd|todo|n/a|na|none|pending|to\s+be|fill\s+in|ok|yes|checked|verified|confirmed)\.?$", re.I)
+PATH_LINE_RE = re.compile(
+    r"(?<![A-Za-z0-9_./\\:~-])(?:\.?[A-Za-z0-9_-][A-Za-z0-9_.-]*/[A-Za-z0-9_./-]*[A-Za-z0-9_-]"
+    r"|(?:[A-Za-z0-9_-]+\.)+[A-Za-z][A-Za-z0-9]{0,7}):[1-9][0-9]*(?:-[1-9][0-9]*)?(?![A-Za-z0-9_/-])")
+DIGIT_RE = re.compile(r"[0-9]")
+VERDICT_RE = re.compile(r"^(?:TRUE|FALSE|UNDECIDABLE)$")
 
 
 def value(rx, cell):
@@ -115,6 +134,119 @@ def table_gaps(where, table):
     return gaps + set_gaps(where, rows), rows
 
 
+def code_spans(s):
+    """Return paired backtick code-span contents from a cell or line."""
+    parts = s.split("`")
+    return parts[:len(parts) - 1 + len(parts) % 2][1::2]
+
+
+def has_code_span(s):
+    """True when s holds a non-empty backtick code span."""
+    return any(sp.strip() for sp in code_spans(s))
+
+
+def section_lines(lines, title):
+    """Find level-2 headings matching title in both readings, and return lines after the first up to the next heading."""
+    rx = re.compile(r"^## " + re.escape(title) + r"$", re.I)
+    hits = [(i, ln) for i, ln in enumerate(lines) if ln.kind == "heading" and md_lines.needs(rx, ln.text)]
+    if not hits:
+        return [], []
+    start = hits[0][0] + 1
+    end = next((i for i in range(start, len(lines)) if lines[i].kind == "heading"), len(lines))
+    return [ln for _, ln in hits], lines[start:end]
+
+
+def readback_gaps(where, lines):
+    """Validate single ## Read-back heading, no whole-value placeholder line, and >= 1 line of >= 5 alphabetic words."""
+    heads, body = section_lines(lines, "Read-back")
+    if not heads:
+        return [f"{where}: missing section Read-back"]
+    gaps = [f"{where}:{h.n}: duplicate section Read-back" for h in heads[1:]]
+    good = False
+    for ln in body:
+        if ln.kind != "text":
+            continue
+        text = md_lines.content(ln.text)
+        if not has_code_span(text) and md_lines.forbids(WHOLE_PLACEHOLDER_RE, text):
+            gaps.append(f"{where}:{ln.n}: Read-back is a placeholder")
+        if min(hostile.alpha_words(r) for r in md_lines.readings(text)) >= 5:
+            good = True
+    if not good:
+        gaps.append(f"{where}:{heads[0].n}: Read-back holds no plain-text line of at least 5 alphabetic words")
+    return gaps
+
+
+def probe_ok(cell):
+    """True when Probe holds a non-placeholder code span (>= 2 visible chars) or relative path:line in both readings."""
+    if any(len(sp.strip()) >= 2 and judged(sp) is None for sp in code_spans(cell)):
+        return True
+    return bool(md_lines.needs(PATH_LINE_RE, cell))
+
+
+def assumption_row_faults(cells):
+    """-> [faults] for one five-cell Assumptions row across both markup readings."""
+    faults = []
+    p0 = judged(cells[0])
+    if p0:
+        faults.append(f"Assumption {p0}")
+    elif min(hostile.alpha_words(r) for r in md_lines.readings(cells[0])) < 3:
+        faults.append("Assumption holds fewer than 3 alphabetic words")
+    p1 = judged(cells[1])
+    if p1:
+        faults.append(f"Probe {p1}")
+    elif not probe_ok(cells[1]):
+        faults.append("Probe lacks a code-span command or path:line reference")
+    span, reads = has_code_span(cells[2]), md_lines.readings(cells[2])
+    if not span and not all(reads):
+        faults.append("Observed output is empty")
+    elif not span and md_lines.forbids(OBS_PLACEHOLDER_RE, cells[2]):
+        faults.append("Observed output is a placeholder")
+    elif not (span or md_lines.needs(DIGIT_RE, cells[2]) or md_lines.needs(PATH_LINE_RE, cells[2])):
+        faults.append("Observed output lacks a digit, code span, or path:line reference")
+    verdict = value(VERDICT_RE, cells[3])
+    if verdict is None:
+        faults.append(f"Verdict '{cells[3]}' is not one of TRUE, FALSE, UNDECIDABLE")
+    elif verdict in ("FALSE", "UNDECIDABLE"):
+        p4 = judged(cells[4], record=False)
+        if p4:
+            faults.append(f"Ruling {p4} on a {verdict} row")
+        elif min(hostile.alpha_words(r) for r in md_lines.readings(cells[4])) < 3:
+            faults.append(f"Ruling holds fewer than 3 alphabetic words on a {verdict} row")
+    elif any(md_lines.placeholder(r, record=True) == "is a placeholder" for r in md_lines.readings(cells[4])):
+        faults.append("Ruling is a placeholder on a TRUE row")
+    return faults
+
+
+def assumptions_gaps(where, lines, found):
+    """Validate single ## Assumptions heading, 5-column table directly under it, >= 3 valid rows, and no third table."""
+    heads, _ = section_lines(lines, "Assumptions")
+    gaps = [f"{where}:{t[0].n}: a third table: the file holds exactly two" for t in found[2:]]
+    if not heads:
+        gaps.append(f"{where}: missing section Assumptions")
+    else:
+        gaps += [f"{where}:{h.n}: duplicate section Assumptions" for h in heads[1:]]
+    if len(found) < 2:
+        return gaps + [f"{where}: missing the Assumptions table"]
+    table = found[1]
+    if heads:
+        hi = lines.index(heads[0]) if heads[0] in lines else heads[0].n - 1
+        ti = lines.index(table[0]) if table[0] in lines else table[0].n - 1
+        if ti <= hi or not all(ln.kind == "blank" for ln in lines[hi + 1:ti]):
+            gaps.append(f"{where}:{table[0].n}: the Assumptions table must stand directly under Assumptions")
+    hcells = md_lines.cells(table[0].text)
+    if not (len(hcells) == len(ASSUMP_HEADER) and all(md_lines.needs(rx, c) for rx, c in zip(ASSUMP_HEAD_RES, hcells))):
+        gaps.append(f"{where}:{table[0].n}: the header is not {' | '.join(ASSUMP_HEADER)}")
+        if len(hcells) != len(ASSUMP_HEADER):
+            return gaps
+    data = [ln for ln in table[1:] if ln.role == "data"]
+    if len(data) < 3:
+        gaps.append(f"{where}:{table[0].n}: the Assumptions table holds {len(data)} row(s), needs at least 3")
+    for idx, line in enumerate(data, 1):
+        if line.kind == "row":
+            gaps += [f"{where}:{line.n}: assumption {idx}: {f}" for f in assumption_row_faults(md_lines.cells(line.text))]
+    return gaps
+
+
 def batch_path_gap(batch):
     """REC-6: refuse sibling `.dev-flow-*` batch folders; successive batches nest under `.dev-flow/<name>/`."""
     shown = batch.replace("\\", "/")
@@ -131,6 +263,9 @@ def increments(batch):
     where = f"{shown}/{FILE}"  # printed: `/` on every platform
     path_gap = batch_path_gap(batch)
     prefix = [path_gap] if path_gap else []
+    fault = hostile.record_fault(where)
+    if fault:
+        return [], prefix + [f"{where}: {fault}"]
     try:
         lines, finds = md_lines.load(where)
     except UnicodeDecodeError:
@@ -139,11 +274,8 @@ def increments(batch):
         return [], prefix + [f"{where}: cannot be read ({e.strerror})"]
     gaps = prefix + [f"{where}:{n}: {msg}" for n, msg in finds]
     found = md_lines.tables(lines)
-    if not found:
-        return [], gaps + [f"{where}: holds no table"]
-    gaps += [f"{where}:{t[0].n}: a second table: the file holds exactly one" for t in found[1:]]
-    more, rows = table_gaps(where, found[0])
-    return rows, gaps + more
+    more, rows = table_gaps(where, found[0]) if found else ([f"{where}: holds no table"], [])
+    return rows, gaps + more + readback_gaps(where, lines) + assumptions_gaps(where, lines, found)
 
 
 def parse_args(argv):

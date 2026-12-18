@@ -11,6 +11,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import toy_full  # noqa: E402
+from tan_fixtures import ASSUMPTIONS_DELIM, ASSUMPTIONS_HEADER, ROW_FALSE, ROW_PATH, ROW_TRUE  # noqa: E402
 
 CANON_SCRIPT = os.path.join(HERE, os.pardir, "scripts", "canon_check.py")
 PLAN_SCRIPT = os.path.join(HERE, os.pardir, "scripts", "plan_check.py")
@@ -183,7 +184,10 @@ class CanonEnd(unittest.TestCase):
 
 
 class BatchNestingAndWiredEnd(unittest.TestCase):
-    PLAN = "# Increment plan\n\n| Increment | Stories | Scope | Order | Shared interfaces |\n|---|---|---|---|---|\n| inc-1 | US-1 | Core | 1 | none |\n"
+    # 0.5.0 (T2, migration F-15): a plan needs `## Read-back` and `## Assumptions` to pass, so only REC-6 decides here.
+    PLAN = ("# Increment plan\n\n| Increment | Stories | Scope | Order | Shared interfaces |\n|---|---|---|---|---|\n| inc-1 | US-1 | Core | 1 | none |\n"
+            "\n## Read-back\n\nThis plan nests every batch under the dev-flow folder.\n\n## Assumptions\n\n"
+            + "\n".join((ASSUMPTIONS_HEADER, ASSUMPTIONS_DELIM, ROW_TRUE, ROW_FALSE, ROW_PATH)) + "\n")
 
     def test_plan_check_refuses_sibling_dev_flow_folders_and_allows_nested(self):
         """REC-6 / F26: `.dev-flow` and `.dev-flow/v2` and `alt-batch` pass; `.dev-flow-v2`, `.dev-flow-v2.4`, `.dev-flow_2` fail."""

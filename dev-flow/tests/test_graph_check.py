@@ -19,6 +19,18 @@ PLAN = """\
 | Increment | Stories | Scope | Order | Shared interfaces |
 |---|---|---|---|---|
 {rows}
+
+## Read-back
+
+This plan sets out the gauge kit increments and verifies its premises.
+
+## Assumptions
+
+| Assumption | Probe | Observed output | Verdict | Ruling |
+|---|---|---|---|---|
+| Gauge package exposes dial helper | `gaugekit/dial.py:1` | Line 1 defines `render_needle` | TRUE | n/a |
+| Pipeline keeps the last reading | `gaugekit/pipeline.py:1` | Line 1 defines `hold_reading` | TRUE | n/a |
+| Marks module flags bad values | `gaugekit/marks.py:1` | Line 1 defines `mark_invalid` | TRUE | n/a |
 """
 ONE = "| inc-1 | US-1, US-2 | The dial | 1 | none |"
 TWO = "| inc-0 | US-1 | The pipeline | 1 | none |\n| inc-1 | US-2 | The dial | 2 | none |"

@@ -18,7 +18,12 @@ PY = sys.executable
 XFAIL_RESULT = "Ran 1 test in 0.0s\n\nOK (expected failures=1)\n"
 GREEN_RESULT = "Ran 1 test in 0.0s\n\nOK\n"
 PLAN = ("# Plan\n\n| Increment | Stories | Scope | Order | Shared interfaces |\n|---|---|---|---|---|\n"
-        "| inc-1 | US-1 | The dial follows the reading | 1 | none |\n| inc-2 | US-2 | The alarm marks a reading | 2 | none |\n")
+        "| inc-1 | US-1 | The dial follows the reading | 1 | none |\n| inc-2 | US-2 | The alarm marks a reading | 2 | none |\n"
+        "\n## Read-back\n\nThis plan sets out the gauge kit increments and verifies its premises.\n"
+        "\n## Assumptions\n\n| Assumption | Probe | Observed output | Verdict | Ruling |\n|---|---|---|---|---|\n"
+        "| Gauge package exposes dial helper | `gaugekit/dial.py:1` | Line 1 defines `render_needle` | TRUE | n/a |\n"
+        "| Pipeline keeps the last reading | `gaugekit/pipeline.py:1` | Line 1 defines `hold_reading` | TRUE | n/a |\n"
+        "| Marks module flags bad values | `gaugekit/marks.py:1` | Line 1 defines `mark_invalid` | TRUE | n/a |\n")
 GREEN_FILE = "import unittest\n\nclass T(unittest.TestCase):\n    def test_a(self):\n        pass\n    def test_b(self):\n        pass\n"
 
 

@@ -17,6 +17,18 @@ GOOD = """\
 |---|---|---|---|---|
 | inc-1 | US-1, US-2 | The dial follows the reading | 1 | none |
 | inc-2 | US-3 | The alarm marks a bad reading | 2 | `AlarmBus` message shape |
+
+## Read-back
+
+This plan sets out the gauge kit increments and verifies its premises.
+
+## Assumptions
+
+| Assumption | Probe | Observed output | Verdict | Ruling |
+|---|---|---|---|---|
+| Gauge package exposes dial helper | `gaugekit/dial.py:1` | Line 1 defines `render_needle` | TRUE | n/a |
+| Pipeline keeps the last reading | `gaugekit/pipeline.py:1` | Line 1 defines `hold_reading` | TRUE | n/a |
+| Marks module flags bad values | `gaugekit/marks.py:1` | Line 1 defines `mark_invalid` | TRUE | n/a |
 """
 
 
@@ -106,16 +118,16 @@ class Table(PlanBase):
 
     def test_extra_column(self):
         """E0-4 (F2): a sixth column (a typed status) is a gap, however the rows fill it."""
-        text = "\n".join(ln + (" Status |" if i == 2 else " --- |" if i == 3 else " done |") if ln.startswith("|") else ln
+        text = "\n".join(ln + (" Status |" if i == 2 else " --- |" if i == 3 else " done |") if ln.startswith("|") and i < 6 else ln
                           for i, ln in enumerate(GOOD.split("\n")))
         self.assertNotEqual(text, GOOD)
         self.write(text)
         self.bad("the header is not")
 
     def test_second_table_is_a_gap(self):
-        """E0-4 (F2): a second table in 00-increments.md is a gap."""
+        """E0-4 (F2), R-TAN-006: a third table in 00-increments.md is a gap (file holds exactly two)."""
         self.write(GOOD + "\n| Note | Text |\n|---|---|\n| a | b |\n")
-        self.bad("a second table")
+        self.bad("a third table")
 
     def test_no_data_row(self):
         """E0-4 (F2): a header with no row is a gap, not a pass over nothing."""

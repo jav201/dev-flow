@@ -228,11 +228,11 @@ class Runner(Toy, unittest.TestCase):
                 self.assertNotEqual(hashlib.sha256((data + b"#").replace(b"\r\n", b"\n")).hexdigest(), digest)
 
     def test_list_names_stages(self):
-        """F5: the stages exist and are wired: E1 has 4 checks, E5 has 5, END has 4."""
+        """F5: the stages exist and are wired: E1 has 4 checks, E5 has 6 (the suite again, the lint again, trace, valid, cases and rulings), END has 4."""
         code, out, _ = self.runner("--list")
         self.assertEqual(code, 0, out)
         self.assertRegex(out, r"(?m)^E1\t.*\t4 check\(s\)$")
-        self.assertRegex(out, r"(?m)^E5\t.*\t5 check\(s\)$")
+        self.assertRegex(out, r"(?m)^E5\t.*\t6 check\(s\)$")
         self.assertRegex(out, r"(?m)^END\t.*\t4 check\(s\)$")
 
     def test_argv_scripts_exist(self):
@@ -246,10 +246,10 @@ class Runner(Toy, unittest.TestCase):
                 self.assertTrue(os.path.isfile(os.path.join(SKILL, a[len("{skill}/"):])))
 
     def test_e5_through_runner_passes(self):
-        """F5 / E5-3, F-R2, F-T4: the shipped surface runs the three E5 checks and reports PASS with the combined counts of the lint, the trace and the record."""
+        """F5 / E5-3, F-R2, F-T4, R-TAN-004: the shipped surface runs the six E5 checks and reports PASS with the combined counts including rulings."""
         code, out, _ = self.stage("E5")
         self.assertEqual(code, 0, out)
-        self.assertRegex(out.splitlines()[-1], r"^dev-flow E5 inc-1 Validate · checks 5 ran · 5 pass · 0 fail · tests 2 · skipped 0 · expected 0 · us 2 · req 5 · ears 5 · slice 3 · warnings 0 · links 5 · gaps 0 · sections 5 · evidence \d+ · cases 5 · after E4 · PASS$")
+        self.assertRegex(out.splitlines()[-1], r"^dev-flow E5 inc-1 Validate · checks 6 ran · 6 pass · 0 fail · tests 2 · skipped 0 · expected 0 · us 2 · req 5 · ears 5 · slice 3 · warnings 0 · links 5 · gaps 0 · sections 5 · evidence \d+ · cases 5 · findings 0 · major 0 · ruled 0 · after E4 · PASS$")
 
     def test_e5_through_runner_fails_without_not_run(self):
         """E5-3 / F21: a record without its Not run section turns the runner's last line to FAIL and shows the VALID line."""

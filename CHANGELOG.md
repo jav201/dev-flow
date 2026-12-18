@@ -2,6 +2,16 @@
 
 One entry per flow revision shipped to this repository. The flow's full revision log stays in the private canonical repository; this file records what a user of the published skill receives.
 
+## v0.5.0 (2026-12-17) — the premise, hostile input and a second reviewer are checked
+
+- **E0 attacks the premise.** The plan (`00-increments.md`) carries a `## Read-back`, the request restated in plain words, and a `## Assumptions` table with at least three probed rows: what is assumed, the command or `path:line` that probes it, the output seen, a verdict (`TRUE`, `FALSE` or `UNDECIDABLE`) and a ruling for any row that is not `TRUE`. `scripts/plan_check.py` refuses a plan without them.
+- **Hostile input is held by a script (E1-5).** Every requirement that names an outside input (a file, an upload, standard input) needs an `If` requirement for hostile content: size, depth, control characters, paths. `scripts/hostile.py` reads both closed word lists of `references/forms.md`. The only waiver names its requirement ids, never covers a statement that reads or imports an input, and never says "trust". In the eval case where v0.4.0 let this rule slip (1 of 3 runs), 3 of 3 runs with this version wrote those requirements and passed; without the skill, 0 of 3. What the lists cannot separate (a listed phrase in its ordinary sense, a byte count in a business rule) is declared in `SPEC.md`; the E3 review is the backstop.
+- **E3 and E5 name a reviewer from another model family.** `03-rulings.md` carries `E3 builder:` or `E5 builder:`, `Conductor:` and `E<n> reviewer:` lines. `scripts/rulings_check.py` asks, for each builder's family, for a reviewer of another family, and at E5 that every finding is ruled with no BLOCKER or MAJOR deferred. The rulings file is an input of the sealed E5 record. On this version's own batch, two reviewers from different families, blind to each other, each found an upheld MAJOR the other missed.
+- **Canon hygiene (0.4.1, released here):** successive batches sit under `.dev-flow/<name>/`; `scripts/canon_check.py` refuses requirement-id collisions at E1 and, at the batch end, a canon `REQUIREMENTS.md` with chronological batch headings or a missing batch requirement.
+- **Record files are read bounded:** the plan, requirements and rulings checks refuse a file that is not a regular file or is over 1 MiB.
+- **Changes for a project that already uses the skill:** a v0.4.x plan gains `## Read-back` and `## Assumptions` and runs E0 again before E2; a `Builder:` line becomes `E3 builder:` or `E5 builder:`; a requirements file that names an outside input can now fail E1 until its hostile-content `If` requirements are written. A batch in flight is not migrated: run its stage lines again.
+- **Limits** are listed in `SPEC.md`. CI runs the 1280 tests on `ubuntu-latest` and `windows-latest` with Python 3.11, and both pass (5 skipped on Windows: POSIX-only cases); 3.12 or later has not been run.
+
 ## v0.4.0 (2026-12-12) — each stage ends on a checked line
 
 - **Each stage ends on one line printed by a script.** `scripts/run_checks.py` runs the checks that `checks.json` lists for the stage (E0 to E5 and the batch end), prints one summary line and writes a sealed record under `<batch>/stages/`. A stage is done when its line says PASS; the runner refuses a record it did not seal.
