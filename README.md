@@ -7,9 +7,24 @@
 
 <h1 align="center">dev-flow</h1>
 
-**A design-first engineering flow for AI coding agents: requirements, a graph prototype reviewed before any code, independent tests, and a record a script can check.**
+<p align="center">
+  <strong>Design before code. Verify with scripts. Seal every stage.</strong><br />
+  A design-first engineering workflow for AI coding agents — requirements, a Code-Wire graph prototype reviewed before any code exists, independent tests, and a SHA-256 record a script checks at every handoff.
+</p>
 
-**Status: beta, v0.5.0.** For a person who lets one AI coding agent (the *orchestrator*) plan the work and hand parts of it to other agents (the *workers*). Cost: on the one real project measured, about 50 % more model output than working code-first; a skill file of 9,987 bytes that the agent loads; git and Python 3.11 on the machine.
+<p align="center">
+  <img src="https://img.shields.io/badge/version-v0.5.0_(beta)-1b2a3a?style=flat" alt="Version v0.5.0 beta" />
+  <img src="https://img.shields.io/badge/tests-1%2C280_passing-248f68?style=flat" alt="1,280 tests passing" />
+  <img src="https://img.shields.io/badge/python-3.11_stdlib-2667c9?style=flat" alt="Python 3.11 standard library" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-5fb48f?style=flat" alt="Apache 2.0 License" /></a>
+</p>
+
+<p align="center">
+  <img src="docs/img/dev-flow-hero.gif" width="880" alt="dev-flow transit-map workflow — E0 Plan through E3 Design Review with no code, sealed SHA-256 PASS gates blocking unsealed shortcuts, parallel E4 Build and blind tests/mutants, and Batch End canon seal" />
+</p>
+
+<details>
+<summary><strong>Static stage diagram (light / dark SVG)</strong></summary>
 
 <p align="center">
   <picture>
@@ -17,6 +32,10 @@
     <img src="docs/img/dev-flow-idea-light.svg" alt="Seven stages in a row, E0 plan to the batch end. E1 to E3 design the change with no code; E4 and E5 build and validate it. Under each stage, a PASS line printed by a script; the next stage runs only on that record." width="838">
   </picture>
 </p>
+
+</details>
+
+**Audience & cost (v0.5.0 beta):** Built for an operator who lets one AI coding agent (the *orchestrator*) plan the work and delegate slices to independent *workers*. Measured cost on one real project: about 50 % more model output than working code-first; a 9,987-byte skill file loaded by the orchestrator; git and Python 3.11 (standard library only).
 
 ## What you get
 
