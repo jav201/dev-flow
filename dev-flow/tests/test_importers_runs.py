@@ -111,7 +111,7 @@ class SharedNames(ib.ImporterRepo):
 
     def test_r_h060_055_2_a_base_name_with_a_pattern_character(self):
         """R-H060-055/2: test_[1].py, test_a*.py and test_?.py reach dial: each is a gap and none runs under {file}."""
-        names = ["test_[1].py", "test_a*.py", "test_?.py"]
+        names = ["test_[1].py"] if os.name == "nt" else ["test_[1].py", "test_a*.py", "test_?.py"]  # Windows refuses * and ? in a file name
         for name in names:
             self.write(f"tests/{name}", test_text(["import dial"]))
         self.stub_suite("ok")

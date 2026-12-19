@@ -96,13 +96,16 @@ def isolated_env(**extra):
     """The environment of every git and runner child a toy test starts: none of the operator's git setup reaches it.
 
     Every inherited key that starts with GIT_ is dropped (GIT_CONFIG_PARAMETERS, GIT_CONFIG_COUNT, GIT_DIR and the like override
-    or bypass the configuration files, so a list of three names would leak the next one). An empty file stands for the global
-    and the system configuration, and HOME and XDG_CONFIG_HOME are a temporary folder that lives until the process ends.
+    or bypass the configuration files, so a list of three names would leak the next one). One file, holding only
+    core.symlinks = true, stands for the global and the system configuration: without it Git for Windows defaults to false and
+    rewrites a real link as a plain file holding the link text, which every fixture that makes a link assumes it does not. HOME
+    and XDG_CONFIG_HOME are a temporary folder that lives until the process ends.
     extra (for instance GIT_CEILING_DIRECTORIES) is added last."""
     if not _ISOLATED:
         tmp = os.path.realpath(tempfile.mkdtemp(prefix="toy-env-"))
         atexit.register(shutil.rmtree, tmp, True)
-        open(os.path.join(tmp, "gitconfig"), "wb").close()
+        with open(os.path.join(tmp, "gitconfig"), "w", encoding="utf-8", newline="\n") as f:
+            f.write("[core]\n\tsymlinks = true\n")
         _ISOLATED.append(tmp)
     tmp = _ISOLATED[0]
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}

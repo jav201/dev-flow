@@ -90,7 +90,8 @@ class WorkTree(GuardsRepo):
         os.symlink("store", os.path.join(self.root, ".dev-flow"))
         self.only("is not a regular file")
 
-    @unittest.skipIf(os.geteuid() == 0, "a superuser reads a file whatever its mode")
+    @unittest.skipIf(os.name == "nt" or (hasattr(os, "geteuid") and os.geteuid() == 0),
+                     "a superuser reads a file whatever its mode, and mode 000 does not make a file unreadable on Windows")
     def test_a_guards_file_that_cannot_be_read_is_a_reason(self):
         """R-H060-028 (reason `cannot be read`): a file the user cannot read is refused with its own reason, no error."""
         path = os.path.join(self.root, GUARDS)

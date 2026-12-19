@@ -74,21 +74,23 @@ def walk(top, path):
 def from_top(top, path):
     """-> path named from the top level with no link below it resolved: the parts of the path as written after the shortest leading
     prefix whose real path is the top level (`.` when none); None when no prefix is the top level or a `..` has nothing to pop. A `..`
-    pops the part before it, unless that path is a link, wherever it stands: a stage_trace.Gap (no lexical collapse of `<link>/..`)."""
-    cur, depth = [""], None
-    for part in os.path.join(os.getcwd(), path).split(os.sep):
+    pops the part before it, unless that path is a link, wherever it stands: a stage_trace.Gap (no lexical collapse of `<link>/..`).
+    The path is anchored at its drive or share (`C:`, `\\\\server\\share`) and the root separator, and split on both separators."""
+    drive, rest = os.path.splitdrive(os.path.join(os.getcwd(), path))
+    cur, depth = [drive + os.sep], None
+    for part in (rest.replace(os.altsep, os.sep) if os.altsep else rest).split(os.sep):
         if part in ("", "."):
             continue
         if part == "..":
             if len(cur) == 1:
                 return None
-            if os.path.islink(os.sep.join(cur)):
+            if os.path.islink(os.path.join(*cur)):
                 raise stage_trace.Gap(f"{path} follows a symbolic link with ..: name the folder without it")
             cur.pop()
             depth = depth if depth is not None and len(cur) >= depth else None
             continue
         cur.append(part)
-        if depth is None and os.path.realpath(os.sep.join(cur)) == top:
+        if depth is None and os.path.realpath(os.path.join(*cur)) == top:
             depth = len(cur)
     return None if depth is None else posixpath.normpath("/".join(cur[depth:]) or ".")
 

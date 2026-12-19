@@ -1,5 +1,6 @@
 """R-H060-004, the account home path: the five shapes, the token start, the name and the placeholder list, by home_spans and by the
 scan command (line, binary file, path name, changed tracked file)."""
+import os
 import unittest
 
 from scan_rules_base import BS, NAME, PLACEHOLDERS, RulesRepo, counts, drive, home, rules
@@ -179,6 +180,7 @@ class HomeThroughTheCommand(RulesRepo):
         code, found, _ = self.finds_of()
         self.assertEqual((code, found), (1, [f"SCAN  notes.md:2: {LINE}"]))
 
+    @unittest.skipIf(os.name == "nt", "Windows refuses a colon in a file name")
     def test_path_name_with_a_home_shape_is_not_a_finding(self):
         """R-H060-004/8 (T-186): an untracked file whose path holds a home shape and whose lines are clean passes."""
         self.write("snap/" + drive("/") + "/x.md", "ok\n")

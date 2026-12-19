@@ -5,6 +5,7 @@ reverses what the reader sees, and an account home path leaks a name into a log 
 each account home path as `<masked>`. The hostile names are built at run time with escapes; the source holds no raw control or
 bidirectional character and no home path.
 """
+import os
 import unittest
 
 import kept_check_base as kb
@@ -25,6 +26,7 @@ class Printed(sup.CommonRepo):
         self.assertEqual(code, 1, lines)
         return lines
 
+    @unittest.skipIf(os.name == "nt", "Windows refuses a newline in a file name")
     def test_a_newline_in_a_file_name_is_printed_as_a_question_mark(self):
         """R-H060-043/1 and /4: the name `a<LF>b.py` gives one line with `a?b.py`, not two lines (mutant: prints it raw; splits names on LF)."""
         lines = self.hostile(["a\nb.py"])
@@ -34,9 +36,12 @@ class Printed(sup.CommonRepo):
     def test_each_hostile_character_is_replaced(self):
         """R-H060-043/2: U+202A to U+202E, U+2066 to U+2069 and control characters print as `?` (mutant: prints U+202E as it is)."""
         chars = ["\u202a", "\u202b", "\u202c", "\u202d", "\u202e", "\u2066", "\u2067", "\u2068", "\u2069", "\x1b", "\x7f", "\x85", "\t"]
-        names = [f"n{i}{c}x.py" for i, c in enumerate(chars)]
+        refused = ("\x1b", "\t")  # Windows refuses characters 0-31 in a file name
+        names = [f"n{i}{c}x.py" for i, c in enumerate(chars) if os.name != "nt" or c not in refused]
         lines = self.hostile(names)
         for i in range(len(chars)):
+            if os.name == "nt" and chars[i] in refused:
+                continue
             with self.subTest(code=hex(ord(chars[i]))):
                 self.assertIn(f"TESTS  {kb.SRC}/n{i}?x.py: does not parse", lines)
         self.assertEqual([x for x in lines if any(c in x for c in chars)], [])

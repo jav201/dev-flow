@@ -111,6 +111,7 @@ class MaskedThroughTheCommand(RulesRepo):
     def deny_run(self, *patterns):
         return self.finds_of("--deny", self.deny(*patterns))
 
+    @unittest.skipIf(os.name == "nt", "Windows refuses a newline and a tab in a file name")
     def test_newline_and_tab_in_a_path_name_print_as_question_marks(self):
         """R-H060-010/1, 2, 8: an untracked `a<newline>b.md` is one path and prints as `a?b.md`; so does a tab."""
         for ch in (chr(10), chr(9)):

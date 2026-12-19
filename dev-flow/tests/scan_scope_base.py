@@ -48,7 +48,7 @@ class ScopeRepo(ScanRepo):
         """Start the history over. base_files (rel -> str or bytes) is the first commit; plan is 'after' (a second commit adds the
         plan, so the base is the first commit), 'root' (the plan is in the first commit), 'worktree' (written, in no commit) or
         'none'; plan_text replaces the toy plan; prepare() runs after the base files are written and before they are committed."""
-        shutil.rmtree(self.root)
+        toy.rmtree_force(self.root)
         os.makedirs(self.root)
         self.git("init", "-q")
         text = toy_full.PLAN if plan_text is None else plan_text

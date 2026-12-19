@@ -79,7 +79,7 @@ class ModelSelfReported(unittest.TestCase):
     def test_control_2_line_outside_limits_does_not_count(self):
         def move(lines):
             out = [l for l in lines if not l.startswith("- The `model` of a stage line is self-reported")]
-            i = out.index("## Tier")
+            i = [l.rstrip("\r") for l in out].index("## Tier")
             return out[:i + 1] + ["", "- The `model` is self-reported and no check verifies it."] + out[i + 1:]
         self.change(SPEC, move)
         self.assertEqual(model_text_gaps(self.copy), [GAP_SPEC])
