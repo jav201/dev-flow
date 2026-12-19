@@ -2,6 +2,7 @@
 Python programs that print their count; a guard that must show it ran writes its name to ran.log in its working folder."""
 import errno
 import os
+import subprocess
 import time
 import unittest
 
@@ -119,7 +120,12 @@ class Faults(GuardsRepo):
         """R-H060-027/5: a typo in a guard would otherwise read as a guard that passes."""
         self.ready({"name": "ghost", "argv": ["no-such-program-of-h2"], "form": "line", "stream": "stdout"})
         code, gaps = self.gap_lines()
-        self.assertEqual((code, gaps), (1, [f"GUARD  ghost: the suite cannot start: {os.strerror(errno.ENOENT)}"]))
+        try:  # the text the platform gives for the same fault: the suite check prints it as is (Windows words it otherwise)
+            subprocess.run(["no-such-program-of-h2"], stdin=subprocess.DEVNULL, capture_output=True)
+            said = os.strerror(errno.ENOENT)
+        except OSError as e:
+            said = e.strerror
+        self.assertEqual((code, gaps), (1, [f"GUARD  ghost: the suite cannot start: {said}"]))
 
 
 if __name__ == "__main__":

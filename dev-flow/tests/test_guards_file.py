@@ -50,6 +50,8 @@ class WorkTree(GuardsRepo):
         os.remove(path)
         os.mkdir(path)
         self.only("is not a regular file")
+        if not hasattr(os, "mkfifo"):  # Windows has no FIFO in its file system; the folder case above still runs there
+            return
         os.rmdir(path)
         os.mkfifo(path)
         self.only("is not a regular file")
