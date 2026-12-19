@@ -6,6 +6,7 @@ import unittest
 from lintbase import REQ, Lint, rep
 
 import test_stage_checks as S
+import toy_full
 
 CTL5 = "- **Negative control:** a mutant that hides every label"
 W6 = "- **R-GAUGE-006 — Withdrawn** (merged into R-GAUGE-001)."
@@ -83,12 +84,13 @@ class Stages(S.Toy, unittest.TestCase):
 
     def assert_e5_checks_pass(self, out):
         """The requirements were edited after E4 ran, so the record of E4 no longer binds them and the stage fails on `requires E4`
-        (DF-2); what the twin shows is that none of E5's own ten checks fails."""
-        self.assertIn("checks 10 ran \u00b7 10 pass \u00b7 0 fail", out.splitlines()[-1])
+        (DF-2); what the twin shows is that none of E5's own twelve checks fails."""
+        self.assertIn("checks 12 ran \u00b7 12 pass \u00b7 0 fail", out.splitlines()[-1])
         self.assertNotRegex(out, r"(?m)^FAIL E5-")
 
     def run_e5(self, text):
         self.edit(self.req, lambda t: text)
+        toy_full.commit(self.root, "edit after E4")  # committed: E5-tree stays out of what these tests read
         return self.stage("E5", *self.e5_args())
 
     def test_p1_stage_e5_fails_on_an_id_past_the_block(self):

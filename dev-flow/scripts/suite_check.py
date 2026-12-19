@@ -16,8 +16,8 @@ changes which, and the other stream is never read for the count (it still shows 
     `OK (...)`; `FAILED (...)` is a gap whatever the exit code) and gives `skipped=<k>` and `expected failures=<e>`; tests = n minus both. No `Ran` line, or another
     line after it, is a gap; status lines further down are not read.
   pytest: the last non-empty line of stdout (the declared stream), colour codes removed, must be pytest's summary line (optional `=` bar, items
-    `<n> <word>` joined by `, `, ` in <s>s`, optional ` (h:mm:ss)`, optional bar); tests = the `passed` item, skipped = the
-    `skipped` item, expected = the `xfailed` item, no subtraction. A `failed` or `error` item is a gap whatever the exit code. Any other last line is a gap.
+    `<n> <word>` or `<n> <word> <word>` joined by `, `, ` in <s>s`, optional ` (h:mm:ss)`, optional bar); tests = the `passed` item, skipped = the
+    `skipped` item, expected = the `xfailed` item (exactly those words), no subtraction. An item whose last word is `failed`, `error` or `errors` is a gap whatever the exit code. Any other last line is a gap.
   line: the lines exactly `TESTS <n>` of the declared stream; exactly one gives tests = n; none or more than one is a gap (a runner with
     another output is wrapped to print one line `TESTS <n>`, n = the tests that passed, and declared `line`).
 A count of 0 after that is a gap, `no test passed: every test was skipped or expected to fail` when some were skipped or expected.
@@ -52,7 +52,12 @@ FILE_ARGV_FAULT = '"file_argv" must be a list of non-empty strings with no contr
 SKIPPED_RE = re.compile(r"\bskipped=([0-9]+)")
 EXPECTED_RE = re.compile(r"\bexpected failures=([0-9]+)")
 COLOUR_RE = re.compile(r"\x1b\[[0-9;]*m")
-ITEM = r"[0-9]+ [A-Za-z]+"
+ITEM = r"[0-9]+ [A-Za-z]+(?: [A-Za-z]+)?"
+FAILED_WORDS = ("failed", "error", "errors")
+ITEM_RE = re.compile(r"([0-9]+) ([A-Za-z]+(?: [A-Za-z]+)?)")
+END_RE = re.compile(r" in [0-9]+(?:\.[0-9]+)?s(?![A-Za-z0-9])")
+BACK_ITEM = r"[A-Za-z]+(?: [A-Za-z]+)? [0-9]+"
+BACK_RE = re.compile(rf"{BACK_ITEM}(?: ,{BACK_ITEM})*(?![A-Za-z0-9])")
 SUMMARY_RE = re.compile(rf"^(?:=+ )?({ITEM}(?:, {ITEM})*) in [0-9]+(?:\.[0-9]+)?s(?: \([0-9]+:[0-9]{{2}}:[0-9]{{2}}\))?(?: =+)?$")
 NOTHING = "no test passed: every test was skipped or expected to fail"
 WRAPPER = ("the declared form is `line`, so the command must print one line `TESTS <n>`, n = the tests that passed; "
@@ -121,12 +126,17 @@ def read_suite(path):
     return (suite[:3] if suite else None), message
 
 
+def number(digits, cap=None):
+    """-> int(digits) for at most 18 digits, else cap: int() refuses a string of more than 4300 digits, and no count passes 18."""
+    return int(digits) if len(digits) <= 18 else cap
+
+
 def count_unittest(output):
     """-> (tests, skipped, expected, fault): the last run of the declared stream, minus its skipped and expected failures."""
     runs = list(UNITTEST_RE.finditer(output))
-    if not runs:
+    ran = number(runs[-1].group(1)) if runs else None
+    if ran is None:
         return 0, 0, 0, "no line `Ran <n> tests in`"
-    ran = int(runs[-1].group(1))
     after = [x.rstrip() for x in output[runs[-1].end():].splitlines()[1:] if x.strip()]
     found = STATUS_RE.fullmatch(after[0]) if after else None
     if not found:
@@ -134,9 +144,40 @@ def count_unittest(output):
     if after[0].startswith("FAILED"):
         return 0, 0, 0, "unittest's status line is `FAILED`: a failed run is no pass whatever the exit code"
     note = found.group(1) or ""
-    skipped = min(sum(int(m.group(1)) for m in SKIPPED_RE.finditer(note)), ran)
-    expected = min(sum(int(m.group(1)) for m in EXPECTED_RE.finditer(note)), ran - skipped)
+    skipped = min(sum(number(m.group(1), ran) for m in SKIPPED_RE.finditer(note)), ran)
+    expected = min(sum(number(m.group(1), ran) for m in EXPECTED_RE.finditer(note)), ran - skipped)
     return max(ran - skipped - expected, 0), skipped, expected, ""
+
+
+def pytest_items(text):
+    """-> (items, failed): the items of text as {words joined by one space: summed count}, None when a count has more than 18 digits;
+    failed is True when an item whose last word is failed, error or errors has a digit other than 0 (read on the digit string)."""
+    items, failed, long = {}, False, False
+    for n, words in ITEM_RE.findall(text):
+        failed = failed or (words.rsplit(" ", 1)[-1] in FAILED_WORDS and n.strip("0") != "")
+        long = long or len(n) > 18
+        items[words] = items.get(words, 0) + number(n, 0)
+    return (None if long else items), failed
+
+
+def tail_failed(line):
+    """-> True when line holds a summary tail (items joined by `, `, then ` in <s>s`) with a failed item. The ends ` in <s>s` are found
+    first and the items matched backward from each on the reversed line, so no character is read more than a bounded number of times."""
+    back = line[::-1]
+    for end in END_RE.finditer(line):
+        found = BACK_RE.match(back, len(line) - end.start())
+        if found and pytest_items(line[end.start() - (found.end() - found.pos):end.start()])[1]:
+            return True
+    return False
+
+
+def failed_run(line):
+    """-> True when line is a failed-run line: normalised (colour codes and every U+FEFF removed, white space at both ends
+    trimmed) it is unittest's status line starting with FAILED, or it holds a summary tail with a failed item."""
+    line = COLOUR_RE.sub("", line).replace("\ufeff", "").strip()
+    if line.startswith("FAILED") and STATUS_RE.fullmatch(line):
+        return True
+    return tail_failed(line)
 
 
 def count_pytest(stdout):
@@ -145,11 +186,11 @@ def count_pytest(stdout):
     found = SUMMARY_RE.match(lines[-1]) if lines else None
     if not found:
         return 0, 0, 0, "the last line of stdout is not pytest's summary line"
-    items = {}
-    for n, word in re.findall(r"([0-9]+) ([A-Za-z]+)", found.group(1)):
-        items[word] = items.get(word, 0) + int(n)
-    bad = items.get("failed", 0) + items.get("error", 0) + items.get("errors", 0)
+    items, bad = pytest_items(found.group(1))
+    if items is None:
+        return 0, 0, 0, "the last line of stdout is not pytest's summary line"
     if bad:
+        bad = sum(n for words, n in items.items() if words.rsplit(" ", 1)[-1] in FAILED_WORDS)
         return 0, 0, 0, f"pytest's summary line reports {bad} failed or error item(s): a failed run is no pass whatever the exit code"
     return items.get("passed", 0), items.get("skipped", 0), items.get("xfailed", 0), ""
 
@@ -158,7 +199,7 @@ def count_line(output):
     """-> (tests, skipped, expected, fault): the one line exactly `TESTS <n>` of the declared stream."""
     found = EXACT_RE.findall(output)
     if len(found) == 1:
-        return int(found[0]), 0, 0, ""
+        return number(found[0], 0), 0, 0, ""
     if found:
         return 0, 0, 0, f"`TESTS <n>` is printed {len(found)} times and must be printed once"
     return 0, 0, 0, WRAPPER

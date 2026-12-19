@@ -36,7 +36,7 @@ INC = BATCH + "/inc-2/"
 REQ = INC + "01-requirements.md"
 CASES = INC + "02-test-cases-core.md"
 COLUMNS = ("case", "example", "test", "full or partial", "result")
-ENV = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+ENV = toy.isolated_env(PYTHONDONTWRITEBYTECODE="1")
 STATES = ("quick-requirements", "fill-results-table", "late-validation-record", "commit-on-worker-green")
 
 

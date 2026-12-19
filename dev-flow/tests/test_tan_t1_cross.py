@@ -21,7 +21,7 @@ EXPECTED_E5_INPUTS = [
     ".dev-flow/guards.json",
 ]
 EXPECTED_E5_IDS = ["E5-suite", "E5-req-lint", "E5-trace", "E5-valid", "E5-cases", "E5-rulings", "E5-scan",
-                   "E5-guards", "E5-tests", "E5-handbacks"]
+                   "E5-guards", "E5-tests", "E5-handbacks", "E5-evidence", "E5-tree"]
 EXPECTED_E5_RULINGS_ARGV = ["{python}", "-I", "-B", "{skill}/scripts/rulings_check.py", "--stage", "E5", "{batch}/{inc}"]
 BRAND_WORDS = ("claude", "gemini", "gpt", "openai", "deepseek", "kimi", "qwen")
 
@@ -224,7 +224,7 @@ class E5RunnerWiringTests(unittest.TestCase):
                 self.assertRegex(out, r"(?m)^PASS E5-rulings ")
                 self.assertRegex(
                     out.splitlines()[-1],
-                    r"^dev-flow E5 inc-1 Validate · checks 10 ran · 10 pass · 0 fail · .* · cases 5 · findings 0 · major 0 · ruled 0 · scanned \d+ · patterns 0 · waived " + str(toy_suite_waived()) + " · guards 0 · guard_tests 0 · guards_removed 0 · changed 2 · importers 1 · importer_tests 2 · tests_removed 0 · unparsed 0 · handbacks 1 · not_run 1 · after E4 · PASS$",
+                    r"^dev-flow E5 inc-1 Validate · checks 12 ran · 12 pass · 0 fail · .* · cases 5 · findings 0 · major 0 · ruled 0 · scanned \d+ · patterns 0 · waived " + str(toy_suite_waived()) + " · guards 0 · guard_tests 0 · guards_removed 0 · changed 2 · importers 1 · importer_tests 2 · tests_removed 0 · unparsed 0 · handbacks 1 · not_run 1 · evidence_files \\d+ · pass_named 1 · failed_runs 0 · uncommitted 0 · allowed 0 · after E4 · PASS$",
                 )
                 # Break E5 rulings with an unruled E5 finding and verify E5 fails on E5-rulings.
                 bad = make_rulings(rows=["| F-1 | E5 | MINOR |  |  |"])

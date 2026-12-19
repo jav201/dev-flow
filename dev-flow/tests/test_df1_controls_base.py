@@ -18,7 +18,7 @@ E4 = ("--stage", "E4")
 def cli_env(root, *argv, **env):
     """Run the CLI with extra git configuration given as GIT_CONFIG_* variables."""
     pairs = list(env.items())
-    full = dict(os.environ, GIT_CONFIG_COUNT=str(len(pairs)))
+    full = toy.isolated_env(GIT_CONFIG_COUNT=str(len(pairs)))
     for i, (k, v) in enumerate(pairs):
         full[f"GIT_CONFIG_KEY_{i}"], full[f"GIT_CONFIG_VALUE_{i}"] = k.replace("__", "."), v
     p = subprocess.run([sys.executable, "-I", "-B", SB.STAGE_TRACE, *argv], cwd=root, capture_output=True, text=True, encoding="utf-8", env=full)
@@ -61,7 +61,8 @@ class Placed(SB.Repo):
     def test_a_shallow_clone_cut_at_the_requirements_commit_is_a_gap(self):
         self.full()
         shallow = self.root + "-cut"
-        subprocess.run(["git", "clone", "-q", "--depth", "2", "file://" + self.root, shallow], check=True, capture_output=True)
+        subprocess.run(["git", "clone", "-q", "--depth", "2", "file://" + self.root, shallow], check=True, capture_output=True,
+                       env=toy.isolated_env())
         self.addCleanup(subprocess.run, ["rm", "-r", shallow])
         code, line = self.first_line("--batch", BATCH, "--inc", "inc-1", "--", *E4, root=shallow)
         self.assertEqual(code, 1, line)
@@ -172,9 +173,12 @@ class UsageAndFailures(SB.Repo):
         self.addCleanup(tmp.cleanup)
         toy._write(tmp.name, f"{BATCH}/00-increments.md", SB.plan_text("inc-1"))
         toy._write(tmp.name, f"{BATCH}/inc-1/01-requirements.md", toy.REQ)
-        code, out, err = SB.cli(tmp.name, "--batch", BATCH, "--inc", "inc-1", "--", *E4)
-        self.assertEqual(code, 1, out + err)
-        self.assertIn("git", out.splitlines()[0])
+        # git stops its search at the parent of the folder, so the result holds whatever the temporary folder is inside
+        env = toy.isolated_env(GIT_CEILING_DIRECTORIES=os.path.dirname(os.path.realpath(tmp.name)))
+        p = subprocess.run([sys.executable, "-I", "-B", SB.STAGE_TRACE, "--batch", BATCH, "--inc", "inc-1", "--", *E4],
+                           cwd=tmp.name, capture_output=True, text=True, encoding="utf-8", env=env)
+        self.assertEqual(p.returncode, 1, p.stdout + p.stderr)
+        self.assertIn("git", p.stdout.splitlines()[0])
 
     def test_an_increment_name_that_climbs_out_of_the_batch_is_not_a_plan_row(self):
         self.full()

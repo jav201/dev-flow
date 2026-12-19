@@ -13,6 +13,7 @@ from guards_base import BATCH, DOT, GUARDS, GuardsRepo, INC, INC_DIR, PY
 
 SKILL = toy_full.SKILL
 NEW = ["E5-guards", "E5-tests", "E5-handbacks"]
+LATER = ["E5-evidence", "E5-tree"]  # the checks of h3 that follow the three
 HEAD = ["{python}", "-I", "-B"]
 RECORD = f"{BATCH}/stages/E5-{INC}.json"
 HANDBACK = f"{INC_DIR}/handback-implementer.md"
@@ -37,7 +38,7 @@ class Entries(unittest.TestCase):
     def test_e5_guards_is_a_check_of_stage_e5_after_the_scan(self):
         """R-H060-044/1: without E5-guards a broken law guard never fails the stage."""
         ids = [c["id"] for c in stage()["checks"]]
-        self.assertEqual(ids[-4:], ["E5-scan"] + NEW)
+        self.assertEqual(ids[-6:], ["E5-scan"] + NEW + LATER)
         self.assertEqual(entry("E5-guards")["argv"],
                          HEAD + ["{skill}/scripts/guards_check.py", "--batch", "{batch}", "--inc", "{inc}"])
 
@@ -90,17 +91,17 @@ class Stage(GuardsRepo):
         with open(os.path.join(self.root, RECORD), encoding="utf-8") as f:
             return json.load(f)
 
-    def test_the_runner_runs_the_ten_checks_and_the_three_new_ones_pass(self):
+    def test_the_runner_runs_the_twelve_checks_and_the_three_new_ones_pass(self):
         """R-H060-044: run through the runner, each new check gets its arguments (a usage error would exit 2 and fail it), they run in
         the order of checks.json after the scan, and the summary names the keys of their COUNTS."""
         self.full()
         _, out = self.run_stage()
         ran = self.record()["results"]
         self.assertEqual([r["id"] for r in ran], [c["id"] for c in stage()["checks"]])
-        self.assertEqual([r["id"] for r in ran][-4:], ["E5-scan"] + NEW)
-        for result in ran[-3:]:
+        self.assertEqual([r["id"] for r in ran][-6:], ["E5-scan"] + NEW + LATER)
+        for result in ran[-5:-2]:
             self.assertEqual((result["exit"], result["passed"]), (0, True), (result, out))
-        self.assertIn("checks 10 ran", out)
+        self.assertIn("checks 12 ran", out)
         for key in ("guards", "guard_tests", "guards_removed", "changed", "importers", "importer_tests", "tests_removed", "handbacks",
                     "not_run"):
             self.assertIn(f" {DOT} {key} ", out)
@@ -120,7 +121,7 @@ class Stage(GuardsRepo):
         self.assertFalse(os.path.exists(os.path.join(self.root, BATCH, "guards.json")))
         _, out = self.run_stage()
         self.assertNotIn(f" {DOT} input ", out)
-        self.assertIn("checks 10 ran", out)
+        self.assertIn("checks 12 ran", out)
 
     def mini_skill(self, check_argv):
         """A skill folder whose stage E5 declares the real inputs of stage E5 and one check; -> its path."""

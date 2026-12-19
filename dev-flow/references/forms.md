@@ -237,6 +237,22 @@ One entry per failure of the full suite: its cause, its requirement and the file
 
 Written by `scripts/run_checks.py` at every stage run: one sealed record per stage and increment (`E1-inc-1.json`) and one log line per run. Never written or edited by hand; commit them with the stage's work.
 
+## The committed tree · E5, END · `scripts/tree_check.py`
+
+At stage E5 and at the batch end, every path git lists other than the stage's own record fails, the step log included, and so do an ignored file below the batch folder and an index flag (`assume-unchanged`, `skip-worktree`). Commit the evidence and the earlier stage records before E5, and run the stage from the repository top level. A stage record is never removed: commit it, even when its run failed. The step log is listed like any file: commit it with the fix before a rerun, so that the line of a failed run is in history. The check prints the path and a state word, never the way out; one way out per state:
+
+- `untracked`: commit it, or remove it; outside the batch folder, ignore it in a committed `.gitignore`. A stage record: commit it.
+- `added` (an intent-to-add file included): commit it, or run `git restore --source=HEAD --staged --worktree <path>`, which removes it.
+- `modified`: commit it, or restore it from HEAD with the same command. Do not remove it (a removed tracked file is `deleted`) and do not ignore it (an ignore rule does not hide a tracked file). A stage record changed by a later run: commit it, never restore it over that run. The step log grown by a run: commit it, with the fix after a failed run; never restore it from HEAD, which drops the lines of the runs since the last commit.
+- `deleted`: commit the removal, or restore it from HEAD. A deleted stage record or step log: restore it from HEAD, never commit its removal.
+- `conflict`: resolve it, then commit it.
+- `ignored`: change the ignore rule so that it no longer hides the file, then commit it (`git add` refuses an ignored path without `-f`), or remove it. A stage record or the step log: un-ignore and commit, never remove.
+- `hidden`: clear the flag with `git update-index --no-assume-unchanged <path>` or `git update-index --no-skip-worktree <path>`; the file is then listed by its own state.
+
+## Pass-named evidence · E5 · `scripts/evidence_check.py`
+
+A file below the increment folder is named as a pass when its path (folders and base name, letters lowered, cut into runs of letters) holds a word of `green`, `passed`, `passing` and none of `red`, `fail`, `failed`, `failing`. Such a file must hold no failed run: no unittest status line `FAILED (...)`, no pytest summary reporting one failed or error item. The check names the file and the line. Fix: save the passing run alone in the file, or rename the file or its folder so that it no longer claims a pass. A pass-named file that is not UTF-8 text of at most 1048576 bytes with no NUL byte cannot be judged: save the run as such text, or rename it.
+
 ## `REQUIREMENTS.md` (the canon) · E1, END · `scripts/canon_check.py`
 
 One repository-wide requirements document organized by subsystem or module (never by batch, increment, release or date). Every user story (`US-`) and requirement (`HLR-`, `LLR-`, `R-`) is defined once. At E1, new requirement ids must not collide with sibling increments or with existing formal definitions in `REQUIREMENTS.md` unless intentionally revised with an `E1` `fixed`/`removed` row in `03-rulings.md` (`E1-13`). At Batch end, fold every new story and active requirement into its subsystem section and rewrite any legacy chronological headings (`END-3`).

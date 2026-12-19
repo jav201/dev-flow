@@ -14,7 +14,7 @@ import unittest
 
 SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts")
 MODULES = ("req_parse.py", "req_lint.py", "valid_check.py", "plan_check.py", "hostile.py", "rulings_check.py", "scan_rules.py",
-           "kept_rules.py", "handback_check.py", "handback_lines.py")
+           "kept_rules.py", "handback_check.py", "handback_lines.py", "evidence_check.py")
 METHODS = {"search", "match", "fullmatch", "findall", "finditer", "sub", "split"}
 STRUCTURAL = {
     "req_parse.py:T.ID_RE": "the form of a requirement, story or test id, read as trace_check reads it",
@@ -42,6 +42,7 @@ STRUCTURAL = {
     "kept_rules.py:CONTROL_RE": "the control characters U+0000 to U+001F and U+007F in an argument, a form",
     "kept_rules.py:SLASH_RE": "the path separators in a string that names a file, a form",
     "handback_check.py:NAME_RE": "the form of a hand-back file name, a closed set of characters, no word",
+    "evidence_check.py:WORD_RE": "the letter runs of a file name, which is no markup record; a reading would change the name",
     "scan_rules.py:mask_rx": "the masking spans of one escaped deny pattern in a printed path or reason; it decides no finding",
 }
 

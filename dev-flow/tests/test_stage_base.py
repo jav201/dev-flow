@@ -49,7 +49,7 @@ def add_increment(root, name, names, requirements=True, message=None):
 
 
 def cli(root, *argv):
-    p = subprocess.run([sys.executable, "-I", "-B", STAGE_TRACE, *argv], cwd=root, capture_output=True, text=True, encoding="utf-8")
+    p = subprocess.run([sys.executable, "-I", "-B", STAGE_TRACE, *argv], cwd=root, capture_output=True, text=True, encoding="utf-8", env=toy.isolated_env())
     return p.returncode, p.stdout, p.stderr
 
 
@@ -229,7 +229,7 @@ class ThroughTheRunner(Repo):
     def run_stage(self, stage, *extra):
         argv = [sys.executable, "-X", "utf8", "-I", RUNNER, "--skill", os.path.dirname(HERE), "--stage", stage, "--workdir", self.root,
                 "--arg", "batch=" + BATCH, "--arg", "model=" + toy_full.MODEL, *extra]
-        p = subprocess.run(argv, cwd=self.root, capture_output=True, text=True, encoding="utf-8")
+        p = subprocess.run(argv, cwd=self.root, capture_output=True, text=True, encoding="utf-8", env=toy.isolated_env())
         return p.returncode, p.stdout, p.stderr
 
     def prepared(self, prior):

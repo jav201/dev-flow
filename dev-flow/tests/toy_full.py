@@ -109,7 +109,7 @@ def stage(root, t, stage_id, codewire, *extra):
         argv += ["--arg", "base=" + t["base"], "--arg", "src=" + t["src"]]
     if stage_id in ("E2", "END") and codewire:
         argv += ["--arg", "codewire=" + codewire]
-    p = subprocess.run(argv + list(extra), cwd=root, capture_output=True, text=True, encoding="utf-8")
+    p = subprocess.run(argv + list(extra), cwd=root, env=toy.isolated_env(), capture_output=True, text=True, encoding="utf-8")
     return p.returncode, p.stdout, p.stderr
 
 

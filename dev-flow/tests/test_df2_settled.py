@@ -33,9 +33,14 @@ class Fixture(unittest.TestCase):
     def end(self):
         argv = [sys.executable, "-I", END, "--codewire", toy_full.standin(), "--canon", "REQUIREMENTS.md", "--src", "gaugekit",
                 "--tests", "tests", BATCH]
-        p = subprocess.run(argv, cwd=self.root, capture_output=True, text=True, encoding="utf-8")
+        p = subprocess.run(argv, cwd=self.root, capture_output=True, text=True, encoding="utf-8", env=toy.isolated_env())
         self.assertEqual(p.stderr, "")
         return p.returncode, p.stdout
+
+    def commit_but_the_e3_record(self):
+        toy._git(self.root, "add", "-A")
+        toy._git(self.root, "reset", "-q", f"{BATCH}/stages/E3-inc-1.json")
+        toy._git(self.root, "commit", "-q", "--allow-empty", "-m", "the failing E3 record left out")
 
     def run_e5_to_fail(self, t):
         path = os.path.join(self.root, "tests", "test_dial.py")
@@ -58,11 +63,13 @@ class RecordsMustBeSettled(Fixture):
                 "E5: no findings.\n"
             )
         self.assertEqual(toy_full.stage(self.root, t, "E3", toy_full.standin())[0], 1)
-        for stage in ("E4", "E5"):
-            self.assertEqual(toy_full.stage(self.root, t, stage, toy_full.standin())[0], 0)
-        toy._git(self.root, "add", "-A")
-        toy._git(self.root, "reset", "-q", f"{BATCH}/stages/E3-inc-1.json")
-        toy._git(self.root, "commit", "-q", "-m", "the failing E3 record left out")
+        self.assertEqual(toy_full.stage(self.root, t, "E4", toy_full.standin())[0], 0)
+        self.commit_but_the_e3_record()  # the rulings and the E4 record: the E3 record is then the only entry E5-tree lists
+        code, out, _ = toy_full.stage(self.root, t, "E5", toy_full.standin())
+        self.assertEqual(code, 1, out)  # the tree check refuses E5 one stage before the batch end would
+        self.assertRegex(out, r"(?m)^FAIL E5-tree ")
+        self.assertIn(f"TREE  {BATCH}/stages/E3-inc-1.json: untracked", out)
+        self.commit_but_the_e3_record()
         code, out = self.end()
         self.assertEqual(code, 1, out)
         self.assertIn(f"END  {BATCH}/stages: inc-1: stage E3 is in no commit", out)

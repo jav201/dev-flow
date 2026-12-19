@@ -23,8 +23,8 @@ RULINGS = f"{BATCH}/{INC}/03-rulings.md"
 SCAN_ARGV = ["{python}", "-I", "-B", "{skill}/scripts/scan_check.py", "--batch", "{batch}"]
 IDS = {"E4": ["E4-suite", "E4-trace", "E4-cases", "E4-mutants", "E4-scan"],
        "E5": ["E5-suite", "E5-req-lint", "E5-trace", "E5-valid", "E5-cases", "E5-rulings", "E5-scan",
-              "E5-guards", "E5-tests", "E5-handbacks"],
-       "END": ["END-suite", "END-records", "END-trace", "END-canon", "END-scan"]}
+              "E5-guards", "E5-tests", "E5-handbacks", "E5-evidence", "E5-tree"],
+       "END": ["END-suite", "END-records", "END-trace", "END-canon", "END-scan", "END-tree"]}
 PRIOR = {"E4": ("E0", "E1", "E2"), "E5": ("E0", "E1", "E2", "E4"), "END": ("E0", "E1", "E2", "E3", "E4", "E5")}
 WAIVER_FORM = re.compile(r"^Scan: HOME `([^`]+)` \(([1-9][0-9]*)\) \u2014 (.+)\.$")
 
@@ -50,7 +50,7 @@ def waiver_line(path, count):
 class Entries(unittest.TestCase):
     def entry(self, stage):
         """The check list of the stage must be the ids of IDS in their order, the scan among them once; -> the scan entry (by id:
-        E5 runs three checks after its scan, E4 and END end on it)."""
+        E5 runs five checks after its scan, END one, E4 none)."""
         checks = checks_of(stage)
         self.assertEqual([c["id"] for c in checks], IDS[stage])
         scans = [c for c in checks if c["id"] == f"{stage}-scan"]
@@ -62,12 +62,12 @@ class Entries(unittest.TestCase):
         """R-H060-020/1: without E4-scan the stage that builds the work never reads a home path in it."""
         self.assertEqual(self.entry("E4")["argv"], SCAN_ARGV)
 
-    def test_e5_scan_is_the_last_check_of_e5(self):
-        """R-H060-020/2: without E5-scan a record or a fix added after E4 is never read; the guards, tests and hand-back checks follow it."""
+    def test_e5_scan_precedes_the_guards_tests_handbacks_evidence_and_tree_checks(self):
+        """R-H060-020/2: without E5-scan a record or a fix added after E4 is never read; the guards, tests, hand-back, evidence and tree checks follow it."""
         self.assertEqual(self.entry("E5")["argv"], SCAN_ARGV)
-        self.assertEqual([c["id"] for c in checks_of("E5")][-4:], ["E5-scan", "E5-guards", "E5-tests", "E5-handbacks"])
+        self.assertEqual([c["id"] for c in checks_of("E5")][-6:], ["E5-scan", "E5-guards", "E5-tests", "E5-handbacks", "E5-evidence", "E5-tree"])
 
-    def test_end_scan_is_the_last_check_of_end(self):
+    def test_end_scan_precedes_the_tree_check_of_end(self):
         """R-H060-020/3: without END-scan a waiver whose findings changed after E5 still passes."""
         self.assertEqual(self.entry("END")["argv"], SCAN_ARGV)
 
@@ -129,6 +129,7 @@ class Chain(unittest.TestCase):
                 run = self.prepared(stage)
                 with open(os.path.join(self.root, "notes.md"), "w", encoding="utf-8", newline="\n") as f:
                     f.write("see " + home() + "\n")
+                toy_full.commit(self.root, "notes")  # committed, so the tree check at E5 and END stays out of this scan finding
                 code, out, _ = run(stage)
                 self.assertEqual(code, 1, out)
                 self.assertEqual(self.failing(out), [f"{stage}-scan"], out)

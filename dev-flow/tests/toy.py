@@ -5,9 +5,11 @@
 import json
 import os
 import shutil
+import atexit
 import stat
 import subprocess
 import sys
+import tempfile
 
 REQ = """\
 # Requirements, gauge kit, increment 1
@@ -87,8 +89,32 @@ def _write(root, rel, text):
         f.write(text)
 
 
+_ISOLATED = []
+
+
+def isolated_env(**extra):
+    """The environment of every git and runner child a toy test starts: none of the operator's git setup reaches it.
+
+    Every inherited key that starts with GIT_ is dropped (GIT_CONFIG_PARAMETERS, GIT_CONFIG_COUNT, GIT_DIR and the like override
+    or bypass the configuration files, so a list of three names would leak the next one). An empty file stands for the global
+    and the system configuration, and HOME and XDG_CONFIG_HOME are a temporary folder that lives until the process ends.
+    extra (for instance GIT_CEILING_DIRECTORIES) is added last."""
+    if not _ISOLATED:
+        tmp = os.path.realpath(tempfile.mkdtemp(prefix="toy-env-"))
+        atexit.register(shutil.rmtree, tmp, True)
+        open(os.path.join(tmp, "gitconfig"), "wb").close()
+        _ISOLATED.append(tmp)
+    tmp = _ISOLATED[0]
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env.update(GIT_CONFIG_GLOBAL=os.path.join(tmp, "gitconfig"), GIT_CONFIG_SYSTEM=os.path.join(tmp, "gitconfig"),
+               GIT_CONFIG_NOSYSTEM="1", HOME=tmp, XDG_CONFIG_HOME=tmp)
+    env.update(extra)
+    return env
+
+
 def _git(root, *args):
-    return subprocess.run(GIT + args, cwd=root, capture_output=True, text=True, encoding="utf-8", check=True).stdout.strip()
+    return subprocess.run(GIT + args, cwd=root, env=isolated_env(), capture_output=True, text=True, encoding="utf-8",
+                          check=True).stdout.strip()
 
 
 def suite_waiver(rel, text):

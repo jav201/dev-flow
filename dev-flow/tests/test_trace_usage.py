@@ -135,15 +135,15 @@ class RunnerAfterE1(S.Toy, unittest.TestCase):
         return self.run_stage("E5", "--arg", "base=" + self.t["base"], "--arg", "src=" + self.t["src"], *extra)
 
     def test_e5_runs_its_checks_in_order_without_a_tests_arg(self):
-        """E5 / F-T4, R-TAN-004: the untouched toy prints PASS for the suite, the lint, the trace, the record, the cases, the rulings, the scan, the guards, the importer tests and the hand-backs, in that order, and the defaults of
+        """E5 / F-T4, R-TAN-004: the untouched toy prints PASS for the suite, the lint, the trace, the record, the cases, the rulings, the scan, the guards, the importer tests, the hand-backs, the evidence and the committed tree, in that order, and the defaults of
         checks.json supply `tests` (no --arg tests); the summary is the exact line the contract gives."""
         code, out, err = self.e5()
         self.assertEqual(code, 0, out + err)
         self.assertEqual([x.split()[1] for x in out.splitlines() if x.startswith("PASS ") and x.split()[1] != "requires"],
                          ["E5-suite", "E5-req-lint", "E5-trace", "E5-valid", "E5-cases", "E5-rulings", "E5-scan",
-                          "E5-guards", "E5-tests", "E5-handbacks"])
-        self.assertRegex(out.splitlines()[-1], r"^dev-flow E5 inc-1 Validate · checks 10 ran · 10 pass · 0 fail · tests 2 · skipped 0 · expected 0 · us 2 · req 5 · ears 5 · slice 3 · "
-                                               r"warnings 0 · links 5 · gaps 0 · sections 5 · evidence \d+ · cases 5 · findings 0 · major 0 · ruled 0 · scanned \d+ · patterns 0 · waived " + str(S.toy_suite_waived()) + " · guards 0 · guard_tests 0 · guards_removed 0 · changed 2 · importers 1 · importer_tests 2 · tests_removed 0 · unparsed 0 · handbacks 1 · not_run 1 · after E4 · PASS$")
+                          "E5-guards", "E5-tests", "E5-handbacks", "E5-evidence", "E5-tree"])
+        self.assertRegex(out.splitlines()[-1], r"^dev-flow E5 inc-1 Validate · checks 12 ran · 12 pass · 0 fail · tests 2 · skipped 0 · expected 0 · us 2 · req 5 · ears 5 · slice 3 · "
+                                               r"warnings 0 · links 5 · gaps 0 · sections 5 · evidence \d+ · cases 5 · findings 0 · major 0 · ruled 0 · scanned \d+ · patterns 0 · waived " + str(S.toy_suite_waived()) + " · guards 0 · guard_tests 0 · guards_removed 0 · changed 2 · importers 1 · importer_tests 2 · tests_removed 0 · unparsed 0 · handbacks 1 · not_run 1 · evidence_files \\d+ · pass_named 1 · failed_runs 0 · uncommitted 0 · allowed 0 · after E4 · PASS$")
 
     def test_e5_fails_when_the_requirements_break_the_lint_after_e1(self):
         """E5 / F-T4, F-R3: a slice row added after E1 that starts with a defined id and says `- withdrawn` makes the tools disagree
@@ -189,12 +189,12 @@ class ChecksJson(unittest.TestCase):
                 self.assertTrue(os.path.isfile(os.path.join(S.SKILL, a[len("{skill}/"):])))
 
     def test_e5_holds_five_checks_in_order(self):
-        """F-R2, F-T4, R-3, R-TAN-004: E5 is the suite again, the lint again, the trace, the record, the case files, the rulings, the scan, the guards, the importer tests and the hand-backs, in that order; without the
+        """F-R2, F-T4, R-3, R-TAN-004: E5 is the suite again, the lint again, the trace, the record, the case files, the rulings, the scan, the guards, the importer tests, the hand-backs, the evidence and the committed tree, in that order; without the
         suite a fix made after E4 that turns it red still passes; without the lint a requirement edited or withdrawn after E1 is never read again; without the
         record check a record with no sections passes; without rulings open E5 findings pass; without the scan a home path added after E4 passes."""
         self.assertEqual([c["id"] for c in self.cfg["stages"]["E5"]["checks"]],
                          ["E5-suite", "E5-req-lint", "E5-trace", "E5-valid", "E5-cases", "E5-rulings", "E5-scan",
-                          "E5-guards", "E5-tests", "E5-handbacks"])
+                          "E5-guards", "E5-tests", "E5-handbacks", "E5-evidence", "E5-tree"])
 
     def test_e5_lint_runs_the_e1_lint_argv(self):
         """F-T4: E5-req-lint is the E1 lint's own argv; a no-op in its place would print PASS and read nothing."""

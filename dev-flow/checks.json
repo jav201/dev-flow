@@ -399,6 +399,34 @@
       "--inc",
       "{inc}"
      ]
+    },
+    {
+     "id": "E5-evidence",
+     "proves": "every file of the increment folder, at any depth, whose path below that folder holds a pass word (green, passed or passing, as a whole run of the letters a to z after A to Z are lowered) and no red word (red, fail, failed, failing) holds no failed run: no line that, with colour codes and every U+FEFF removed and its ends trimmed, is unittest's status line starting with FAILED or holds pytest's summary tail (items of a count and one or two words joined by a comma and a space, then in <s>s) with an item whose last word is failed, error or errors and whose count holds a digit other than 0, of any length, the item grammar the suite check reads; such a file that cannot be read, is larger than 1048576 bytes or holds a NUL byte fails the check, and so do a symbolic link, a FIFO, a socket or a device anywhere in the increment folder, a folder that cannot be listed and an increment folder that is not a folder; a passing transcript that quotes such a summary (a test's docstring shown by a verbose run, a log message) fails it too, a declared false alarm whose way out is to save the passing run alone or rename it; not judged: red-named files and names with both kinds of word, other words that claim a pass (pass, ok), transcripts of other runners, a line hidden by an escape sequence other than a colour code or by a format character other than U+FEFF, files of the batch folder outside the increment folder",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/evidence_check.py",
+      "--batch",
+      "{batch}",
+      "--inc",
+      "{inc}"
+     ]
+    },
+    {
+     "id": "E5-tree",
+     "proves": "run from the repository top level, git status of the whole repository in its machine form (every untracked file alone, renames not paired, submodules not ignored, whatever status.showUntrackedFiles, status.renames, diff.ignoreSubmodules and submodule.<name>.ignore set), every file git ignores below the batch folder and every index entry flagged assume-unchanged, or skip-worktree with its file present (a file that cannot be looked at counts as present), list no path other than this stage's record, which the runner writes after the checks: each untracked, added, modified, deleted, conflicted, ignored or hidden path fails the check on one line that names the path and its state word, the step log included, so the step-log line of a failed run is committed with the fix; not judged: a step-log line never committed and removed by hand together with its stage record, files git ignores outside the batch folder, a change hidden by local git configuration or attribute files that history does not hold (a clean filter, .git/info/attributes, core.fileMode, core.ignoreCase, core.symlinks, core.fsmonitor) or by a sparse checkout, empty folders, the content of a submodule or nested repository beyond its one entry",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/tree_check.py",
+      "--batch",
+      "{batch}",
+      "--record",
+      "{batch}/stages/E5-{inc}.json"
+     ]
     }
    ]
   },
@@ -498,6 +526,20 @@
       "{skill}/scripts/scan_check.py",
       "--batch",
       "{batch}"
+     ]
+    },
+    {
+     "id": "END-tree",
+     "proves": "run from the repository top level, git status of the whole repository in its machine form (every untracked file alone, renames not paired, submodules not ignored, whatever status.showUntrackedFiles, status.renames, diff.ignoreSubmodules and submodule.<name>.ignore set), every file git ignores below the batch folder and every index entry flagged assume-unchanged, or skip-worktree with its file present (a file that cannot be looked at counts as present), list no path other than the record of the batch end, which the runner writes after the checks: each untracked, added, modified, deleted, conflicted, ignored or hidden path fails the check on one line that names the path and its state word, the step log included, so the step-log line of a failed run is committed with the fix; not judged: a step-log line never committed and removed by hand together with its stage record, files git ignores outside the batch folder, a change hidden by local git configuration or attribute files that history does not hold (a clean filter, .git/info/attributes, core.fileMode, core.ignoreCase, core.symlinks, core.fsmonitor) or by a sparse checkout, empty folders, the content of a submodule or nested repository beyond its one entry",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/tree_check.py",
+      "--batch",
+      "{batch}",
+      "--record",
+      "{batch}/stages/END.json"
      ]
     }
    ]

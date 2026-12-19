@@ -127,10 +127,12 @@ class OptionsReachTheChecks(Base):
         05-corrections.md passes it, so the END argv carries --fixes."""
         self.make(ALL_BUT_END)
         self.write("gaugekit/extra.py", "def extra():\n    return 1\n")
+        toy_full.commit(self.root, "extra gauge")  # END-tree refuses an uncommitted file; END-trace is the check under test
         code, out, _ = self.run_stage("END")
         self.assertEqual(code, 1, out)
         self.assert_fail_line(out, "END-trace", "SLICE", "gaugekit/extra.py")
         self.write(".dev-flow/05-corrections.md", "Added the extra gauge in `gaugekit/extra.py`.\n")
+        toy_full.commit(self.root, "corrections")
         code, out, _ = self.run_stage("END")
         self.assertEqual(code, 0, out)
 
@@ -166,7 +168,7 @@ class OptionsReachTheChecks(Base):
         with open(os.path.join(self.root, "gaugekit", "dial.py"), "a", encoding="utf-8", newline="\n") as f:
             f.write("# the slice needs one changed source file after the copied requirements\n")
         for argv in (git + ["add", "-A"], git + ["commit", "-q", "-m", "another batch folder"]):
-            subprocess.run(argv, cwd=self.root, capture_output=True, text=True, encoding="utf-8", check=True)
+            subprocess.run(argv, cwd=self.root, capture_output=True, text=True, encoding="utf-8", env=toy_full.toy.isolated_env(), check=True)
         self.t = dict(self.t, batch="alt-batch")
         for stage in toy_full.STAGES:
             with self.subTest(stage=stage):

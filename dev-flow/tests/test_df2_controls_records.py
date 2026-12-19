@@ -109,6 +109,11 @@ class ReasonNeverNamesTheTemporaryFolder(EndFixture):
 
 
 class FailedReviewRecordLeftUncommitted(EndFixture):
+    def commit_but_the_e3_record(self, message):
+        toy._git(self.root, "add", "-A")
+        toy._git(self.root, "reset", "-q", f"{BATCH}/stages/E3-inc-1.json")
+        toy._git(self.root, "commit", "-q", "--allow-empty", "-m", message)
+
     def test_t1_a_failing_e3_record_in_the_working_tree_must_not_pass_the_batch_end(self):
         """E3 runs and FAILS, its record stays out of every commit (the skill keeps work whose line has not passed out of
         commits), E4 and E5 pass and are committed. The batch end must not pass while a failing E3 record sits in the working
@@ -123,11 +128,13 @@ class FailedReviewRecordLeftUncommitted(EndFixture):
                 "E5: no findings.\n"
             )
         self.assertEqual(toy_full.stage(self.root, t, "E3", toy_full.standin())[0], 1)
-        for stage in ("E4", "E5"):
-            self.assertEqual(toy_full.stage(self.root, t, stage, toy_full.standin())[0], 0)
-        toy._git(self.root, "add", "-A")
-        toy._git(self.root, "reset", "-q", f"{BATCH}/stages/E3-inc-1.json")
-        toy._git(self.root, "commit", "-q", "-m", "build and validation, the failing E3 record left out")
+        self.assertEqual(toy_full.stage(self.root, t, "E4", toy_full.standin())[0], 0)
+        self.commit_but_the_e3_record("the rulings and the E4 record")  # the E3 record is then the only entry E5-tree lists
+        code, out, _ = toy_full.stage(self.root, t, "E5", toy_full.standin())
+        self.assertEqual(code, 1, out)  # the tree check refuses E5 one stage before the batch end would
+        self.assertRegex(out, r"(?m)^FAIL E5-tree ")
+        self.assertIn(f"TREE  {BATCH}/stages/E3-inc-1.json: untracked", out)
+        self.commit_but_the_e3_record("validation, the failing E3 record left out")
         code, out = self.end()
         self.assertEqual(code, 1, out)
         self.assertIn("stage E3 is in no commit", out)
