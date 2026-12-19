@@ -161,8 +161,31 @@ Every table is a case table. Its header is exactly `Case | Example | Test | Full
 The command that runs the increment's touched suites, as an argument list (no shell), with the project's interpreter. The stage runs it and needs exit 0 and a count of tests run. The file declares the form the count is read from and the one output stream the runner writes its result to (`stream`: unittest's default runner writes stderr, pytest stdout), and nothing else decides either; the other stream is not read for the count: `unittest` reads the status line that follows the last `Ran <n> tests in` line, `pytest` reads pytest's summary line (the last line of stdout), `line` reads one line `TESTS <n>`. A runner with another output is wrapped to print one line `TESTS <n>`, n = the tests that passed, and declared `line`; a line the suite itself prints is never read as the count of another form. Write the interpreter as a bare name (`python3`) or a path relative to the repository root, never an absolute path under an account home folder: the scan reads this file and flags such a path.
 
 ```json
-{"argv": ["<project interpreter>", "-m", "unittest", "discover", "-s", "tests"], "form": "unittest", "stream": "stderr"}
+{"argv": ["<project interpreter>", "-m", "unittest", "discover", "-s", "tests"], "form": "unittest", "stream": "stderr", "file_argv": ["<project interpreter>", "-m", "unittest", "discover", "-s", "tests", "-p", "{file}"]}
 ```
+
+The key `file_argv` is optional in the suite check and needed by the tests check (E5) when a test file imports a changed module. It is the command that runs one test file: a list of non-empty strings with no control character, and one placeholder written once, `{file}` (the base name of the test file) or `{path}` (its path from the repository top level); write `{path}` when two test files share a base name or a name holds `*`, `?` or `[`. The items of `argv` refuse control characters too, the line break included: code passed with `-c` goes on one line, its statements joined by `;`. A `{path}` command such as `-m unittest {path}` finds the file from the working folder, so it runs without `-I` (isolated mode leaves the working folder off the import path).
+
+## `.dev-flow/guards.json` · E5 · `scripts/guards_check.py`
+
+The repository's law guards, run by the guards check from the top level as argument lists with no shell: a JSON object with exactly the key `guards`, a list of objects with exactly the keys `name` (`[a-z0-9-]{1,40}`, once), `argv` (non-empty strings, no control character), `form` (`unittest`, `pytest` or `line`) and `stream` (`stdout` or `stderr`; `stdout` for `pytest`). A guard passes on exit 0 and a count of at least one test in its form. `{"guards": []}` declares none; a missing file fails the check.
+
+```json
+{"guards": [{"name": "word-rules", "argv": ["<project interpreter>", "-m", "unittest", "discover", "-s", "tests", "-p", "test_word_rules.py"], "form": "unittest", "stream": "stderr"}]}
+```
+
+A guard of the file at the increment base that is gone or runs another `argv` needs a line in the increment's `03-rulings.md`, plain text at column 0, outside fences and tables, in the form of the scan waiver (the reason holds at least 3 alphabetic words, is no placeholder and ends in a period); the same holds for a test of a test file removed since the base:
+
+```text
+Removed guard: `<name>` — <reason>.
+Removed: `<path>::<Class>.<test name>` — <reason>.
+```
+
+A line of either form that names nothing removed, and a line that starts `Removed:` or `Removed guard:` and is out of form, fails the check.
+
+## `<batch>/<increment>/handback-<role>.md` · E5 · `scripts/handback_check.py`
+
+One file per worker, `<role>` matching `[a-z0-9-]{1,40}`: the worker's final message as it came, committed with the increment. It holds at least one line `Not run: <item>` at column 0 for each item the worker did not run, or the line `Not run: None.`. Each item other than `None.` must occur, as written, in the `Not run` section of `04-validation.md`; so must the lines of every earlier committed version of a hand-back, a deleted one included.
 
 ## `<batch>/<increment>/evidence/mutants.txt` · E4 · `scripts/mutant_check.py`
 

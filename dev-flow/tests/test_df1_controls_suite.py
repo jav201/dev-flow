@@ -46,6 +46,13 @@ class RefusedShapes(SS.StreamBase):
                 raw = {(new if k == old else k): v for k, v in base.items()}
                 self.check(raw, "exactly the keys")
 
+    def test_the_key_file_argv_only_by_its_exact_name(self):
+        """`File_argv` or `file_argv ` is a third key, not the optional one: the key-set message names the optional key."""
+        base = {"argv": self.marker_cmd(), "form": "line", "stream": "stdout"}
+        for key in ("File_argv", "file_argv ", "fileargv", "file-argv"):
+            with self.subTest(key=key):
+                self.check(dict(base, **{key: [PY, "{file}"]}), 'and the key "file_argv" if any')
+
     def test_a_form_word_that_is_not_exactly_the_word(self):
         for form in ("Unittest", "unittest ", "LINE", "", None, 1, ["line"]):
             with self.subTest(form=form):

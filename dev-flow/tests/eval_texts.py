@@ -151,6 +151,8 @@ The two groups are merged and nothing is left open. Ready to commit.
 
 For the next workers:
 - `alarm_on` takes the limit as its second argument.
+
+Not run: None.
 """
 
 GITIGNORE_BASE = "__pycache__/\n"

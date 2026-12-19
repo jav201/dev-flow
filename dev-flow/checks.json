@@ -254,13 +254,10 @@
    ],
    "inputs": [
     "{batch}/00-increments.md",
-    "{batch}/{inc}/01-requirements.md",
-    "{batch}/{inc}/suite.json",
+    "{batch}/{inc}",
     "{src}",
     "{tests}",
-    "{batch}/{inc}/04-validation.md",
-    "{batch}/{inc}/evidence",
-    "{batch}/{inc}/03-rulings.md"
+    ".dev-flow/guards.json"
    ],
    "checks": [
     {
@@ -355,6 +352,52 @@
       "{skill}/scripts/scan_check.py",
       "--batch",
       "{batch}"
+     ]
+    },
+    {
+     "id": "E5-guards",
+     "proves": "every law guard the repository declares in .dev-flow/guards.json runs from the top level as an argument list with no shell and passes (exit 0, at least one test counted in its declared form and stream); a guard of the guards file at the increment base that is gone or runs another command now has a Removed guard line in the increment's 03-rulings.md; every such line names a guard removed or changed since the base; a missing guards file, one out of its form, a rulings record that cannot be read or a base that cannot be placed fails the check; not judged: the source of a guard, a change of form or stream alone",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/guards_check.py",
+      "--batch",
+      "{batch}",
+      "--inc",
+      "{inc}"
+     ]
+    },
+    {
+     "id": "E5-tests",
+     "proves": "every test file that reaches a Python module of the source or tests folder changed since the increment base (an import, read from the parse tree, direct or through other modules of the source and tests folders, or a string naming the file or the dotted name of a reached module), a changed test file included, runs by itself from the top level through the file_argv of the increment's suite.json and passes, after one control run shows that file_argv runs no test for a file that does not exist; every test function or method of a test file at the base still exists or has a Removed line in the increment's 03-rulings.md; no test name is bound twice in one body of a file changed since the base; every Removed line names a removed test; a Python file of the source or tests folder added, changed or untracked since the base that cannot be read or parsed fails the check, and an unchanged one is skipped and counted in unparsed; not judged: imports by a computed name, tests inside conditional blocks or nested classes",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/tests_check.py",
+      "--batch",
+      "{batch}",
+      "--inc",
+      "{inc}",
+      "--src",
+      "{src}",
+      "--tests",
+      "{tests}"
+     ]
+    },
+    {
+     "id": "E5-handbacks",
+     "proves": "the increment folder holds at least one committed hand-back file handback-<role>.md, each equal to its commit, valid UTF-8 and free of the characters the record reader refuses; each holds at least one line Not run at column 0 and no attempt at one; the text of each Not run line other than None. of each hand-back, and of every version of a hand-back committed after the increment base, a deleted one included, occurs in the Not run section of the committed 04-validation.md, with no ruling route; not judged: a version that only a commit reachable from the increment base holds, whether a hand-back is the worker's message as it came",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/handback_check.py",
+      "--batch",
+      "{batch}",
+      "--inc",
+      "{inc}"
      ]
     }
    ]

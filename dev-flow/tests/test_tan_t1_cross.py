@@ -15,15 +15,13 @@ from tan_fixtures_t1 import CHECKS_JSON, END_SCRIPT, INC, SKILL, WHERE, RulingsT
 
 EXPECTED_E5_INPUTS = [
     "{batch}/00-increments.md",
-    "{batch}/{inc}/01-requirements.md",
-    "{batch}/{inc}/suite.json",
+    "{batch}/{inc}",
     "{src}",
     "{tests}",
-    "{batch}/{inc}/04-validation.md",
-    "{batch}/{inc}/evidence",
-    "{batch}/{inc}/03-rulings.md",
+    ".dev-flow/guards.json",
 ]
-EXPECTED_E5_IDS = ["E5-suite", "E5-req-lint", "E5-trace", "E5-valid", "E5-cases", "E5-rulings", "E5-scan"]
+EXPECTED_E5_IDS = ["E5-suite", "E5-req-lint", "E5-trace", "E5-valid", "E5-cases", "E5-rulings", "E5-scan",
+                   "E5-guards", "E5-tests", "E5-handbacks"]
 EXPECTED_E5_RULINGS_ARGV = ["{python}", "-I", "-B", "{skill}/scripts/rulings_check.py", "--stage", "E5", "{batch}/{inc}"]
 BRAND_WORDS = ("claude", "gemini", "gpt", "openai", "deepseek", "kimi", "qwen")
 
@@ -202,7 +200,9 @@ class E5RunnerWiringTests(unittest.TestCase):
                 os.remove(os.path.join(root, WHERE))
                 code, out, _ = toy_full.stage(root, t, "E5", toy_full.standin())
                 self.assertEqual(code, 1, out)
-                self.assertIn("checks 0 ran · 0 pass · 0 fail · input {batch}/{inc}/03-rulings.md is missing", out)
+                # the folder {batch}/{inc} is the input now, so the stage runs and E5-rulings is the check that stops it
+                self.assertRegex(out, r"(?m)^FAIL E5-rulings ")
+                self.assertIn("cannot be read", out)
 
     def test_r_tan_004_e5_rulings_check_wired_and_enforced(self):
         """R-TAN-004/2: E5-rulings is wired in checks.json (brand-free proves) and enforced by run_checks.py."""
@@ -224,7 +224,7 @@ class E5RunnerWiringTests(unittest.TestCase):
                 self.assertRegex(out, r"(?m)^PASS E5-rulings ")
                 self.assertRegex(
                     out.splitlines()[-1],
-                    r"^dev-flow E5 inc-1 Validate · checks 7 ran · 7 pass · 0 fail · .* · cases 5 · findings 0 · major 0 · ruled 0 · scanned \d+ · patterns 0 · waived " + str(toy_suite_waived()) + " · after E4 · PASS$",
+                    r"^dev-flow E5 inc-1 Validate · checks 10 ran · 10 pass · 0 fail · .* · cases 5 · findings 0 · major 0 · ruled 0 · scanned \d+ · patterns 0 · waived " + str(toy_suite_waived()) + " · guards 0 · guard_tests 0 · guards_removed 0 · changed 2 · importers 1 · importer_tests 2 · tests_removed 0 · unparsed 0 · handbacks 1 · not_run 1 · after E4 · PASS$",
                 )
                 # Break E5 rulings with an unruled E5 finding and verify E5 fails on E5-rulings.
                 bad = make_rulings(rows=["| F-1 | E5 | MINOR |  |  |"])

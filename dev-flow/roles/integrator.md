@@ -12,3 +12,4 @@
    with at most 3 lines "for the next workers" (experimental). [case: one test defect in three increments]
 6. After GREEN, hand back with the suite output and the `trace_check.py` output pasted. Without them the
    hand-back is not done.
+   End the hand-back with one line `Not run: <item>` per item you did not run, or `Not run: None.`, each at column 0.

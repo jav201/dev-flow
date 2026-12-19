@@ -72,10 +72,10 @@ Commit each stage's work when its line passes, the stage record and `steps.log` 
 - Done when: `--stage E4` prints PASS, and RED on base is shown for each fix and each behaviour that exists on base.
 
 **E5 — Validate the change.** Goal: the change proven and reviewed; regression is the batch end's.
-- Run new/changed requirement tests, changed tests, and repo law guards (project-wide source scans named in `CLAUDE.md`/`AGENTS.md`).
-- Code/security review, one pass, reviewers as at E3; `03-rulings.md` names builder, conductor, reviewers and rulings. Fix BLOCKER/MAJOR in the increment, test first; re-review only interface fixes; MINOR to backlog.
-- Write ~1-page `04-validation.md`, committed with its evidence before the stage line; never paste trace output (the line carries it).
-- Done when: `--stage E5` prints PASS, no MAJOR or worse is open and real captures exist if the UI changed.
+- Three checks: guards (`.dev-flow/guards.json`), importer test files (`file_argv`), Removed and Removed guard lines; hand-backs with Not run lines carried.
+- Code/security review, one pass, reviewers as at E3; `03-rulings.md` names builder, conductor, reviewers, rulings. Fix BLOCKER/MAJOR in the increment, test first; re-review only interface fixes; MINOR to backlog.
+- Write ~1-page `04-validation.md`, committed with its evidence before the stage line; never paste trace output.
+- Done when: `--stage E5` prints PASS, no MAJOR or worse is open; real captures exist if the UI changed.
 
 **Batch end.** Goal: a whole batch the operator can judge.
 - Run the full suite once in sequential chunks. Each failure gets a RED-first fix logged in `05-corrections.md` (cause, requirement, files); never weaken a law guard.

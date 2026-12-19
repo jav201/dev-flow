@@ -8,6 +8,8 @@ Read before launching a worker.
 - A worker with no card gets its stage's lines from `SKILL.md` verbatim.
 - Refuse a hand-back without the pasted output its card asks for. [case: a check skipped "because it was not in the brief"]
 - Workers never commit; the conductor commits each stage.
+- Save each worker's final message as it came as `handback-<role>.md` in the increment folder and commit it with the increment; a conductor who builds alone writes `handback-conductor.md`. The hand-back check (E5) reads them.
+- Never amend, rebase or reset a commit that holds a hand-back: it erases the versions the check reads. Correct a hand-back with a new commit.
 - Paste the integrator's lines "for the next workers" into the next briefs (experimental).
 
 ## Parallel agents

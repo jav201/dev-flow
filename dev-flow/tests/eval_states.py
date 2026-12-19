@@ -62,6 +62,7 @@ def common(root):
     toy.build(root)
     toy._write(root, "tests/test_gauges.py", T.TEST_GAUGES)
     toy._write(root, ".gitignore", T.GITIGNORE_BASE)
+    toy._write(root, toy_full.GUARDS_REL, toy_full.GUARDS)
     commit(root, "tests: unittest form")
 
 
@@ -98,7 +99,8 @@ def upto_e3(root, t, cw):
 
 def suite_json(root):
     """Write the suite command; when its interpreter path is a HOME finding, waive it in the rulings record of increment 2 (the same commit)."""
-    text = json.dumps({"argv": [sys.executable, "-m", "unittest", "discover", "-s", "tests"], "form": "unittest", "stream": "stderr"}) + "\n"
+    argv = [sys.executable, "-m", "unittest", "discover", "-s", "tests"]
+    text = json.dumps({"argv": argv, "form": "unittest", "stream": "stderr", "file_argv": argv + ["-p", "{file}"]}) + "\n"
     toy._write(root, INC + "suite.json", text)
     waiver = toy.suite_waiver(INC + "suite.json", text)
     if waiver:

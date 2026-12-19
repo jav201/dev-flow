@@ -75,12 +75,16 @@ class Stages(S.Toy, unittest.TestCase):
         """R-GAUGE-005 becomes HLR-5 in the requirements and the cases; its test is renamed so that only `llr_5_1` is found."""
         cases = self.inc + "/02-test-cases-core.md"
         self.edit(cases, lambda t: t.replace("R-GAUGE-005", "HLR-5"))
-        self.edit("tests/test_gauges.py", lambda t: t.replace("r_gauge_005", "llr_5_1"))
+        # the test file is changed, so E5-tests runs it alone and needs a test unittest counts: the renamed test is a method
+        self.edit("tests/test_gauges.py", lambda t: "import unittest\n\n\n" + t.replace(
+            "def test_r_gauge_005():\n    pass\n", "class Llr(unittest.TestCase):\n    def test_llr_5_1(self):\n        pass\n"))
+        # the old name is a removed test of the tests folder: the rulings carry the line E5-tests asks for
+        self.edit(self.inc + "/03-rulings.md", lambda t: t + "\nRemoved: `tests/test_gauges.py::test_r_gauge_005` \u2014 the test is renamed to name the new id.\n")
 
     def assert_e5_checks_pass(self, out):
         """The requirements were edited after E4 ran, so the record of E4 no longer binds them and the stage fails on `requires E4`
-        (DF-2); what the twin shows is that none of E5's own seven checks fails."""
-        self.assertIn("checks 7 ran \u00b7 7 pass \u00b7 0 fail", out.splitlines()[-1])
+        (DF-2); what the twin shows is that none of E5's own ten checks fails."""
+        self.assertIn("checks 10 ran \u00b7 10 pass \u00b7 0 fail", out.splitlines()[-1])
         self.assertNotRegex(out, r"(?m)^FAIL E5-")
 
     def run_e5(self, text):

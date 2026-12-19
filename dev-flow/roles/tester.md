@@ -23,3 +23,4 @@ The AT tester writes `02-test-cases-AT.md`, and its id patterns are the HLRs its
    `python3 <skill folder>/scripts/trace_check.py --req <requirements file> --tests tests --ids <your id patterns>`,
    the RED transcript on base for each requirement whose behaviour exists there, with the package's
    `__file__` printed at its top, and one line per gap left open. Without them the hand-back is not done.
+   End the hand-back with one line `Not run: <item>` per item you did not run, or `Not run: None.`, each at column 0.

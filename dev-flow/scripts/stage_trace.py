@@ -59,13 +59,13 @@ def increment_base(batch, inc):
     anchor = posixpath.normpath(f"{repo_relative(batch)}/{inc}/{REQ_FILE}")
     if inc not in [r["name"] for r in plan_rows(batch)]:
         raise Gap(f"{batch}/{inc}: is not a row of the plan")
-    log = git("log", "--first-parent", "--reverse", "--format=%H", "--", anchor)
+    log = git("log", "--no-show-signature", "--first-parent", "--reverse", "--format=%H", "--", f":(top,literal){anchor}")
     if not log:
         raise Gap(f"{anchor} is in no commit of HEAD: commit the work of E1 before this stage (REC-5)")
     first = log[0]
     if len(git("rev-list", "--parents", "-n", "1", first)[0].split()) < 2:
         raise Gap(f"{anchor} is added by the root commit: the increment has no commit before it")
-    status = [c[0] for c in (ln.split("\t") for ln in git("diff", "--name-status", "-M", "-C100%", "--find-copies-harder", first + "^1", first)) if c[-1] == anchor]
+    status = [c[0] for c in (ln.split("\t") for ln in git("diff", "--name-status", "--no-relative", "-M", "-C100%", "--find-copies-harder", first + "^1", first)) if c[-1] == anchor]
     if status != ["A"]:
         raise Gap(f"{anchor} was moved or copied into place at {first}: its base cannot be placed")
     return git("rev-parse", first + "^1")[0], first, anchor

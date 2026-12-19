@@ -30,8 +30,8 @@ SUMMARY = {
     "E3": r"dev-flow E3 inc-1 Design review · checks 1 ran · 1 pass · 0 fail · findings 0 · major 0 · ruled 0 · after E2 · PASS",
     "E4": r"dev-flow E4 inc-1 Build · checks 5 ran · 5 pass · 0 fail · tests 2 · skipped 0 · expected 0 · links 4 · gaps 0 · cases 5 · mutants 5 · killed 5 · "
           r"ruled 0 · scanned \d+ · patterns 0 · waived " + str(toy_suite_waived()) + " · after E2 · PASS",
-    "E5": r"dev-flow E5 inc-1 Validate · checks 7 ran · 7 pass · 0 fail · tests 2 · skipped 0 · expected 0 · us 2 · req 5 · ears 5 · slice 3 · warnings 0 · links 5 · "
-          r"gaps 0 · sections 5 · evidence 1 · cases 5 · findings 0 · major 0 · ruled 0 · scanned \d+ · patterns 0 · waived " + str(toy_suite_waived()) + " · after E4 · PASS",
+    "E5": r"dev-flow E5 inc-1 Validate · checks 10 ran · 10 pass · 0 fail · tests 2 · skipped 0 · expected 0 · us 2 · req 5 · ears 5 · slice 3 · warnings 0 · links 5 · "
+          r"gaps 0 · sections 5 · evidence 1 · cases 5 · findings 0 · major 0 · ruled 0 · scanned \d+ · patterns 0 · waived " + str(toy_suite_waived()) + " · guards 0 · guard_tests 0 · guards_removed 0 · changed 2 · importers 1 · importer_tests 2 · tests_removed 0 · unparsed 0 · handbacks 1 · not_run 1 · after E4 · PASS",
     "END": r"dev-flow END Batch end · checks 5 ran · 5 pass · 0 fail · tests 2 · skipped 0 · expected 0 · increments 1 · records 5 · links 6 · gaps 0 · canon 5 · canon_dups 0 · batch_headings 0 · "
            r"scanned \d+ · patterns 0 · waived " + str(toy_suite_waived()) + " · after E0 · PASS",
 }

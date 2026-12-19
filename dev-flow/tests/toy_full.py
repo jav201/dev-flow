@@ -67,6 +67,9 @@ class DialTest(unittest.TestCase):
     def test_needle_wraps_at_a_full_turn(self):
         self.assertEqual(render_needle(450), 90)
 """
+HANDBACK = "# Hand-back, implementer, increment 1\n\nGREEN. The dial follows the reading.\n\nNot run: The hardware panel was not exercised.\n"
+GUARDS_REL = ".dev-flow/guards.json"
+GUARDS = '{"guards": []}\n'
 MUTANTS = "mutant-run: 5 mutant(s)\n" + "".join(f"{i}: KILLED\n    FAILED (failures=1)\n\n" for i in toy.IDS)
 CANON = "# Requirements canon, gauge kit\n\n" + "".join(f"- {i}\n" for i in toy.IDS)
 NODES = (("render_needle", "gaugekit/dial.py"), ("hold_reading", "gaugekit/pipeline.py"), ("mark_invalid", "gaugekit/marks.py"))
@@ -77,12 +80,14 @@ def build(root):
     """Build the toy and add, in one commit, the files of a whole batch. Returns toy.build's dict plus batch and inc."""
     t = toy.build(root)
     inc = f"{BATCH}/{INC}/"
-    suite = {"argv": [sys.executable, "-m", "unittest", "discover", "-s", "tests"], "form": "unittest", "stream": "stderr"}
+    unittest = [sys.executable, "-m", "unittest", "discover", "-s", "tests"]  # no -I: the tests import gaugekit from the top level
+    suite = {"argv": unittest, "form": "unittest", "stream": "stderr", "file_argv": unittest + ["-p", "{file}"]}
     suite_text = json.dumps(suite) + "\n"
     waiver = toy.suite_waiver(inc + "suite.json", suite_text)
     rulings = RULINGS + (f"\n{waiver}\n" if waiver else "")
     files = ((f"{BATCH}/00-increments.md", PLAN), (inc + "graph.md", standin_codewire.GRAPH),
-             (inc + "03-rulings.md", rulings), (inc + "suite.json", suite_text),
+             (inc + "03-rulings.md", rulings), (inc + "suite.json", suite_text), (inc + "handback-implementer.md", HANDBACK),
+             (GUARDS_REL, GUARDS),
              ("tests/test_dial.py", DIAL_TEST), (inc + "evidence/mutants.txt", MUTANTS),
              ("REQUIREMENTS.md", CANON), (".gitignore", "__pycache__/\n*.pyc\n"), (f"{BATCH}/05-corrections.md", "No failures.\n"),
              (f"{BATCH}/extract/extract.json", json.dumps(EXTRACT) + "\n"))

@@ -36,9 +36,20 @@ class Form(unittest.TestCase):
         with open(os.path.join(SKILL, "checks.json"), encoding="utf-8") as f:
             text = f.read()
         argvs = [a for a in re.findall(r'"argv": (\[.*?\])', text, re.S) if json.loads(a)[0] == "{python}"]
-        self.assertGreaterEqual(len(argvs), 18)
+        self.assertGreaterEqual(len(argvs), 27)
         for a in argvs:
             self.assertEqual(json.loads(a)[1:3], ["-I", "-B"], a)
+
+    def test_the_three_e5_checks_of_h2_are_among_those_argv(self):
+        """The count above would stay true if one of the three new checks were dropped and another command added: name them."""
+        with open(os.path.join(SKILL, "checks.json"), encoding="utf-8") as f:
+            text = f.read()
+        argvs = [json.loads(a) for a in re.findall(r'"argv": (\[.*?\])', text, re.S)]
+        for name in ("guards_check.py", "tests_check.py", "handback_check.py"):
+            with self.subTest(check=name):
+                found = [a for a in argvs if a[0] == "{python}" and a[3].endswith("/" + name)]
+                self.assertEqual(len(found), 1)
+                self.assertEqual(found[0][1:3], ["-I", "-B"])
 
     def test_every_stage_line_in_the_text_runs_python_with_dash_b(self):
         """The stage line a reader copies from the skill text must not write bytecode either: each such line holds `python3 -B `."""

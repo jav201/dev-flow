@@ -8,12 +8,13 @@ from test_stage_valid import REC
 from test_valid_grammar import Committed
 
 F = "```"
+HANDBACK_LINE = "The hardware panel was not exercised."  # the Not run line of the toy hand-back (toy_full.HANDBACK)
 TAIL = {
     "Verdict": "## Verdict\nPASS\n",
     "Runs": "## Runs\n`evidence/green.txt`\n",
     "Mutant": "## Mutant score\n5/5\n",
     "Review": "## Review verdicts\nPASS\n",
-    "Notrun": "## Not run\nNone\n",
+    "Notrun": "## Not run\nThe hardware panel was not exercised.\n",
 }
 
 
@@ -23,6 +24,14 @@ def rec(pre="", **over):
 
 
 class RecordBase(Committed):
+    def commit_record(self, fn):
+        """Every committed version of the toy's hand-back carries its Not run line into the record (E5-handbacks), so a record built
+        here ends with that line unless it already holds it: the Not run section these tests mutate keeps its own first line."""
+        def carried(t):
+            text = fn(t)
+            return text if HANDBACK_LINE in text else text.rstrip("\n") + "\n" + HANDBACK_LINE + "\n"
+        super().commit_record(carried)
+
     def fails(self, text, *needles):
         """The record is committed whole; valid_check.py exits 1 with a VALID line holding every needle, and stage E5 FAILs on E5-valid."""
         self.commit_record(lambda t: text)
@@ -32,6 +41,7 @@ class RecordBase(Committed):
         code, out, _ = self.stage()
         self.assertEqual(code, 1, out)
         self.assertRegex(out, r"(?m)^FAIL E5-valid")
+        self.assertNotRegex(out, r"(?m)^FAIL E5-handbacks")
         self.assertTrue(out.splitlines()[-1].endswith("· FAIL"), out)
 
     def passes(self, text):

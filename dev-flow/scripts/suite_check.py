@@ -3,9 +3,10 @@
   suite_check.py <batch>/<inc> [--timeout SECONDS]        (default 540)
   suite_check.py --batch <batch> [--timeout SECONDS]
 
-Reads `<batch>/<inc>/suite.json`: a JSON object with exactly the keys `argv`, a list of one or more non-empty strings, `form`, one
-of the strings `unittest`, `pytest`, `line`, and `stream`, `stdout` or `stderr`: the stream the count is read from. The pairs are
-closed: unittest+stdout, unittest+stderr, pytest+stdout, line+stdout, line+stderr. A key written twice anywhere in the file, a
+Reads `<batch>/<inc>/suite.json`: a JSON object with exactly the keys `argv`, a list of one or more non-empty strings with no control
+character, `form`, one of the strings `unittest`, `pytest`, `line`, and `stream`, `stdout` or `stderr`: the stream the count is read from. The pairs are
+closed: unittest+stdout, unittest+stderr, pytest+stdout, line+stdout, line+stderr. The key `file_argv` may also be there (the tests check
+runs it, this check never does): its form is checked, the command that runs one test file. A key written twice anywhere in the file, a
 missing or third key, or any other value is a gap and the command is not run. The argv runs from the current
 folder, no shell, stdin closed. A gap when: the command cannot start; it times out (a timeout is never a pass); it exits non-zero
 (its last 15 lines follow, each prefixed by four spaces); or the ONE form the file declares shows no count of n >= 1 tests run.
@@ -45,6 +46,9 @@ STATUS_RE = re.compile(r"(?:OK|FAILED)(?: \(([^)\n]*)\))?")
 FORMS = ("unittest", "pytest", "line")
 PAIRS = {("unittest", "stdout"), ("unittest", "stderr"), ("pytest", "stdout"), ("line", "stdout"), ("line", "stderr")}
 KEYS = {"argv", "form", "stream"}
+CONTROL_RE = re.compile("[\\x00-\\x1f\\x7f]")
+PLACEHOLDERS = ("{file}", "{path}")
+FILE_ARGV_FAULT = '"file_argv" must be a list of non-empty strings with no control character and one placeholder, {file} or {path}, written once'
 SKIPPED_RE = re.compile(r"\bskipped=([0-9]+)")
 EXPECTED_RE = re.compile(r"\bexpected failures=([0-9]+)")
 COLOUR_RE = re.compile(r"\x1b\[[0-9;]*m")
@@ -60,36 +64,61 @@ class TwiceError(ValueError):
 
 
 def no_twice(pairs):
-    keys = [k for k, _ in pairs]
-    for k in keys:
-        if keys.count(k) > 1:
+    """-> the dict of pairs; TwiceError for the first key in written order that is written twice (one count of the keys: linear)."""
+    counts = {}
+    for k, _ in pairs:
+        counts[k] = counts.get(k, 0) + 1
+    for k, n in counts.items():
+        if n > 1:
             raise TwiceError(k)
     return dict(pairs)
 
 
-def read_suite(path):
-    """-> ((argv, form, stream) or None, gap message)."""
+def _args_fault(items):
+    """-> True when items is not a list of one or more non-empty strings with no control character."""
+    return (not isinstance(items, list) or not items or
+            not all(isinstance(x, str) and x and not CONTROL_RE.search(x) for x in items))
+
+
+def _file_argv_fault(items):
+    """-> True when file_argv is out of form: a list of non-empty strings, no control character, one placeholder written once."""
+    return _args_fault(items) or sum(x.count(p) for x in items for p in PLACEHOLDERS) != 1
+
+
+def load_suite(data):
+    """-> ((argv, form, stream, file_argv or None) or None, gap message) for the bytes of a suite.json."""
     try:
-        with open(path, encoding="utf-8") as f:
-            data = json.load(f, object_pairs_hook=no_twice)
-    except OSError as e:
-        return None, f"cannot be read: {e.strerror}"
+        parsed = json.loads(data.decode("utf-8"), object_pairs_hook=no_twice)
     except TwiceError as e:
         return None, f'writes the key "{e}" twice'
     except RecursionError:
         return None, "is nested too deep to be read"
     except ValueError:
         return None, "is not UTF-8 JSON"
-    if not isinstance(data, dict) or set(data) != KEYS:
-        return None, 'must be a JSON object with exactly the keys "argv", "form" and "stream"'
-    argv, form, stream = data["argv"], data["form"], data["stream"]
-    if not isinstance(argv, list) or not argv or not all(isinstance(x, str) and x for x in argv):
-        return None, '"argv" must be a list of one or more non-empty strings'
+    if not isinstance(parsed, dict) or set(parsed) not in (KEYS, KEYS | {"file_argv"}):
+        return None, 'must be a JSON object with exactly the keys "argv", "form" and "stream", and the key "file_argv" if any'
+    argv, form, stream = parsed["argv"], parsed["form"], parsed["stream"]
+    if _args_fault(argv):
+        return None, '"argv" must be a list of one or more non-empty strings with no control character'
     if not isinstance(form, str) or form not in FORMS:
         return None, '"form" must be one of the strings "unittest", "pytest", "line"'
     if not isinstance(stream, str) or (form, stream) not in PAIRS:
         return None, '"stream" must be "stdout" or "stderr" ("stdout" for the pytest form)'
-    return (argv, form, stream), ""
+    file_argv = parsed.get("file_argv")
+    if "file_argv" in parsed and _file_argv_fault(file_argv):
+        return None, FILE_ARGV_FAULT
+    return (argv, form, stream, file_argv), ""
+
+
+def read_suite(path):
+    """-> ((argv, form, stream) or None, gap message); a file_argv out of form is refused here too and never run."""
+    try:
+        with open(path, "rb") as f:
+            data = f.read()
+    except OSError as e:
+        return None, f"cannot be read: {e.strerror}"
+    suite, message = load_suite(data)
+    return (suite[:3] if suite else None), message
 
 
 def count_unittest(output):
@@ -138,11 +167,11 @@ def count_line(output):
 COUNTERS = {"unittest": count_unittest, "pytest": count_pytest, "line": count_line}
 
 
-def run_suite(argv, form, stream, timeout):
-    """-> (tests, skipped, expected failures, gap messages)."""
+def run_suite(argv, form, stream, timeout, cwd=None):
+    """-> (tests, skipped, expected failures, gap messages); cwd is the working folder (the current folder when None)."""
     try:
         run = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                             stdin=subprocess.DEVNULL, timeout=timeout)
+                             stdin=subprocess.DEVNULL, timeout=timeout, cwd=cwd)
     except subprocess.TimeoutExpired:
         return 0, 0, 0, [f"the suite timed out after {timeout} s"]
     except OSError as e:

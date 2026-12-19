@@ -13,7 +13,7 @@ Run everything from the repository root. `<skill>` is this skill's folder; `<cod
 | E2 | `batch`, `inc`, `model`, `codewire=<code-wire>` | the Code-Wire lint lists no line; every requirement has a node with an example; the extraction output exists when an earlier increment has a graph |
 | E3 | `batch`, `inc`, `model` | every finding has a ruling; no MAJOR or worse is deferred |
 | E4 | `batch`, `inc`, `model`, `src=<package>` | the suite of `suite.json` is green; the trace has no gap; no case table has a result column; every negative control ran and no survivor is unruled; the scan finds nothing unwaived |
-| E5 | `batch`, `inc`, `model`, `src` | the suite is still green; the requirements lint; the trace with no gap; the validation record and its evidence are in the commit; no result column; the scan again |
+| E5 | `batch`, `inc`, `model`, `src` | the suite is still green; the requirements lint; the trace with no gap; the validation record and its evidence are in the commit; no result column; the scan again; the guards, the importer tests and the hand-backs (below) |
 | END | `batch`, `model`, `src`, `codewire` | every increment's suite is still green; every increment has the PASS records of E1, E2, E4 and E5 and no FAIL record; the batch extraction output names every node of the batch's graphs; `05-corrections.md` exists; the trace passes with the corrections and the canon; the canon has zero duplicate ids, zero chronological batch headings and defines every active batch requirement; the scan over the whole batch |
 
 - `batch` is the batch folder (`.dev-flow` for one batch; `.dev-flow/<name>` for successive batches — never a sibling `.dev-flow-*` folder); `inc` is the increment's folder name inside it.
@@ -42,6 +42,16 @@ Run everything from the repository root. `<skill>` is this skill's folder; `<cod
 ## Mutant battery
 
 Copy `scripts/mutant_runner_template.py` beside the increment's evidence, fill it (the package, the test command, one entry per negative control, named by its requirement id) and run it with the project's interpreter. Before the first mutant it checks every anchor and runs the tests once on the unmutated copy: a test command that does not pass there stops the battery (exit 2, nothing written). Then it writes `evidence/mutants.txt`. After a survivor is fixed, run the filled template again on the same transcript: it appends the new verdict lines under the old ones and writes no second header, so first-pass lines stay. A battery whose entries changed is run whole into a new transcript: rename the old one beside it first, so both stay in the commit.
+
+## The three checks of E5
+
+Each runs from any folder of the repository, from the top level it finds, and prints `COUNTS {...}` and a summary line; exit 0 on no gap line, 1 on one or more, 2 on a usage error. `--timeout <seconds>` (a whole number from 1 to 86400, default 540; a larger value is a usage error) limits each run inside a check; the runner's own limit per check (600 s) still applies.
+
+- `python3 -I -B <skill>/scripts/guards_check.py --batch <batch> --inc <inc> [--timeout <seconds, 1 to 86400>]`: runs each guard of `.dev-flow/guards.json` and judges the Removed guard lines of `03-rulings.md`.
+- `python3 -I -B <skill>/scripts/tests_check.py --batch <batch> --inc <inc> --src <src> --tests <tests> [--timeout <seconds, 1 to 86400>]`: runs, one by one through `file_argv` of `suite.json`, each test file that reaches a Python file of `src` or `tests` changed since the increment base, after a control run; judges removed tests (Removed lines) and test names bound twice in one body. Selection can be wide: a change to a module that most tests import selects most test files.
+- `python3 -I -B <skill>/scripts/handback_check.py --batch <batch> --inc <inc>`: judges each `handback-<role>.md` of the increment and the versions committed since the base: Not run lines present, in form and carried by the Not run section of `04-validation.md`.
+
+The inputs of stage E5 are `<batch>/00-increments.md`, the folder `<batch>/<inc>` (it binds the hand-backs too), `src`, `tests` and `.dev-flow/guards.json`, relative to the runner's working folder, the top level. A missing guards file fails the stage before any check runs, and a symbolic link anywhere in the increment folder fails it. Give `src` and `tests` as folders other than `.`.
 
 ## The scan
 
