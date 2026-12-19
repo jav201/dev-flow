@@ -104,6 +104,8 @@ examples: (T-4) value `-1` -> invalid True
 module: gaugekit/marks.py
 ```
 
+An example computed by a script is committed as data, with the script. [case: lost script, 27 retyped positions off by one]
+
 When an earlier increment has a `graph.md`, the extractor's output sits in `<batch>/<increment>/extract/extract.json`, as the tool wrote it.
 
 ## `<batch>/<increment>/03-rulings.md` · E3, E4, E5 · `scripts/rulings_check.py`

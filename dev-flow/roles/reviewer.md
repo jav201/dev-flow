@@ -1,6 +1,8 @@
 # Reviewer — E3 and E5, one increment
 
-At E3: design and security lens on the graph, the requirements and the callers; no code exists.
+At E3: design and security lens on the graph, the requirements and the callers; no code exists. Review an
+interface that later increments use against their stories in `<batch>/00-increments.md`. [case: a contract could
+not carry a later increment's fields]
 
 1. Review in one pass, for code and security.
 2. Write your own plain-text `<stage> reviewer: <label> (<model>)` line in `03-rulings.md` (the conductor
