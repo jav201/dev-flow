@@ -104,6 +104,8 @@ examples: (T-4) value `-1` -> invalid True
 module: gaugekit/marks.py
 ```
 
+An example computed by a script is committed as data, with the script. [case: lost script, 27 retyped positions off by one]
+
 When an earlier increment has a `graph.md`, the extractor's output sits in `<batch>/<increment>/extract/extract.json`, as the tool wrote it.
 
 ## `<batch>/<increment>/03-rulings.md` · E3, E4, E5 · `scripts/rulings_check.py`
@@ -118,6 +120,8 @@ Any text or field line whose prefix before the first `:` consists of one or two 
 
 Table columns: `Id` (`F-<n>` for a review finding, the requirement id with optional `/<n>` for a negative control), `Stage` (`E1`, `E3`, `E4` or `E5`; `(Id, Stage)` unique), `Severity` (`BLOCKER`, `MAJOR` or `MINOR`), `Ruling` (`fixed`, `removed`, `rejected`, `deferred`, or `equivalent` for a negative control only; empty means not ruled yet), `Where` (empty only for `MINOR`). At E3 or E5, every row of that stage must have a ruling, with no `BLOCKER` or `MAJOR` ruled `deferred` or lacking `Where`; a review with no finding at that stage writes the exact plain-text line `E3: no findings.` or `E5: no findings.` and no row of that stage.
 
+A scan finding that cannot be removed is waived here, in the record of an increment the plan lists (`scripts/scan_check.py`, E4, E5 and END): a plain-text line at column 0, outside fences and tables, ``Scan: <RULE> `<path>` (<n>) — <reason>.`` `<RULE>` is HOME, UTF8, FFFD, CTRL, EOL or SIZE (DENY has no waiver); `<path>` is the exact repository-relative path, no glob; `<n>` is how many findings of that rule the file holds, printed or not (1 for EOL and SIZE), with no leading zero; the reason holds at least 3 alphabetic words, is no placeholder and ends in a period. The scan fails on a `Scan:` line in any other shape (indented, in a list or a quote, any letter case), on a waiver that matches no finding and on a wrong count. `rulings_check.py` passes such a line without judging it.
+
 ```markdown
 # Rulings, increment 1
 
@@ -130,6 +134,8 @@ Conductor: claude-opus-5-5
 E3 reviewer: design-security (claude-opus-5-5)
 
 E5 reviewer: code-security (claude-opus-5-5)
+
+Scan: HOME `docs/routes.md` (2) — the web routes name example folders on purpose.
 
 | Id | Stage | Severity | Ruling | Where |
 |---|---|---|---|---|
@@ -154,11 +160,34 @@ Every table is a case table. Its header is exactly `Case | Example | Test | Full
 
 ## `<batch>/<increment>/suite.json` · E4 · `scripts/suite_check.py`
 
-The command that runs the increment's touched suites, as an argument list (no shell), with the project's interpreter. The stage runs it and needs exit 0 and a count of tests run. The file declares the form the count is read from and the one output stream the runner writes its result to (`stream`: unittest's default runner writes stderr, pytest stdout), and nothing else decides either; the other stream is not read for the count: `unittest` reads the status line that follows the last `Ran <n> tests in` line, `pytest` reads pytest's summary line (the last line of stdout), `line` reads one line `TESTS <n>`. A runner with another output is wrapped to print one line `TESTS <n>`, n = the tests that passed, and declared `line`; a line the suite itself prints is never read as the count of another form.
+The command that runs the increment's touched suites, as an argument list (no shell), with the project's interpreter. The stage runs it and needs exit 0 and a count of tests run. The file declares the form the count is read from and the one output stream the runner writes its result to (`stream`: unittest's default runner writes stderr, pytest stdout), and nothing else decides either; the other stream is not read for the count: `unittest` reads the status line that follows the last `Ran <n> tests in` line, `pytest` reads pytest's summary line (the last line of stdout), `line` reads one line `TESTS <n>`. A runner with another output is wrapped to print one line `TESTS <n>`, n = the tests that passed, and declared `line`; a line the suite itself prints is never read as the count of another form. Write the interpreter as a bare name (`python3`) or a path relative to the repository root, never an absolute path under an account home folder: the scan reads this file and flags such a path.
 
 ```json
-{"argv": ["<project interpreter>", "-m", "unittest", "discover", "-s", "tests"], "form": "unittest", "stream": "stderr"}
+{"argv": ["<project interpreter>", "-m", "unittest", "discover", "-s", "tests"], "form": "unittest", "stream": "stderr", "file_argv": ["<project interpreter>", "-m", "unittest", "discover", "-s", "tests", "-p", "{file}"]}
 ```
+
+The key `file_argv` is optional in the suite check and needed by the tests check (E5) when a test file imports a changed module. It is the command that runs one test file: a list of non-empty strings with no control character, and one placeholder written once, `{file}` (the base name of the test file) or `{path}` (its path from the repository top level); write `{path}` when two test files share a base name or a name holds `*`, `?` or `[`. The items of `argv` refuse control characters too, the line break included: code passed with `-c` goes on one line, its statements joined by `;`. A `{path}` command such as `-m unittest {path}` finds the file from the working folder, so it runs without `-I` (isolated mode leaves the working folder off the import path).
+
+## `.dev-flow/guards.json` · E5 · `scripts/guards_check.py`
+
+The repository's law guards, run by the guards check from the top level as argument lists with no shell: a JSON object with exactly the key `guards`, a list of objects with exactly the keys `name` (`[a-z0-9-]{1,40}`, once), `argv` (non-empty strings, no control character), `form` (`unittest`, `pytest` or `line`) and `stream` (`stdout` or `stderr`; `stdout` for `pytest`). A guard passes on exit 0 and a count of at least one test in its form. `{"guards": []}` declares none; a missing file fails the check.
+
+```json
+{"guards": [{"name": "word-rules", "argv": ["<project interpreter>", "-m", "unittest", "discover", "-s", "tests", "-p", "test_word_rules.py"], "form": "unittest", "stream": "stderr"}]}
+```
+
+A guard of the file at the increment base that is gone or runs another `argv` needs a line in the increment's `03-rulings.md`, plain text at column 0, outside fences and tables, in the form of the scan waiver (the reason holds at least 3 alphabetic words, is no placeholder and ends in a period); the same holds for a test of a test file removed since the base:
+
+```text
+Removed guard: `<name>` — <reason>.
+Removed: `<path>::<Class>.<test name>` — <reason>.
+```
+
+A line of either form that names nothing removed, and a line that starts `Removed:` or `Removed guard:` and is out of form, fails the check.
+
+## `<batch>/<increment>/handback-<role>.md` · E5 · `scripts/handback_check.py`
+
+One file per worker, `<role>` matching `[a-z0-9-]{1,40}`: the worker's final message as it came, committed with the increment. It holds at least one line `Not run: <item>` at column 0 for each item the worker did not run, or the line `Not run: None.`. Each item other than `None.` must occur, as written, in the `Not run` section of `04-validation.md`; so must the lines of every earlier committed version of a hand-back, a deleted one included.
 
 ## `<batch>/<increment>/evidence/mutants.txt` · E4 · `scripts/mutant_check.py`
 
@@ -176,7 +205,7 @@ R-GAUGE-004/1: SURVIVED
 
 ## `<batch>/<increment>/04-validation.md` · E5 · `scripts/valid_check.py`
 
-One optional title, then exactly these five sections, each title exactly its name, nothing else at heading level and nothing between the title and the first section. `Verdict` and `Review verdicts` start with `PASS`; `Mutant score` starts with `N/M`; `Runs` cites each evidence path in a code span; `Not run` says what was not run (`None.` is an answer). The record and every cited path are committed before the stage line runs. The trace output is not pasted here: to keep it, save it under `evidence/` and cite it in `Runs`.
+One optional title, then exactly these five sections, each title exactly its name, nothing else at heading level and nothing between the title and the first section. `Verdict` and `Review verdicts` start with `PASS`; `Mutant score` starts with `N/M`; `Runs` cites each evidence path in a code span; `Not run` says what was not run (`None.` is an answer). The record and every cited path are committed before the stage line runs. The trace output is not pasted here: to keep it, save it under `evidence/` and cite it in `Runs`. A transcript names the repository root as `.`, written so by the command that writes the transcript and never edited by hand afterwards; the scan judges transcripts too.
 
 ```markdown
 # Validation, increment 1
@@ -209,6 +238,22 @@ One entry per failure of the full suite: its cause, its requirement and the file
 ## `<batch>/stages/` and `<batch>/steps.log`
 
 Written by `scripts/run_checks.py` at every stage run: one sealed record per stage and increment (`E1-inc-1.json`) and one log line per run. Never written or edited by hand; commit them with the stage's work.
+
+## The committed tree · E5, END · `scripts/tree_check.py`
+
+At stage E5 and at the batch end, every path git lists other than the stage's own record fails, the step log included, and so do an ignored file below the batch folder and an index flag (`assume-unchanged`, `skip-worktree`). Commit the evidence and the earlier stage records before E5, and run the stage from the repository top level. A stage record is never removed: commit it, even when its run failed. The step log is listed like any file: commit it with the fix before a rerun, so that the line of a failed run is in history. The check prints the path and a state word, never the way out; one way out per state:
+
+- `untracked`: commit it, or remove it; outside the batch folder, ignore it in a committed `.gitignore`. A stage record: commit it.
+- `added` (an intent-to-add file included): commit it, or run `git restore --source=HEAD --staged --worktree <path>`, which removes it.
+- `modified`: commit it, or restore it from HEAD with the same command. Do not remove it (a removed tracked file is `deleted`) and do not ignore it (an ignore rule does not hide a tracked file). A stage record changed by a later run: commit it, never restore it over that run. The step log grown by a run: commit it, with the fix after a failed run; never restore it from HEAD, which drops the lines of the runs since the last commit.
+- `deleted`: commit the removal, or restore it from HEAD. A deleted stage record or step log: restore it from HEAD, never commit its removal.
+- `conflict`: resolve it, then commit it.
+- `ignored`: change the ignore rule so that it no longer hides the file, then commit it (`git add` refuses an ignored path without `-f`), or remove it. A stage record or the step log: un-ignore and commit, never remove.
+- `hidden`: clear the flag with `git update-index --no-assume-unchanged <path>` or `git update-index --no-skip-worktree <path>`; the file is then listed by its own state.
+
+## Pass-named evidence · E5 · `scripts/evidence_check.py`
+
+A file below the increment folder is named as a pass when its path (folders and base name, letters lowered, cut into runs of letters) holds a word of `green`, `passed`, `passing` and none of `red`, `fail`, `failed`, `failing`. Such a file must hold no failed run: no unittest status line `FAILED (...)`, no pytest summary reporting one failed or error item. The check names the file and the line. Fix: save the passing run alone in the file, or rename the file or its folder so that it no longer claims a pass. A pass-named file that is not UTF-8 text of at most 1048576 bytes with no NUL byte cannot be judged: save the run as such text, or rename it.
 
 ## `REQUIREMENTS.md` (the canon) · E1, END · `scripts/canon_check.py`
 

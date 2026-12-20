@@ -36,9 +36,32 @@ class Form(unittest.TestCase):
         with open(os.path.join(SKILL, "checks.json"), encoding="utf-8") as f:
             text = f.read()
         argvs = [a for a in re.findall(r'"argv": (\[.*?\])', text, re.S) if json.loads(a)[0] == "{python}"]
-        self.assertGreaterEqual(len(argvs), 18)
+        self.assertGreaterEqual(len(argvs), 30)
         for a in argvs:
             self.assertEqual(json.loads(a)[1:3], ["-I", "-B"], a)
+
+    def test_the_three_e5_checks_of_h2_are_among_those_argv(self):
+        """The count above would stay true if one of the three new checks were dropped and another command added: name them."""
+        with open(os.path.join(SKILL, "checks.json"), encoding="utf-8") as f:
+            text = f.read()
+        argvs = [json.loads(a) for a in re.findall(r'"argv": (\[.*?\])', text, re.S)]
+        for name in ("guards_check.py", "tests_check.py", "handback_check.py"):
+            with self.subTest(check=name):
+                found = [a for a in argvs if a[0] == "{python}" and a[3].endswith("/" + name)]
+                self.assertEqual(len(found), 1)
+                self.assertEqual(found[0][1:3], ["-I", "-B"])
+
+    def test_the_three_new_argv_of_h3_are_among_those_argv(self):
+        """The count above stays true if a new check is dropped and another command added: name the three, the evidence check at E5
+        and the tree check at E5 and at END, each with `-I` then `-B` at positions 1 and 2."""
+        with open(os.path.join(SKILL, "checks.json"), encoding="utf-8") as f:
+            stages = json.load(f)["stages"]
+        wanted = (("E5", "evidence_check.py"), ("E5", "tree_check.py"), ("END", "tree_check.py"))
+        for stage, name in wanted:
+            with self.subTest(stage=stage, check=name):
+                found = [c["argv"] for c in stages[stage]["checks"] if c["argv"][0] == "{python}" and c["argv"][3].endswith("/" + name)]
+                self.assertEqual(len(found), 1)
+                self.assertEqual(found[0][1:3], ["-I", "-B"])
 
     def test_every_stage_line_in_the_text_runs_python_with_dash_b(self):
         """The stage line a reader copies from the skill text must not write bytecode either: each such line holds `python3 -B `."""

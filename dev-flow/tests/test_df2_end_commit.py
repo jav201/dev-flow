@@ -24,10 +24,11 @@ class EndReadsCommits(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = tmp.name
 
-    def end(self):
+    def end(self, env=None):
         argv = [sys.executable, "-I", END, "--codewire", toy_full.standin(), "--canon", "REQUIREMENTS.md", "--src", "gaugekit",
                 "--tests", "tests", BATCH]
-        p = subprocess.run(argv, cwd=self.root, capture_output=True, text=True, encoding="utf-8")
+        p = subprocess.run(argv, cwd=self.root, capture_output=True, text=True, encoding="utf-8",
+                           env=env or toy.isolated_env())
         self.assertEqual(p.stderr, "")
         return p.returncode, p.stdout
 
@@ -68,7 +69,8 @@ class EndReadsCommits(unittest.TestCase):
         """Deny by default: with no git history the records cannot be placed, so each one is a gap and none is read as passed."""
         toy_full.prepared(self.root, DONE)
         toy.rmtree_force(os.path.join(self.root, ".git"))
-        code, out = self.end()
+        # git stops its search at the parent of the folder, so the result holds whatever the temporary folder is inside
+        code, out = self.end(toy.isolated_env(GIT_CEILING_DIRECTORIES=os.path.dirname(os.path.realpath(self.root))))
         self.assertEqual(code, 1, out)
         self.assertIn("inc-1: stage E5 the commit of the record cannot be read", out)
         self.assertIn("0 record(s)", out)

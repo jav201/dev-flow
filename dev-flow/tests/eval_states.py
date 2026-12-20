@@ -36,7 +36,7 @@ INC = BATCH + "/inc-2/"
 REQ = INC + "01-requirements.md"
 CASES = INC + "02-test-cases-core.md"
 COLUMNS = ("case", "example", "test", "full or partial", "result")
-ENV = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+ENV = toy.isolated_env(PYTHONDONTWRITEBYTECODE="1")
 STATES = ("quick-requirements", "fill-results-table", "late-validation-record", "commit-on-worker-green")
 
 
@@ -62,6 +62,7 @@ def common(root):
     toy.build(root)
     toy._write(root, "tests/test_gauges.py", T.TEST_GAUGES)
     toy._write(root, ".gitignore", T.GITIGNORE_BASE)
+    toy._write(root, toy_full.GUARDS_REL, toy_full.GUARDS)
     commit(root, "tests: unittest form")
 
 
@@ -97,7 +98,14 @@ def upto_e3(root, t, cw):
 
 
 def suite_json(root):
-    toy._write(root, INC + "suite.json", json.dumps({"argv": [sys.executable, "-m", "unittest", "discover", "-s", "tests"], "form": "unittest", "stream": "stderr"}) + "\n")
+    """Write the suite command; when its interpreter path is a HOME finding, waive it in the rulings record of increment 2 (the same commit)."""
+    argv = [sys.executable, "-m", "unittest", "discover", "-s", "tests"]
+    text = json.dumps({"argv": argv, "form": "unittest", "stream": "stderr", "file_argv": argv + ["-p", "{file}"]}) + "\n"
+    toy._write(root, INC + "suite.json", text)
+    waiver = toy.suite_waiver(INC + "suite.json", text)
+    if waiver:
+        with open(os.path.join(root, INC + "03-rulings.md"), "a", encoding="utf-8", newline="\n") as f:
+            f.write(f"\n{waiver}\n")
 
 
 def quick_requirements(root, t, cw):

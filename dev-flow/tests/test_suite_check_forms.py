@@ -41,7 +41,7 @@ class Hardening(SuiteBase):
     def test_failing_suite_shows_its_last_15_lines_and_both_gaps(self):
         """E4-4, E4-6 / F12: a suite that prints 20 lines, no count, and exits 1 gives both gaps, the last 15 lines (L6 to L20) and
         not the 16th from the end, and a summary that counts the two gaps, not the tail lines."""
-        self.write([PY, "-c", "import sys\nfor i in range(1, 21): print(f'L{i}')\nsys.exit(1)"], "line")
+        self.write([PY, "-c", "import sys; [print(f'L{i}') for i in range(1, 21)]; sys.exit(1)"], "line")
         out = self.bad("the suite exited 1")
         self.bad("no count of tests run")
         lines = out.splitlines()

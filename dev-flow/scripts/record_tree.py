@@ -18,6 +18,7 @@ import tarfile
 import tempfile
 
 import stage_record
+import stage_spec
 
 _TREES = {}
 
@@ -62,8 +63,9 @@ def _holds(commit, path):
 
 
 def _extract(commit, paths):
-    """-> the folder that holds `paths` as they are in <commit> (made once per commit)."""
-    if commit not in _TREES:
+    """-> the folder that holds `paths` as they are in <commit> (made once per commit and tuple of paths)."""
+    key = (commit, tuple(paths))
+    if key not in _TREES:
         tmp = tempfile.mkdtemp(prefix="record-tree-")
         try:
             keep = [p for p in paths if _holds(commit, p)]
@@ -73,8 +75,8 @@ def _extract(commit, paths):
         except BaseException:
             shutil.rmtree(tmp, ignore_errors=True)
             raise
-        _TREES[commit] = tmp
-    return _TREES[commit]
+        _TREES[key] = tmp
+    return _TREES[key]
 
 
 def close():
@@ -86,10 +88,22 @@ def close():
 def commit_of(rel):
     """-> (commit, reason): the last commit that changed <rel>."""
     try:
-        sha = _git("log", "-1", "--format=%H", "--", rel).decode().strip()
+        sha = _git("log", "--no-show-signature", "-1", "--format=%H", "--", rel).decode().strip()
     except (OSError, subprocess.CalledProcessError, UnicodeDecodeError):
         return "", "the commit of the record cannot be read"
     return (sha, "") if sha else ("", "is in no commit: commit the stage's record with its work")
+
+
+def input_paths(skill, stage, values):
+    """-> the batch, source and tests folders and each input template of <stage> filled with values, no path twice; a fault in reading or filling adds no path."""
+    paths = [values["batch"], values["src"], values["tests"]]
+    try:
+        with open(os.path.join(skill, "checks.json"), "rb") as f:
+            templates = stage_spec.parse_checks(f.read())["stages"][stage]["inputs"]
+        paths += [stage_spec.fill(t, values) for t in templates]
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return list(dict.fromkeys(paths))
 
 
 def fault_at(skill, stage, unit, values):
@@ -99,7 +113,7 @@ def fault_at(skill, stage, unit, values):
     if why:
         return why
     try:
-        tree = _extract(commit, [values["batch"], values["src"], values["tests"]])
+        tree = _extract(commit, input_paths(skill, stage, values))
     except Exception:
         return f"the commit {commit[:8]} cannot be extracted"
     fault = stage_record.stage_fault(skill, stage, unit, os.path.join(tree, values["batch"], "stages"), values, tree)

@@ -12,6 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "scripts"))
 import trace_check  # noqa: E402
+import toy  # noqa: E402
 
 REQ = """\
 # Requirements — demo, Inc 1
@@ -72,7 +73,7 @@ def write(root, rel, text):
 
 def git(root, *args):
     subprocess.run(("git", "-c", "user.name=toy", "-c", "user.email=toy@example.invalid") + args, cwd=root,
-                   check=True, capture_output=True)
+                   check=True, capture_output=True, env=toy.isolated_env())
 
 
 def build_repo(root):

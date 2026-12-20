@@ -9,3 +9,4 @@
    failures]
 5. For each example, paste the command or snippet you ran and its output, then mark it held, did not hold or
    could not run (and why). Hand back with those and the deviations. Without them the hand-back is not done.
+   End the hand-back with one line `Not run: <item>` per item you did not run, or `Not run: None.`, each at column 0.

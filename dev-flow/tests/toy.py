@@ -5,9 +5,11 @@
 import json
 import os
 import shutil
+import atexit
 import stat
 import subprocess
 import sys
+import tempfile
 
 REQ = """\
 # Requirements, gauge kit, increment 1
@@ -87,8 +89,48 @@ def _write(root, rel, text):
         f.write(text)
 
 
+_ISOLATED = []
+
+
+def isolated_env(**extra):
+    """The environment of every git and runner child a toy test starts: none of the operator's git setup reaches it.
+
+    Every inherited key that starts with GIT_ is dropped (GIT_CONFIG_PARAMETERS, GIT_CONFIG_COUNT, GIT_DIR and the like override
+    or bypass the configuration files, so a list of three names would leak the next one). One file, holding only
+    core.symlinks = true, stands for the global and the system configuration: without it Git for Windows defaults to false and
+    rewrites a real link as a plain file holding the link text, which every fixture that makes a link assumes it does not. HOME
+    and XDG_CONFIG_HOME are a temporary folder that lives until the process ends.
+    extra (for instance GIT_CEILING_DIRECTORIES) is added last."""
+    if not _ISOLATED:
+        tmp = os.path.realpath(tempfile.mkdtemp(prefix="toy-env-"))
+        atexit.register(shutil.rmtree, tmp, True)
+        with open(os.path.join(tmp, "gitconfig"), "w", encoding="utf-8", newline="\n") as f:
+            f.write("[core]\n\tsymlinks = true\n")
+        _ISOLATED.append(tmp)
+    tmp = _ISOLATED[0]
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env.update(GIT_CONFIG_GLOBAL=os.path.join(tmp, "gitconfig"), GIT_CONFIG_SYSTEM=os.path.join(tmp, "gitconfig"),
+               GIT_CONFIG_NOSYSTEM="1", HOME=tmp, XDG_CONFIG_HOME=tmp)
+    env.update(extra)
+    return env
+
+
 def _git(root, *args):
-    return subprocess.run(GIT + args, cwd=root, capture_output=True, text=True, encoding="utf-8", check=True).stdout.strip()
+    return subprocess.run(GIT + args, cwd=root, env=isolated_env(), capture_output=True, text=True, encoding="utf-8",
+                          check=True).stdout.strip()
+
+
+def suite_waiver(rel, text):
+    """The waiver line for a toy suite.json at the repository-relative path rel holding text: it names the HOME findings of the
+    interpreter path the builder wrote there, counted line by line as the scan counts them; "" when the path makes none."""
+    scripts = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    from scan_rules import line_findings
+    found = sum(1 for raw in text.encode("utf-8").split(b"\n") for rule, _ in line_findings(raw) if rule == "HOME")
+    if not found:
+        return ""
+    return f"Scan: HOME `{rel}` ({found}) \u2014 the toy suite names the interpreter that runs the tests."
 
 
 def rmtree_force(path):

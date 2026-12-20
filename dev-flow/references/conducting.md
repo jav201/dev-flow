@@ -6,9 +6,9 @@ Read before launching a worker.
 
 - Brief each worker with its card verbatim (text, or path when it reads files) plus only the increment's pointers: its files, requirement ids, graph nodes, `interfaces.md`, the skill folder, the requirements file, the group name and its id patterns, the base commit, the package and tests folders, and the test interpreter as an absolute path. [case: with an editable install, tests run in a worktree imported the main checkout]
 - A worker with no card gets its stage's lines from `SKILL.md` verbatim.
-- Refuse a hand-back without the pasted output its card asks for. [case: a check skipped "because it was not in the brief"]
-- Workers never commit; the conductor commits each stage.
-- Paste the integrator's lines "for the next workers" into the next briefs (experimental).
+- Every command written into a brief has run once, as written, from the folder the worker runs it in. [case: a test command typed into briefs failed under `-I` twice]
+- Save each worker's final message as it came as `handback-<role>.md` in the increment folder and commit it with the increment; a conductor who builds alone writes `handback-conductor.md`. The hand-back check (E5) reads them.
+- Never amend, rebase or reset a commit that holds a hand-back: it erases the versions the check reads. Correct a hand-back with a new commit.
 
 ## Parallel agents
 

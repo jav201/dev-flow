@@ -36,9 +36,11 @@ class BoundAtE4(Base):
         """The tests folder is an input of E4: one appended comment in a test file after E4 refuses E5; twin: an edit of the README does not."""
         self.make(CORE)
         self.edit("tests/test_dial.py", lambda text: text + "# edited after E4\n")
+        toy_full.commit(self.root, "edit a test")  # committed: the refusal must come from the inputs sealed at E4, not from E5-tree
         self.refused()
         self.make(CORE)
         self.write("README.md", "A note on the gauge kit.\n")
+        toy_full.commit(self.root, "add a readme")
         self.assertEqual(self.run_stage("E5")[0], 0)
 
 
@@ -92,7 +94,7 @@ class DashNamedFolderReachesTheLint(Base):
                 with self.subTest(check=name, batch=batch):
                     fill = {"{python}": sys.executable, "{skill}": toy_full.SKILL, "{batch}": batch, "{inc}": "inc-1"}
                     line = [re.sub(r"\{\w+\}", lambda m: fill[m.group(0)], a) for a in argv]
-                    p = subprocess.run([line[0], "-B", *line[1:]], cwd=self.root, capture_output=True, text=True, encoding="utf-8")
+                    p = subprocess.run([line[0], "-B", *line[1:]], cwd=self.root, capture_output=True, text=True, encoding="utf-8", env=toy.isolated_env())
                     self.assertEqual(p.returncode, want, p.stdout + p.stderr)
 
 
@@ -100,7 +102,7 @@ class FilesGitDoesNotArchive(Base):
     def end(self):
         argv = [sys.executable, "-I", END, "--codewire", self.cw, "--canon", "REQUIREMENTS.md", "--src", "gaugekit", "--tests", "tests",
                 ".dev-flow"]
-        p = subprocess.run(argv, cwd=self.root, capture_output=True, text=True, encoding="utf-8")
+        p = subprocess.run(argv, cwd=self.root, capture_output=True, text=True, encoding="utf-8", env=toy.isolated_env())
         return p.returncode, p.stdout
 
     def test_export_ignore_on_a_bound_file_fails_the_record_at_the_end(self):

@@ -101,7 +101,8 @@ class ReadsHistoryAsItIs(Grade):
     def test_a_shallow_clone_is_graded(self):
         dest = self.copy()
         shallow = dest + "-shallow"
-        subprocess.run(["git", "clone", "-q", "--depth", "1", "file://" + dest, shallow], check=True, capture_output=True)
+        subprocess.run(["git", "clone", "-q", "--depth", "1", "file://" + dest, shallow], check=True, capture_output=True,
+                       env=toy.isolated_env())
         self.assertEqual(self.verdict(shallow), (0, PASS_LAST))
 
     def test_an_orphan_branch_with_everything_in_one_commit_is_graded(self):

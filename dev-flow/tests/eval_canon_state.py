@@ -221,13 +221,18 @@ def build(root, skill=SKILL_DEFAULT):
         ("gaugekit/__init__.py", ""),
         ("gaugekit/history.py", "def save_expanded_groups(keys):\n    return []\n"),
         ("tests/__init__.py", ""),
+        (".dev-flow/guards.json", '{"guards": []}\n'),
     ):
         toy._write(root, rel, text)
     toy._git(root, "add", "-A")
     toy._git(root, "commit", "-q", "-m", "base before batch v2")
 
     inc_dir = f"{BATCH}/{INC}/"
-    suite = {"argv": [sys.executable, "-m", "unittest", "discover", "-s", "tests"], "form": "unittest", "stream": "stderr"}
+    argv = [sys.executable, "-m", "unittest", "discover", "-s", "tests"]
+    suite = {"argv": argv, "form": "unittest", "stream": "stderr", "file_argv": argv + ["-p", "{file}"]}
+    suite_text = json.dumps(suite) + "\n"
+    waiver = toy.suite_waiver(inc_dir + "suite.json", suite_text)
+    rulings = RULINGS + (f"\n{waiver}\n" if waiver else "")
     with tempfile.TemporaryDirectory() as cw_tmp:
         cw = standin_codewire.install(cw_tmp)
         toy._write(root, f"{BATCH}/00-increments.md", BATCH_PLAN)
@@ -249,17 +254,18 @@ def build(root, skill=SKILL_DEFAULT):
             ("gaugekit/history.py", "def save_expanded_groups(keys):\n    return list(keys)[:64]\n"),
             ("tests/test_history.py", TEST_CODE),
             (inc_dir + "02-test-cases-core.md", CASES),
-            (inc_dir + "suite.json", json.dumps(suite) + "\n"),
+            (inc_dir + "suite.json", suite_text),
+            (inc_dir + "handback-implementer.md", "# Hand-back, implementer, increment 1\n\nGREEN. Two tests pass.\n\nNot run: None.\n"),
             (inc_dir + "evidence/mutants.txt", MUTANTS),
             (inc_dir + "evidence/green.txt", "Ran 2 tests in 0.001s\n\nOK\n"),
-        ):
+        ) + (((inc_dir + "03-rulings.md", rulings),) if waiver else ()):
             toy._write(root, rel, text)
         toy._git(root, "add", "-A")
         toy._git(root, "commit", "-q", "-m", "E4 build")
         _run_stage(root, skill, "E4", cw)
 
         toy._write(root, inc_dir + "04-validation.md", VALID)
-        toy._write(root, inc_dir + "03-rulings.md", RULINGS)
+        toy._write(root, inc_dir + "03-rulings.md", rulings)
         toy._git(root, "add", "-A")
         toy._git(root, "commit", "-q", "-m", "E5 validation")
         _run_stage(root, skill, "E5", cw)

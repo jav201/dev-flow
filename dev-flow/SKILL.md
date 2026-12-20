@@ -48,34 +48,32 @@ Commit each stage's work when its line passes, the stage record and `steps.log` 
 - Form (held by lint; forms and 29148 criteria in `references/forms.md`): one `shall`, one response, "the system" subject, one EARS form, numeric pass threshold, negative control (mutant turning its test RED). Split until atomic.
 - Every failure path gets its own `If` requirement; alternatives in one condition share the response. Each outside input (file, argument, clipboard, environment) gets `If` requirements for hostile content: size, depth, control characters, paths. `E1-5` holds it; a waiver names ids, for a word naming no input (`references/forms.md`). [case: 7 BLOCKER/MAJOR were unspecified hostile input]
 - Statements name observable behaviour, never the function, file or test. Message requirements fix exact text, `<placeholders>` in a code span. Definitions hold terms and formats only; system behaviour is a requirement.
-- Examples computed by a script are committed as data, with the script. [case: lost script, 27 retyped positions off by one]
 - Before depending on an input (key, terminal feature, system call), check that it reaches the app on the target platform.
 - Done when: `--stage E1` prints PASS (ids unique across siblings and canon unless ruled at E1), scope list is written, and `03-rulings.md` records each fix to an existing requirement with its reason (splits keep `<parent>.1`, `.2`).
 
-**E2 — Prototype as a Code-Wire graph.** Goal: the design as contracts and examples, before code. Method, extractor and lint: Code-Wire v3.2+ (https://github.com/jav201/code-wire); commands: `references/tooling.md`.
-- Graph only (`graph.md`): no source stubs, marks or declarations; extractor marks only in a throwaway clone. Build the in-scope baseline graph in E1; the prototype writes only differences.
+**E2 — Prototype as a Code-Wire graph.** Goal: the design as contracts and examples, before code. Method, extractor and lint: Code-Wire v3.2+ (https://github.com/jav201/code-wire); commands: `references/tooling.md`; graph form: `references/forms.md`.
+- Graph only (`graph.md`), written as differences from the base: no source stubs, marks or declarations; extractor marks only in a throwaway clone.
 - When an earlier increment has a graph: mark a clone, extract the slice into `extract/`, rule on the list and update the graph before designing. [case: run in 0 of 12; five graphs stale]
-- Split slices over ~8 nodes by file ownership, one agent per group. Pin shared interfaces in `interfaces.md` first; agents propose changes there, never solo.
+- Group nodes by file ownership. Pin shared interfaces in `interfaces.md` first; agents propose changes there, never solo.
 - The graph's author runs the lint and fixes every line it lists; nothing is kept. [case: exit 0 in 13 of 13]
 - Done when: `--stage E2` prints PASS, and every requirement and every edit to a shared file has one owner group. [case: half a shared edit had no owner]
 
 **E3 — Code-free design review**, when the increment pins an interface another increment will use, or reads or writes outside the program. Goal: no open MAJOR or worse.
 - Design/security review, one round on graph, requirements and callers: a conductor-family reviewer and one outside every builder's family. [case: one round found 3 to 8 MAJOR]
-- An interface later increments use is reviewed against their stories in the plan. [case: a contract could not carry a later increment's fields]
-- Name builder, conductor and reviewers in `03-rulings.md` and rule on every finding. Prefer removing a feature over guarding it. One agent applies targeted edits, never a rewrite. MINOR goes to E4 as addenda.
+- Name builder, conductor and reviewers in `03-rulings.md` and rule on every finding. Prefer removing a feature over guarding it. One agent applies targeted edits, never a rewrite.
 - Done when: `--stage E3` prints PASS, and each MAJOR's ruling is visible in the graph or the requirements diff.
 
 **E4 — Build ∥ test design.** Goal: the approved graph as code, proven by independent tests.
-- Launch an implementer and a tester per file group, a tester for the black-box ATs across groups, then an integrator. Tests reach private seams inside the test body, so each node fails RED on base by itself. [case: 26 of 26 RED files were import errors]
+- Launch an implementer and a tester per file group, a tester for the black-box ATs across groups, then an integrator.
 - A worker's summary is a self-report: before GREEN, re-read the diff and run the stage line (suite and trace).
 - After GREEN, a mechanical worker runs all E1 negative controls on a tree copy via `scripts/mutant_runner_template.py`; any survivor or timeout is a finding. [case: 12 of 32 final MAJOR were tests that could not fail]
 - Done when: `--stage E4` prints PASS, and RED on base is shown for each fix and each behaviour that exists on base.
 
 **E5 — Validate the change.** Goal: the change proven and reviewed; regression is the batch end's.
-- Run new/changed requirement tests, changed tests, and repo law guards (project-wide source scans named in `CLAUDE.md`/`AGENTS.md`).
-- Code/security review, one pass, reviewers as at E3; `03-rulings.md` names builder, conductor, reviewers and rulings. Fix BLOCKER/MAJOR in the increment, test first; re-review only interface fixes; MINOR to backlog.
-- Write ~1-page `04-validation.md`, committed with its evidence before the stage line; never paste trace output (the line carries it).
-- Done when: `--stage E5` prints PASS, no MAJOR or worse is open and real captures exist if the UI changed.
+- Three checks: guards (`.dev-flow/guards.json`), importer test files (`file_argv`), Removed and Removed guard lines; hand-backs with Not run lines carried.
+- Code/security review, one pass, reviewers as at E3; `03-rulings.md` names builder, conductor, reviewers, rulings. Fix BLOCKER/MAJOR in the increment, test first; re-review only interface fixes; MINOR to backlog.
+- Write ~1-page `04-validation.md`, committed with its evidence before the stage line; never paste trace output.
+- Done when: `--stage E5` prints PASS, no MAJOR or worse is open; real captures exist if the UI changed.
 
 **Batch end.** Goal: a whole batch the operator can judge.
 - Run the full suite once in sequential chunks. Each failure gets a RED-first fix logged in `05-corrections.md` (cause, requirement, files); never weaken a law guard.

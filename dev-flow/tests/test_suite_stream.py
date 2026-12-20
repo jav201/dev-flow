@@ -29,7 +29,8 @@ GREEN_FILE = "import unittest\n\nclass T(unittest.TestCase):\n    def test_a(sel
 
 def writes(**streams):
     """A command that writes the given text to each named stream (stdout=..., stderr=...), stdout flushed first."""
-    code = "import sys\n" + "".join(f"sys.{k}.write({v!r}); sys.{k}.flush()\n" for k, v in streams.items())
+    # one line: an argument holding a newline is refused (control characters of argv, ruling R2)
+    code = "import sys; " + "; ".join(f"sys.{k}.write({v!r}); sys.{k}.flush()" for k, v in streams.items())
     return [PY, "-c", code]
 
 
@@ -170,6 +171,45 @@ class SuiteFileGrammar(StreamBase):
                     accepted.add((form, stream))
         self.assertEqual(accepted, {("unittest", "stdout"), ("unittest", "stderr"), ("pytest", "stdout"),
                                     ("line", "stdout"), ("line", "stderr")})
+
+    def test_the_key_file_argv_is_allowed_and_never_run_by_the_suite_check(self):
+        """a fourth key `file_argv` with one placeholder is read; the suite check runs `argv` only."""
+        other = os.path.join(self.root, "file-argv-ran.txt")
+        file_argv = [PY, "-c", f"open({other!r}, 'w').write('x')", "{file}"]
+        self.put("inc-1", {"argv": [PY, "-c", "print('TESTS 1')"], "form": "line", "stream": "stdout", "file_argv": file_argv})
+        code, out = self.run_sc(".dev-flow/inc-1")
+        self.assertEqual(code, 0, out)
+        self.assertFalse(os.path.exists(other), "the suite check ran file_argv")
+        got, err = suite_check.read_suite(os.path.join(self.root, ".dev-flow", "inc-1", "suite.json"))
+        self.assertEqual((got, err), (([PY, "-c", "print('TESTS 1')"], "line", "stdout"), ""))
+
+    def test_a_file_argv_out_of_form_is_a_gap_and_nothing_runs(self):
+        """a list of non-empty strings with no control character and one placeholder, written once, or it is refused."""
+        cmd = self.marker_cmd()
+        for bad in ("{file}", [], [PY, ""], [PY, "-m", "unittest"], [PY, "{file}", "{file}"], [PY, "{file}", "{path}"],
+                    [PY, "bad\x07{file}"], [PY, "{file}\x7f"], [PY, None, "{file}"], None):
+            with self.subTest(file_argv=repr(bad)):
+                self.refused({"argv": cmd, "form": "line", "stream": "stdout", "file_argv": bad},
+                             '"file_argv" must be a list of non-empty strings with no control character and one placeholder')
+                self.assertFalse(os.path.exists(self.marker))
+
+    def test_a_file_argv_with_path_is_in_form_and_the_key_set_message_names_it(self):
+        """`{path}` is the other placeholder; a third key is refused with the old text first, then the file_argv clause."""
+        self.put("inc-1", {"argv": [PY], "form": "line", "stream": "stdout", "file_argv": [PY, "-m", "unittest", "{path}"]})
+        got, err = suite_check.read_suite(os.path.join(self.root, ".dev-flow", "inc-1", "suite.json"))
+        self.assertEqual(err, "")
+        self.refused({"argv": self.marker_cmd(), "form": "line", "stream": "stdout", "note": "x"},
+                     'exactly the keys "argv", "form" and "stream", and the key "file_argv" if any')
+
+    def test_a_control_character_in_an_argv_item_is_a_gap_and_a_c1_character_is_not(self):
+        """Ruling R2: U+0000 to U+001F and U+007F in `argv` are refused; U+0085 passes."""
+        for ch in ("\x01", "\x1f", "\x7f", "\n"):
+            with self.subTest(ch=repr(ch)):
+                self.refused({"argv": [PY, "-c", "x" + ch], "form": "line", "stream": "stdout"},
+                             '"argv" must be a list of one or more non-empty strings with no control character')
+        self.put("inc-1", {"argv": [PY, "x\x85"], "form": "line", "stream": "stdout"})
+        got, err = suite_check.read_suite(os.path.join(self.root, ".dev-flow", "inc-1", "suite.json"))
+        self.assertEqual(err, "")
 
     def test_a_bom_before_the_object_is_still_refused(self):
         """DF-1 (kept limit): a UTF-8 BOM is `is not UTF-8 JSON`."""

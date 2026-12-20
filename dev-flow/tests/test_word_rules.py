@@ -4,7 +4,7 @@ regexes that read form, not words. Anything else fails, a regex this test does n
 Three forms hold the list shut: (a) an entry is keyed `<module file>:<receiver>` and excuses calls in its own module only;
 (b) a regex method that is not called on the spot (`f = SHALL_RE.search`, `map(SHALL_RE.match, xs)`) is an offence,
 whatever its receiver; (c) a `split` call is a string's only with no positional argument or a string literal as its first
-one, every other `split` call needs a STRUCTURAL receiver (so `rx = SHALL_RE; rx.split(t)` fails). Out of reach, and said
+one (a bytes literal too), every other `split` call needs a STRUCTURAL receiver (so `rx = SHALL_RE; rx.split(t)` fails). Out of reach, and said
 so: `getattr(rx, "search")`, a regex built at call time, and values that came from readings(...) (they get no exemption:
 every word regex goes through the two helpers). To cover another module, add its file name to MODULES (and the structural
 regexes it calls to STRUCTURAL, each with its reason)."""
@@ -13,7 +13,8 @@ import os
 import unittest
 
 SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts")
-MODULES = ("req_parse.py", "req_lint.py", "valid_check.py", "plan_check.py", "hostile.py", "rulings_check.py")
+MODULES = ("req_parse.py", "req_lint.py", "valid_check.py", "plan_check.py", "hostile.py", "rulings_check.py", "scan_rules.py",
+           "kept_rules.py", "handback_check.py", "handback_lines.py", "evidence_check.py")
 METHODS = {"search", "match", "fullmatch", "findall", "finditer", "sub", "split"}
 STRUCTURAL = {
     "req_parse.py:T.ID_RE": "the form of a requirement, story or test id, read as trace_check reads it",
@@ -32,6 +33,17 @@ STRUCTURAL = {
     "valid_check.py:CLOSING_RE": "the closing #s of a heading line, a form",
     "valid_check.py:NUMBER_RE": "the number at the very start of a heading title, a form",
     "valid_check.py:HEAD_BAD_RE": "the characters a heading line may hold (printable ASCII, no markup character), a form",
+    "scan_rules.py:HOME_RE": "the shapes of an account home path in the raw bytes of a judged file, which is no markup record; a reading would change what a commit holds",
+    "scan_rules.py:CTRL_RE": "the control characters of the closed CTRL set in the raw bytes of a judged file, which is no markup record",
+    "scan_rules.py:ESCAPED_RE": "the lone surrogates that stand for the invalid bytes of a judged file after one decode, which is no markup record",
+    "scan_rules.py:WAIVER_RE": "the form of the waiver line, whose path is a code span that a reading would erase; the reason words go through readings",
+    "kept_rules.py:form": "the form of a Removed or Removed guard line, whose name is a code span a reading would erase; the reason words go through readings",
+    "kept_rules.py:NAME_RE": "the form of a guard name, a closed set of characters, no word",
+    "kept_rules.py:CONTROL_RE": "the control characters U+0000 to U+001F and U+007F in an argument, a form",
+    "kept_rules.py:SLASH_RE": "the path separators in a string that names a file, a form",
+    "handback_check.py:NAME_RE": "the form of a hand-back file name, a closed set of characters, no word",
+    "evidence_check.py:WORD_RE": "the letter runs of a file name, which is no markup record; a reading would change the name",
+    "scan_rules.py:mask_rx": "the masking spans of one escaped deny pattern in a printed path or reason; it decides no finding",
 }
 
 
@@ -45,11 +57,11 @@ def regex_names(tree):
 
 
 def is_string_split(node, known):
-    """(c): a `split` of a string has no positional argument or a string literal first, and its receiver is no regex."""
+    """(c): a `split` of a string or of bytes has no positional argument or a string or bytes literal first, and its receiver is no regex."""
     receiver = ast.unparse(node.func.value)
     if receiver in known or receiver == "re" or receiver.endswith("_RE"):
         return False
-    return not node.args or (isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str))
+    return not node.args or (isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, (str, bytes)))
 
 
 def regex_calls(source):
@@ -100,7 +112,7 @@ class WordRules(unittest.TestCase):
         for src in bad:
             with self.subTest(src=src):
                 self.assertTrue(offences(src, "req_parse.py"))
-        good = "M.forbids(SHALL_RE, t)\nM.needs(SYS_RE, t)\nT.ID_RE.findall(t)\nt.split()\n'a b'.split(' ')\n"
+        good = "M.forbids(SHALL_RE, t)\nM.needs(SYS_RE, t)\nT.ID_RE.findall(t)\nt.split()\n'a b'.split(' ')\ndata.split(b'\\n')\n"
         self.assertEqual(offences(good, "req_parse.py"), [])
 
     def test_p4a_an_entry_excuses_its_own_module_only(self):
@@ -123,11 +135,11 @@ class WordRules(unittest.TestCase):
 
     def test_p4c_split_is_a_strings_only_with_no_argument_or_a_literal(self):
         """P-4(c): `rx = SHALL_RE; rx.split(t)` and `t.split(sep)` need a STRUCTURAL receiver and fail; `t.split()`,
-        `t.split(' ')`, `t.split(maxsplit=1)` and a STRUCTURAL regex's split are not offences."""
+        `t.split(' ')`, `data.split(b'\\n')`, `t.split(maxsplit=1)` and a STRUCTURAL regex's split are not offences."""
         for src in ("rx = SHALL_RE\nrx.split(t)\n", "t.split(sep)\n", "SHALL_RE.split(' ')\n", "t.split(f' {x}')\n"):
             with self.subTest(src=src):
                 self.assertTrue(offences(src, "req_parse.py"))
-        for src in ("t.split()\n", "t.split(' ')\n", "t.split(maxsplit=1)\n", "SEP_RE.split(t)\n"):
+        for src in ("t.split()\n", "t.split(' ')\n", "data.split(b'\\n')\n", "t.split(maxsplit=1)\n", "SEP_RE.split(t)\n"):
             with self.subTest(src=src):
                 self.assertEqual(offences(src, "req_parse.py"), [])
 

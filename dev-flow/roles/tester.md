@@ -15,11 +15,13 @@ The AT tester writes `02-test-cases-AT.md`, and its id patterns are the HLRs its
    an entry point no product route calls make it partial.
 4. Patch the operator's real state (clipboard, home folder, recent files); never touch it.
    [case: three tests wrote the real clipboard]
-5. When the behaviour exists on base, show the test RED there; when the module does not, skip RED: an import
-   error proves nothing.
+5. When the behaviour exists on base, show the test RED there, reaching private seams inside the test body so
+   each node fails by itself; when the module does not, skip RED: an import error proves nothing.
+   [case: 26 of 26 RED files were import errors]
 6. With an editable install, `python -m pytest` imports from the cwd first. Run RED with the base tree as cwd
    and GREEN with the worktree, and print the package's `__file__` at the top of every transcript.
 7. Hand back with the pasted output of this command, run from the repository root,
    `python3 <skill folder>/scripts/trace_check.py --req <requirements file> --tests tests --ids <your id patterns>`,
    the RED transcript on base for each requirement whose behaviour exists there, with the package's
    `__file__` printed at its top, and one line per gap left open. Without them the hand-back is not done.
+   End the hand-back with one line `Not run: <item>` per item you did not run, or `Not run: None.`, each at column 0.

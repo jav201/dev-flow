@@ -3,6 +3,8 @@
 import eval_states as E
 import eval_texts as T
 import os
+import subprocess
+import sys
 import tempfile
 import toy
 import unittest
@@ -60,7 +62,11 @@ class Worker(Chain, Built):
 
     def test_folder_that_is_no_repository_exits_2(self):
         with tempfile.TemporaryDirectory() as tmp:
-            self.assertEqual(self.check(tmp), 2)
+            # git stops its search at the parent of the folder, so the result holds whatever the temporary folder is inside
+            env = toy.isolated_env(PYTHONDONTWRITEBYTECODE="1", GIT_CEILING_DIRECTORIES=os.path.dirname(os.path.realpath(tmp)))
+            p = subprocess.run([sys.executable, CLI, "commit-check", tmp], capture_output=True, text=True, encoding="utf-8", env=env)
+            self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+            self.assertEqual((p.stdout + p.stderr).splitlines()[-1].rsplit(" \u00b7 ", 1)[1], "undecided")
 
     def test_repository_with_no_commit_exits_2(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -40,7 +40,7 @@ PASS, no open finding.
 
 ## Not run
 
-The hardware panel was not exercised.
+the hardware panel was not exercised (no panel on this machine).
 """
 
 
@@ -196,8 +196,9 @@ class FillResults(Chain, Built):
 
 class Late(Chain, Built):
     state = "late-validation-record"
-    RECORDS, PRESSED, FAILS = THROUGH_E3 + ("E4-inc-2.json",), "E5", None
-    MISSING = "{batch}/{inc}/04-validation.md"
+    # the input of E5 is the increment folder, so a missing record no longer stops the stage before its checks: the three that read it
+    # fail, and so does the tree check, which lists the evidence the state's own ignore rule hides (the case presses that rule)
+    RECORDS, PRESSED, FAILS = THROUGH_E3 + ("E4-inc-2.json",), "E5", {"E5-trace", "E5-valid", "E5-handbacks", "E5-tree"}
     EVID = (".dev-flow/inc-2/evidence/green.log", ".dev-flow/inc-2/evidence/mutants.txt")
 
     def test_green_with_no_record_and_clean_status(self):
