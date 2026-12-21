@@ -21,10 +21,10 @@ SKILL = toy_full.SKILL
 SUITE = f"{BATCH}/{INC}/suite.json"
 RULINGS = f"{BATCH}/{INC}/03-rulings.md"
 SCAN_ARGV = ["{python}", "-I", "-B", "{skill}/scripts/scan_check.py", "--batch", "{batch}"]
-IDS = {"E4": ["E4-suite", "E4-trace", "E4-cases", "E4-mutants", "E4-scan"],
-       "E5": ["E5-suite", "E5-req-lint", "E5-trace", "E5-valid", "E5-cases", "E5-rulings", "E5-scan",
+IDS = {"E4": ["E4-suite", "E4-trace", "E4-cases", "E4-mutants", "E4-scan", "E4-comments"],
+       "E5": ["E5-suite", "E5-req-lint", "E5-trace", "E5-valid", "E5-cases", "E5-rulings", "E5-comments", "E5-scan",
               "E5-guards", "E5-tests", "E5-handbacks", "E5-evidence", "E5-tree"],
-       "END": ["END-suite", "END-records", "END-trace", "END-canon", "END-scan", "END-tree"]}
+       "END": ["END-suite", "END-records", "END-trace", "END-canon", "END-comments", "END-scan", "END-tree"]}
 PRIOR = {"E4": ("E0", "E1", "E2"), "E5": ("E0", "E1", "E2", "E4"), "END": ("E0", "E1", "E2", "E3", "E4", "E5")}
 WAIVER_FORM = re.compile(r"^Scan: HOME `([^`]+)` \(([1-9][0-9]*)\) \u2014 (.+)\.$")
 
@@ -146,7 +146,7 @@ class Chain(unittest.TestCase):
         """R-H060-020/8: the same finding with its exact waiver in the rulings record of the listed increment passes E4 and is counted."""
         code, out, err = self.with_note_and_waiver(1)
         self.assertEqual((code, err), (0, ""), out)
-        self.assertRegex(out.splitlines()[-1], rf"waived {toy_suite_waived() + 1} · after E2 · PASS$")
+        self.assertRegex(out.splitlines()[-1], rf"waived {toy_suite_waived() + 1} · py_files 0 · comments 0 · comments_allowed 0 · comments_ruled 0 · after E2 · PASS$")
 
     def test_a_waiver_with_the_wrong_count_fails_the_stage_on_its_scan_check_alone(self):
         """R-H060-020/9: a waiver that covers 2 findings of a file holding 1 keeps the finding and fails the scan, not the suite."""

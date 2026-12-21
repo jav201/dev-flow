@@ -243,6 +243,20 @@
       "--batch",
       "{batch}"
      ]
+    },
+    {
+     "id": "E4-comments",
+     "proves": "every added, untracked non-ignored, or deleted-then-untracked Python source file (.py) under {src} since the batch base (the parent of the first commit adding the batch plan, read from the repository top level; all lines judged, including renamed files counted as added under --no-renames) and the added lines of every modified tracked .py file under {src} hold no comment outside the closed allowlist (line-1 POSIX shebang, line-1..2 PEP 263 cookie, line-1..10 SPDX or year-anchored copyright/license header, or pure requirement-tag comment free of control, format and line-separator characters) and no unruled tool pragma from the seven closed families (NOQA, TYPE_IGNORE, PRAGMA, FMT, PYLINT, PYRIGHT, NOSEC), apart from tool pragmas waived by an exact-count Comment: <KIND> line in the 03-rulings.md of a listed increment (disallowed comments have no waiver); every judged .py file is a regular UTF-8 file of at most 1048576 bytes with no NUL byte, no bare CR and clean Python tokenization (no ERRORTOKEN or unrecognized OP); every Comment: line is in form with a canonical relative path, no duplicate (kind, path) ruling and an exact matching count; not judged: non-Python files, .pyi or extensionless files, untouched pre-existing lines of modified files (including comments made live only by deleting surrounding delimiters), and docstrings",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/comments_check.py",
+      "--batch",
+      "{batch}",
+      "--src",
+      "{src}"
+     ]
     }
    ]
   },
@@ -340,6 +354,20 @@
       "--stage",
       "E5",
       "{batch}/{inc}"
+     ]
+    },
+    {
+     "id": "E5-comments",
+     "proves": "the comments check of E4 runs again before stage E5 is judged, so any Python source comment or Comment: ruling added or edited after E4 is judged: every added, untracked non-ignored, or deleted-then-untracked .py file under {src} since the batch base (all lines, including renamed files counted as added under --no-renames) and the added lines of every modified tracked .py file under {src} hold no comment outside the closed allowlist and no unruled tool pragma from the seven closed families (NOQA, TYPE_IGNORE, PRAGMA, FMT, PYLINT, PYRIGHT, NOSEC), with every Comment: ruling in 03-rulings.md in form, unique per (kind, path) and matching the exact pragma count (disallowed comments have no waiver); not judged: non-Python files, .pyi or extensionless files, untouched pre-existing lines of modified files, and docstrings",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/comments_check.py",
+      "--batch",
+      "{batch}",
+      "--src",
+      "{src}"
      ]
     },
     {
@@ -514,6 +542,20 @@
       "{canon}",
       "--batch",
       "{batch}"
+     ]
+    },
+    {
+     "id": "END-comments",
+     "proves": "the comments check runs once more over the whole batch at its end, so a Comment: ruling whose pragma count drifted after E5 fails: every added, untracked non-ignored, or deleted-then-untracked .py file under {src} since the batch base (all lines, including renamed files counted as added under --no-renames) and the added lines of every modified tracked .py file under {src} hold no comment outside the closed allowlist and no unruled tool pragma from the seven closed families (NOQA, TYPE_IGNORE, PRAGMA, FMT, PYLINT, PYRIGHT, NOSEC), with every Comment: ruling in 03-rulings.md in form, unique per (kind, path) and matching the exact pragma count (disallowed comments have no waiver); not judged: non-Python files, .pyi or extensionless files, untouched pre-existing lines of modified files, and docstrings",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/comments_check.py",
+      "--batch",
+      "{batch}",
+      "--src",
+      "{src}"
      ]
     },
     {

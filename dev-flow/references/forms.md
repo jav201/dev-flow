@@ -122,6 +122,8 @@ Table columns: `Id` (`F-<n>` for a review finding, the requirement id with optio
 
 A scan finding that cannot be removed is waived here, in the record of an increment the plan lists (`scripts/scan_check.py`, E4, E5 and END): a plain-text line at column 0, outside fences and tables, ``Scan: <RULE> `<path>` (<n>) — <reason>.`` `<RULE>` is HOME, UTF8, FFFD, CTRL, EOL or SIZE (DENY has no waiver); `<path>` is the exact repository-relative path, no glob; `<n>` is how many findings of that rule the file holds, printed or not (1 for EOL and SIZE), with no leading zero; the reason holds at least 3 alphabetic words, is no placeholder and ends in a period. The scan fails on a `Scan:` line in any other shape (indented, in a list or a quote, any letter case), on a waiver that matches no finding and on a wrong count. `rulings_check.py` passes such a line without judging it.
 
+A tool pragma in a judged Python source file under the source folder is ruled here, in the record of an increment the plan lists (`scripts/comments_check.py`, E4, E5 and END): a plain-text line at column 0, outside fences and tables, ``Comment: <KIND> `<path>` (<n>) — <reason>.`` `<KIND>` is one of the seven closed pragma families (`NOQA`, `TYPE_IGNORE`, `PRAGMA`, `FMT`, `PYLINT`, `PYRIGHT`, `NOSEC`); `<path>` is the canonical repository-relative forward-slash path (non-empty, no leading `/`, `\`, `..`, `*`, `?`, `[`, `.` or `./`); `<n>` is the exact count of judged tool-pragma findings of `<KIND>` in that file with no leading zero; the reason holds at least 3 alphabetic words in both markup readings, is no placeholder and ends in a period. At most one `Comment:` ruling per `(kind, path)` is allowed across the batch. Disallowed comments (prose, TODO, commented-out code, control or bidirectional characters, chained pragmas) have no ruling route. The check fails on a `Comment:` line in any other shape (indented, in a list or a quote, any letter case), on a duplicate `(kind, path)` ruling, on a ruling matching zero pragmas of `<KIND>` and on a wrong count. `rulings_check.py` passes such a line without judging it.
+
 ```markdown
 # Rulings, increment 1
 
@@ -136,6 +138,8 @@ E3 reviewer: design-security (claude-opus-5-5)
 E5 reviewer: code-security (claude-opus-5-5)
 
 Scan: HOME `docs/routes.md` (2) — the web routes name example folders on purpose.
+
+Comment: NOQA `gaugekit/dial.py` (1) — sibling import follows local path setup.
 
 | Id | Stage | Severity | Ruling | Where |
 |---|---|---|---|---|

@@ -233,8 +233,8 @@ class Runner(Toy, unittest.TestCase):
         code, out, _ = self.runner("--list")
         self.assertEqual(code, 0, out)
         self.assertRegex(out, r"(?m)^E1\t.*\t4 check\(s\)$")
-        self.assertRegex(out, r"(?m)^E5\t.*\t12 check\(s\)$")
-        self.assertRegex(out, r"(?m)^END\t.*\t6 check\(s\)$")
+        self.assertRegex(out, r"(?m)^E5\t.*\t13 check\(s\)$")
+        self.assertRegex(out, r"(?m)^END\t.*\t7 check\(s\)$")
 
     def test_argv_scripts_exist(self):
         """F5: a checks.json argv naming a script that is not in the folder would be a check that never ran."""
@@ -247,10 +247,10 @@ class Runner(Toy, unittest.TestCase):
                 self.assertTrue(os.path.isfile(os.path.join(SKILL, a[len("{skill}/"):])))
 
     def test_e5_through_runner_passes(self):
-        """F5 / E5-3, F-R2, F-T4, R-TAN-004: the shipped surface runs the twelve E5 checks and reports PASS with the combined counts including rulings."""
+        """F5 / E5-3, F-R2, F-T4, R-TAN-004: the shipped surface runs the thirteen E5 checks and reports PASS with the combined counts including rulings."""
         code, out, _ = self.stage("E5")
         self.assertEqual(code, 0, out)
-        self.assertRegex(out.splitlines()[-1], r"^dev-flow E5 inc-1 Validate · checks 12 ran · 12 pass · 0 fail · tests 2 · skipped 0 · expected 0 · us 2 · req 5 · ears 5 · slice 3 · warnings 0 · links 5 · gaps 0 · sections 5 · evidence \d+ · cases 5 · findings 0 · major 0 · ruled 0 · scanned \d+ · patterns 0 · waived " + str(toy_suite_waived()) + " · guards 0 · guard_tests 0 · guards_removed 0 · changed 2 · importers 1 · importer_tests 2 · tests_removed 0 · unparsed 0 · handbacks 1 · not_run 1 · evidence_files \\d+ · pass_named 1 · failed_runs 0 · uncommitted 0 · allowed 0 · after E4 · PASS$")
+        self.assertRegex(out.splitlines()[-1], r"^dev-flow E5 inc-1 Validate · checks 13 ran · 13 pass · 0 fail · tests 2 · skipped 0 · expected 0 · us 2 · req 5 · ears 5 · slice 3 · warnings 0 · links 5 · gaps 0 · sections 5 · evidence \d+ · cases 5 · findings 0 · major 0 · ruled 0 · py_files 0 · comments 0 · comments_allowed 0 · comments_ruled 0 · scanned \d+ · patterns 0 · waived " + str(toy_suite_waived()) + " · guards 0 · guard_tests 0 · guards_removed 0 · changed 2 · importers 1 · importer_tests 2 · tests_removed 0 · unparsed 0 · handbacks 1 · not_run 1 · evidence_files \\d+ · pass_named 1 · failed_runs 0 · uncommitted 0 · allowed 0 · after E4 · PASS$")
 
     def test_e5_through_runner_fails_without_not_run(self):
         """E5-3 / F21: a record without its Not run section turns the runner's last line to FAIL and shows the VALID line."""

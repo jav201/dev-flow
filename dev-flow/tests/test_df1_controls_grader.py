@@ -138,7 +138,7 @@ class ReadsHistoryAsItIs(Grade):
     def test_a_build_change_followed_by_a_rerun_of_the_stage_passes(self):
         """Honest input: the build is tidied, E4 is run again by the runner, and both are committed: the new record is the last."""
         dest = self.copy()
-        self.write(dest, ALARM, self.read(dest, ALARM) + "\n# tidy\n")
+        self.write(dest, ALARM, self.read(dest, ALARM) + "\nTIDY = True\n")
         self.commit(dest, "tidy")
         code, out = TE.stage_line(dest, self.info, "E4")
         self.assertEqual(code, 0, out)

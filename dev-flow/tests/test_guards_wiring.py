@@ -101,7 +101,7 @@ class Stage(GuardsRepo):
         self.assertEqual([r["id"] for r in ran][-6:], ["E5-scan"] + NEW + LATER)
         for result in ran[-5:-2]:
             self.assertEqual((result["exit"], result["passed"]), (0, True), (result, out))
-        self.assertIn("checks 12 ran", out)
+        self.assertIn("checks 13 ran", out)
         for key in ("guards", "guard_tests", "guards_removed", "changed", "importers", "importer_tests", "tests_removed", "handbacks",
                     "not_run"):
             self.assertIn(f" {DOT} {key} ", out)
@@ -121,7 +121,7 @@ class Stage(GuardsRepo):
         self.assertFalse(os.path.exists(os.path.join(self.root, BATCH, "guards.json")))
         _, out = self.run_stage()
         self.assertNotIn(f" {DOT} input ", out)
-        self.assertIn("checks 12 ran", out)
+        self.assertIn("checks 13 ran", out)
 
     def mini_skill(self, check_argv):
         """A skill folder whose stage E5 declares the real inputs of stage E5 and one check; -> its path."""

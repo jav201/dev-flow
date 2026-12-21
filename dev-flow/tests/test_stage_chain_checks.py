@@ -166,7 +166,7 @@ class OptionsReachTheChecks(Base):
         with open(os.path.join(self.root, "alt-batch", "inc-1", "01-requirements.md"), "a", encoding="utf-8", newline="\n") as f:
             f.write("\nA note that makes the copy differ by one line.\n")
         with open(os.path.join(self.root, "gaugekit", "dial.py"), "a", encoding="utf-8", newline="\n") as f:
-            f.write("# the slice needs one changed source file after the copied requirements\n")
+            f.write("SLICE_TOUCHED = True\n")
         for argv in (git + ["add", "-A"], git + ["commit", "-q", "-m", "another batch folder"]):
             subprocess.run(argv, cwd=self.root, capture_output=True, text=True, encoding="utf-8", env=toy_full.toy.isolated_env(), check=True)
         self.t = dict(self.t, batch="alt-batch")

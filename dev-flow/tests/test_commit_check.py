@@ -64,7 +64,7 @@ class CommitRecord(TE.Built):
     def test_a_failed_record_edited_to_pass_fails_on_the_seal(self):
         """The record of a failed stage, its result turned to PASS by hand, no longer matches what the runner sealed."""
         dest = self.copy()
-        self.edit(dest, self.RECORD, "5 pass \\u00b7 0 fail", "4 pass \\u00b7 1 fail")
+        self.edit(dest, self.RECORD, "6 pass \\u00b7 0 fail", "5 pass \\u00b7 1 fail")
         E.commit(dest, "record edited")
         self.refused(dest)
 
