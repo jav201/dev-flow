@@ -184,7 +184,7 @@ class DocumentationAndCap(unittest.TestCase):
             with self.subTest(limit=name):
                 self.assertRegex(limits_sec, pattern)
 
-        size = len(Path(SKILL, "SKILL.md").read_bytes())
+        size = len(Path(SKILL, "SKILL.md").read_bytes().replace(b"\r\n", b"\n"))
         self.assertLessEqual(size, 9504, f"SKILL.md is {size} bytes, limit is 9504 (L12)")
 
 
