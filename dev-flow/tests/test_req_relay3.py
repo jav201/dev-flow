@@ -84,8 +84,8 @@ class Stages(S.Toy, unittest.TestCase):
 
     def assert_e5_checks_pass(self, out):
         """The requirements were edited after E4 ran, so the record of E4 no longer binds them and the stage fails on `requires E4`
-        (DF-2); what the twin shows is that none of E5's own twelve checks fails."""
-        self.assertIn("checks 12 ran \u00b7 12 pass \u00b7 0 fail", out.splitlines()[-1])
+        (DF-2); what the twin shows is that none of E5's own thirteen checks fails."""
+        self.assertIn("checks 13 ran \u00b7 13 pass \u00b7 0 fail", out.splitlines()[-1])
         self.assertNotRegex(out, r"(?m)^FAIL E5-")
 
     def run_e5(self, text):

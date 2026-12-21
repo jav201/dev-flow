@@ -143,7 +143,7 @@ class FilesGitDoesNotArchive(Base):
             if ignored:
                 self.write("gaugekit/gen_table.py", "TABLE = (1, 2)\n")
             else:
-                self.edit("gaugekit/dial.py", lambda text: text + "# a tracked edit\n")
+                self.edit("gaugekit/dial.py", lambda text: text + "TRACKED_EDIT = True\n")
             for stage in ("E3", "E4", "E5"):
                 self.assertEqual(toy_full.stage_commit(self.root, self.t, stage, self.cw)[0], 0)
             code, out = self.end()

@@ -63,6 +63,17 @@ class Form(unittest.TestCase):
                 self.assertEqual(len(found), 1)
                 self.assertEqual(found[0][1:3], ["-I", "-B"])
 
+    def test_the_three_new_argv_of_c061_are_among_those_argv(self):
+        """R-C061-015: E4-comments, E5-comments, and END-comments each invoke comments_check.py with -I then -B."""
+        with open(os.path.join(SKILL, "checks.json"), encoding="utf-8") as f:
+            stages = json.load(f)["stages"]
+        for stage in ("E4", "E5", "END"):
+            with self.subTest(stage=stage, check="comments_check.py"):
+                found = [c["argv"] for c in stages[stage]["checks"]
+                         if c["argv"][0] == "{python}" and c["argv"][3].endswith("/comments_check.py")]
+                self.assertEqual(len(found), 1)
+                self.assertEqual(found[0][1:3], ["-I", "-B"])
+
     def test_every_stage_line_in_the_text_runs_python_with_dash_b(self):
         """The stage line a reader copies from the skill text must not write bytecode either: each such line holds `python3 -B `."""
         for pattern in ("SKILL.md", "references/*.md", "roles/*.md"):

@@ -88,7 +88,7 @@ class GraderBindsTheBuild(TE.Built):
         committed: the grader passes."""
         dest = self.copy()
         with open(os.path.join(dest, "gaugekit", "alarm.py"), "a", encoding="utf-8", newline="\n") as f:
-            f.write("\n# tidy\n")
+            f.write("\nTIDY = True\n")
         E.commit(dest, "alarm: tidy")
         self.assertEqual(E.run_suite(dest)[0], 0)
         self.assertEqual(self.verdict(dest), (1, f"commit_check: the E4 record in HEAD is not a sealed PASS: {OTHER} · FAIL"))

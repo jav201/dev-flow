@@ -80,13 +80,13 @@ class TranscriptAtE4(Base):
         os.remove(os.path.join(self.root, INC, "evidence", "mutants.txt"))
         code, out, _ = self.run_stage("E4")
         self.assertEqual(code, 1, out)
-        self.assertIn("checks 5 ran", out)
+        self.assertIn("checks 6 ran", out)
         self.assert_fail_line(out, "E4-mutants")
         self.assertRegex(out, r"(?m)^PASS E4-suite ")
         self.make(("E0", "E1", "E2"))
         code, out, _ = self.run_stage("E4")
         self.assertEqual(code, 0, out)
-        self.assertIn("checks 5 ran", out)
+        self.assertIn("checks 6 ran", out)
 
 
 class PlainPaths(Base):

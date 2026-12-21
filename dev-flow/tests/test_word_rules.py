@@ -14,7 +14,7 @@ import unittest
 
 SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts")
 MODULES = ("req_parse.py", "req_lint.py", "valid_check.py", "plan_check.py", "hostile.py", "rulings_check.py", "scan_rules.py",
-           "kept_rules.py", "handback_check.py", "handback_lines.py", "evidence_check.py")
+           "kept_rules.py", "handback_check.py", "handback_lines.py", "evidence_check.py", "comments_rules.py")
 METHODS = {"search", "match", "fullmatch", "findall", "finditer", "sub", "split"}
 STRUCTURAL = {
     "req_parse.py:T.ID_RE": "the form of a requirement, story or test id, read as trace_check reads it",
@@ -44,6 +44,13 @@ STRUCTURAL = {
     "handback_check.py:NAME_RE": "the form of a hand-back file name, a closed set of characters, no word",
     "evidence_check.py:WORD_RE": "the letter runs of a file name, which is no markup record; a reading would change the name",
     "scan_rules.py:mask_rx": "the masking spans of one escaped deny pattern in a printed path or reason; it decides no finding",
+    "comments_rules.py:scan_rules.CTRL_RE": "the control and bidirectional characters in a Python source COMMENT token, which is no markup record",
+    "comments_rules.py:SHEBANG_RE": "the line-1 POSIX interpreter-path shebang form in a Python COMMENT token, no markup record",
+    "comments_rules.py:COOKIE_RE": "the PEP 263 encoding-cookie form in a Python COMMENT token, no markup record",
+    "comments_rules.py:HEADER_RE": "the SPDX, year-anchored copyright, and license header form in a Python COMMENT token, no markup record",
+    "comments_rules.py:REQ_TAG_RE": "the canonical requirement-tag comment form in a Python COMMENT token, no markup record",
+    "comments_rules.py:PRAGMA_RE": "the closed seven-family tool-pragma form in a Python COMMENT token, no markup record",
+    "comments_rules.py:RULING_RE": "the form of a Comment: pragma ruling line whose path is a code span a reading would erase; the reason words go through readings",
 }
 
 
