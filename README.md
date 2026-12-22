@@ -213,4 +213,4 @@ Open an issue with the *reader report* template and say where the skill made you
 
 ## License
 
-Copyright 2026 username_subject. Licensed under the Apache License, Version 2.0 (see `LICENSE` and `NOTICE`).
+Copyright 2026 José Javier Granados Hernández. Licensed under the Apache License, Version 2.0 (see `LICENSE` and `NOTICE`).
