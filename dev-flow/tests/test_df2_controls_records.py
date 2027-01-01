@@ -76,11 +76,11 @@ class CommitWithoutTheSourceFolder(EndFixture):
         whole = git(self.root, "rev-parse", "HEAD").stdout.strip()
         toy._git(self.root, "rm", "-rq", "gaugekit", "tests")
         toy._git(self.root, "commit", "-q", "-m", "plan before the build")
-        for stage in ("E0", "E1"):
+        for stage in ("E0", "E1", "E2", "E3"):
             self.assertEqual(toy_full.stage_commit(self.root, t, stage, toy_full.standin())[0], 0)
         toy._git(self.root, "checkout", "-q", whole, "--", "gaugekit", "tests")
         toy_full.commit(self.root, "the build")
-        for stage in DONE[2:]:
+        for stage in DONE[4:]:
             code, out, _ = toy_full.stage_commit(self.root, t, stage, toy_full.standin())
             self.assertEqual(code, 0, out)
         code, out = self.end()

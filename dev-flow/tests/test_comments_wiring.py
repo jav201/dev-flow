@@ -19,9 +19,9 @@ DASH = "\u2014"
 DOT = "\u00b7"
 COMMENTS_ARGV = ["{python}", "-I", "-B", "{skill}/scripts/comments_check.py", "--batch", "{batch}", "--src", "{src}"]
 IDS = {
-    "E4": ["E4-suite", "E4-trace", "E4-cases", "E4-mutants", "E4-scan", "E4-comments"],
+    "E4": ["E4-suite", "E4-trace", "E4-cases", "E4-mutants", "E4-red-base", "E4-scan", "E4-comments"],
     "E5": ["E5-suite", "E5-req-lint", "E5-trace", "E5-valid", "E5-cases", "E5-rulings", "E5-comments",
-           "E5-scan", "E5-guards", "E5-tests", "E5-handbacks", "E5-evidence", "E5-tree"],
+           "E5-scan", "E5-red-base", "E5-guards", "E5-tests", "E5-handbacks", "E5-evidence", "E5-tree"],
     "END": ["END-suite", "END-records", "END-trace", "END-canon", "END-comments", "END-scan", "END-tree"],
 }
 PRIOR = {"E4": ("E0", "E1", "E2"), "E5": ("E0", "E1", "E2", "E4"), "END": ("E0", "E1", "E2", "E3", "E4", "E5")}
@@ -65,7 +65,7 @@ class StageWiring(unittest.TestCase):
                 self.assertTrue(hits[0]["proves"].strip())
         e5_ids = [c["id"] for c in _checks_of("E5")]
         end_ids = [c["id"] for c in _checks_of("END")]
-        self.assertEqual(e5_ids[-7:], ["E5-comments", "E5-scan", "E5-guards", "E5-tests", "E5-handbacks", "E5-evidence", "E5-tree"])
+        self.assertEqual(e5_ids[-8:], ["E5-comments", "E5-scan", "E5-red-base", "E5-guards", "E5-tests", "E5-handbacks", "E5-evidence", "E5-tree"])
         self.assertEqual(end_ids[-3:], ["END-comments", "END-scan", "END-tree"])
 
     def test_stage_runner_chain_passes_clean_toy(self):
@@ -86,6 +86,8 @@ class StageWiring(unittest.TestCase):
             with self.subTest(stage=stage):
                 root, t = self._prepared_root(PRIOR[stage])
                 toy._write(root, "gaugekit/dial.py", "def render_needle(angle):\n    # narrating prose\n    return angle % 360\n")
+                if stage == "END":
+                    toy._write(root, ".dev-flow/05-corrections.md", "# Corrections\n\nPost-E5 comment edit in `gaugekit/dial.py`.\n")
                 toy_full.commit(root, "add prose comment")
                 code, out, _ = toy_full.stage(root, t, stage, toy_full.standin())
                 self.assertEqual((code, _failing(out)), (1, [f"{stage}-comments"]), out)

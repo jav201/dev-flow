@@ -63,7 +63,7 @@
     },
     {
      "id": "E1-req-lint",
-     "proves": "01-requirements.md is a regular file of at most 1048576 bytes; a user story in the story form is defined and each active requirement names a defined one (REC-1); each active statement has one shall with the system as subject (E1-1), starts with one of the five EARS forms and holds none of the listed second-condition words (E1-2, E1-3); active statements naming an outside input surface from the closed vocabulary require an active hostile-content unwanted-event requirement naming a surface word and hostile vocabulary or a valid per-id E1-5 ruling with no input verb and no trust stem (E1-5); it names no call form, test name or source file name (E1-6); it carries a pass threshold in the closed grammar and a negative control of at least 3 words that is not a listed placeholder (E1-9); split ids are checked when parent and children are in the file, and the slice is mapped (E1-12); a file over the --max active-requirement count is noted as INFO, never as a failure (E0-3); a line outside the closed line grammar is a failure",
+     "proves": "01-requirements.md is a regular file of at most 1048576 bytes; a user story in the story form is defined and each active requirement names a defined one (REC-1); each active statement has one shall with the system as subject (E1-1), starts with one of the five EARS forms and holds none of the listed second-condition words (E1-2, E1-3); active statements naming an outside input surface from the closed vocabulary require an active hostile-content unwanted-event requirement naming a surface word and hostile vocabulary or a valid per-id E1-5 ruling with no input verb and no trust stem (E1-5); it names no call form, test name or source file name (E1-6); message-emission statements name a literal or pattern in backticks or an E1-7 waiver (E1-7); Definitions/Glossary sections hold no shall (E1-8); it carries a pass threshold in the closed grammar and a negative control of at least 3 words that is not a listed placeholder (E1-9); platform-shaped inputs match 00-increments.md Assumptions or an E1-11 waiver (E1-11); split ids are checked when parent and children are in the file, the slice is mapped (E1-12), and >4 distinct source files in a Slice require a Group split (<=4 per group) or Budget ruling (E0-3); a file over the --max active-requirement count is noted as INFO, never as a failure (E0-3); a line outside the closed line grammar is a failure",
      "argv": [
       "{python}",
       "-I",
@@ -122,7 +122,7 @@
    "checks": [
     {
      "id": "E2-graph",
-     "proves": "the Code-Wire lint at the given checkout reads every line of graph.md (E2-5); every active requirement is named in req by at least one node that has an example line (E2-6); when an increment with a lower order has a graph, the extract.json of this increment exists and holds its five lists with no parse failure (E2-3); without the checkout the check fails closed (E2-3, E2-5, E2-6)",
+     "proves": "the Code-Wire/Rusty-Wire lint at the given checkout reads every line of graph.md (E2-5); every active requirement is named in req by at least one node that has an example line and every (module, name) owner is unique (E2-6); no code or manifest stubs exist inside the increment design folder or modified after E1 before E4 (E2-1, E2-2); every data:/script: example reference exists and is non-empty (E1-10); Shared interfaces != none requires a non-empty interfaces.md (E2-4); UI scopes or UI prototype lines carry a valid witness or waiver (E0-2); when an increment with a lower order has a graph, extract.json exists with its five lists, zero parse failures, and every non-info_ blocking drift finding ruled in extract/RULING.md or 03-rulings.md (E2-3); without the checkout the check fails closed",
      "argv": [
       "{python}",
       "-I",
@@ -148,7 +148,7 @@
    "checks": [
     {
      "id": "E3-rulings",
-     "proves": "03-rulings.md is a regular file within the 1048576-byte size cap, has at most one table in the closed header and closed vocabularies, names each builder model, the conductor model, and E3 reviewer models where at least one E3 reviewer matches the conductor family and each builder family has an E3 reviewer of another family, closes every E3 finding with no BLOCKER or MAJOR deferred or lacking a location, and uses E3: no findings. when there is no E3 row (E3-5)",
+     "proves": "03-rulings.md is a regular file within the 1048576-byte size cap, has at most one table in the closed header and closed vocabularies, names each builder model, the conductor model, and E3 reviewer models across the closed family table where at least one E3 reviewer matches the conductor family and each builder family has an E3 reviewer of another family, closes every E3 finding with no BLOCKER or MAJOR deferred or lacking a real artifact/ID/node location in sibling design docs, and uses E3: no findings. when there is no E3 row (E3-5)",
      "argv": [
       "{python}",
       "-I",
@@ -177,7 +177,7 @@
    "checks": [
     {
      "id": "E4-suite",
-     "proves": "the command of suite.json runs, exits 0 and counts at least one test in the one form and the one output stream `suite.json` declares (unittest, pytest or a line `TESTS <n>`; the other stream is not read); a timeout or a missing count is a failure (E4-4, E4-6)",
+     "proves": "the command of suite.json runs, exits 0 and counts at least one test in the one form and the one output stream `suite.json` declares (unittest, pytest, cargo or a line `TESTS <n>`; the other stream is not read); a timeout or a missing count is a failure (E4-4, E4-6)",
      "argv": [
       "{python}",
       "-I",
@@ -223,7 +223,7 @@
     },
     {
      "id": "E4-mutants",
-     "proves": "evidence/mutants.txt holds only lines the mutant runner writes, with the header count equal to the distinct names; every active requirement has a mutant and every name is an active requirement; a last verdict of ANCHOR-MISSING is a gap, and a SURVIVED or TIMEOUT needs a ruling of equivalent, rejected, removed or deferred at stage E4 in 03-rulings.md (E4-2, E4-6)",
+     "proves": "evidence/mutants.txt holds only lines the mutant runner writes, with the header count equal to the distinct names; every active requirement has a mutant and every name is an active requirement; a last verdict of ANCHOR-MISSING or COMPILE-ERROR is a gap, and a SURVIVED or TIMEOUT needs a ruling of equivalent, rejected, removed or deferred at stage E4 in 03-rulings.md (E4-2, E4-6)",
      "argv": [
       "{python}",
       "-I",
@@ -233,8 +233,26 @@
      ]
     },
     {
+     "id": "E4-red-base",
+     "proves": "E3 was not skipped when Shared interfaces != none or unwaived E1-5 cues appear (E3-1); for every unwaived modified pre-existing Python or Rust function under {src} since the increment base, overlaying current {tests} (and inline Rust #[cfg(test)] blocks) onto the increment base tree compiles (cargo test --no-run for cargo) and fails RED at runtime with a behavioural failure rather than passing GREEN or failing only on ImportError/SyntaxError (E4-1, E4-5, F11)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/red_base_check.py",
+      "--batch",
+      "{batch}",
+      "--inc",
+      "{inc}",
+      "--src",
+      "{src}",
+      "--tests",
+      "{tests}"
+     ]
+    },
+    {
      "id": "E4-scan",
-     "proves": "what the batch adds to the work tree since its base, the parent of the first commit that adds the batch plan, read from the repository top level (every line of each file added since the base and of each untracked file git does not ignore, the added lines of each other changed tracked file, and the path name of each added or untracked file), holds no account home path, no pattern of the clone-local deny list (Unicode case folding, no other normalisation), no bytes that are not valid UTF-8, no U+FFFD, no U+0000, U+0008 or bidirectional control character, no added, untracked or edited text file with both CRLF and LF line ends and no file larger than 16777216 bytes, apart from the findings that a Scan: line with their exact count in the 03-rulings.md of an increment the plan lists waives (DENY has no waiver); every Scan: line is in the waiver form and its count matches; a file with a binary suffix is judged by the home-path and deny-list rules alone; a submodule or nested repository is not opened; a deny list out of its form, a plan in no commit or with a gap, a failing git command or a judged file that cannot be read fails the check; not judged: a file git ignores and does not track, the bytes of a binary file are judged as stored, so a home path or a deny-list literal inside a compressed file (zip-based office files, archives, compressed PDF or PNG streams) is not seen, the history between the base and HEAD (a finding committed and later removed stays in it, so publish a squashed branch), content staged in the index and absent from the work tree, content a clean filter changes on its way into a commit, and commits made after the batch end",
+     "proves": "what the batch adds to the work tree and its batch git history (base..HEAD, R-15) holds no account home path, no pattern of the clone-local deny list (Unicode case folding), no invalid UTF-8, U+FFFD, U+0000/U+0008/bidi control characters, mixed CRLF/LF text files or files over 16777216 bytes, apart from exact-count Scan: waivers in 03-rulings.md (DENY has no waiver); U+2028/U+2029 are sanitized on output; not judged: git-ignored untracked files, compressed binary interiors, index-only content, clean filters, and post-batch commits",
      "argv": [
       "{python}",
       "-I",
@@ -246,7 +264,7 @@
     },
     {
      "id": "E4-comments",
-     "proves": "every added, untracked non-ignored, or deleted-then-untracked Python source file (.py) under {src} since the batch base (the parent of the first commit adding the batch plan, read from the repository top level; all lines judged, including renamed files counted as added under --no-renames) and the added lines of every modified tracked .py file under {src} hold no comment outside the closed allowlist (line-1 POSIX shebang, line-1..2 PEP 263 cookie, line-1..10 SPDX or year-anchored copyright/license header, or pure requirement-tag comment free of control, format and line-separator characters) and no unruled tool pragma from the seven closed families (NOQA, TYPE_IGNORE, PRAGMA, FMT, PYLINT, PYRIGHT, NOSEC), apart from tool pragmas waived by an exact-count Comment: <KIND> line in the 03-rulings.md of a listed increment (disallowed comments have no waiver); every judged .py file is a regular UTF-8 file of at most 1048576 bytes with no NUL byte, no bare CR and clean Python tokenization (no ERRORTOKEN or unrecognized OP); every Comment: line is in form with a canonical relative path, no duplicate (kind, path) ruling and an exact matching count; not judged: non-Python files, .pyi or extensionless files, untouched pre-existing lines of modified files (including comments made live only by deleting surrounding delimiters), and docstrings",
+     "proves": "every added, untracked non-ignored, or deleted-then-untracked Python (.py) or Rust (.rs) source file under {src} since the batch base and the added lines of every modified tracked .py/.rs file under {src} hold no comment outside the closed allowlist (shebang, PEP 263 cookie, SPDX/copyright/license header, requirement tag, or Rust /// //! /** /*! doc comments) and no unruled tool pragma (NOQA, TYPE_IGNORE, PRAGMA, FMT, PYLINT, PYRIGHT, NOSEC, Rust #[allow(...)] / ALLOW, rustfmt::skip / FMT) without an exact-count Comment: <KIND> ruling in 03-rulings.md; disallowed comments have no waiver",
      "argv": [
       "{python}",
       "-I",
@@ -276,7 +294,7 @@
    "checks": [
     {
      "id": "E5-suite",
-     "proves": "the command of suite.json runs again before the stage is judged, exits 0 and counts at least one test in the one form and the one output stream `suite.json` declares (unittest, pytest or a line `TESTS <n>`; the other stream is not read), so a later fix that reddens the suite fails the stage; a timeout or a missing count is a failure (E4-4, E4-6)",
+     "proves": "the command of suite.json runs again before the stage is judged, exits 0 and counts at least one test in the one form and the one output stream `suite.json` declares (unittest, pytest, cargo or a line `TESTS <n>`; the other stream is not read), so a later fix that reddens the suite fails the stage; a timeout or a missing count is a failure (E4-4, E4-6)",
      "argv": [
       "{python}",
       "-I",
@@ -287,7 +305,7 @@
     },
     {
      "id": "E5-req-lint",
-     "proves": "01-requirements.md is a regular file of at most 1048576 bytes; a user story in the story form is defined and each active requirement names a defined one (REC-1); each active statement has one shall with the system as subject (E1-1), starts with one of the five EARS forms and holds none of the listed second-condition words (E1-2, E1-3); active statements naming an outside input surface from the closed vocabulary require an active hostile-content unwanted-event requirement naming a surface word and hostile vocabulary or a valid per-id E1-5 ruling with no input verb and no trust stem (E1-5); it names no call form, test name or source file name (E1-6); it carries a pass threshold in the closed grammar and a negative control of at least 3 words that is not a listed placeholder (E1-9); split ids are checked when parent and children are in the file, and the slice is mapped (E1-12); a file over the --max active-requirement count is noted as INFO, never as a failure (E0-3); a line outside the closed line grammar is a failure",
+     "proves": "01-requirements.md is a regular file of at most 1048576 bytes; a user story in the story form is defined and each active requirement names a defined one (REC-1); each active statement has one shall with the system as subject (E1-1), starts with one of the five EARS forms and holds none of the listed second-condition words (E1-2, E1-3); active statements naming an outside input surface from the closed vocabulary require an active hostile-content unwanted-event requirement naming a surface word and hostile vocabulary or a valid per-id E1-5 ruling with no input verb and no trust stem (E1-5); it names no call form, test name or source file name (E1-6); message-emission statements name a literal or pattern in backticks or an E1-7 waiver (E1-7); Definitions/Glossary sections hold no shall (E1-8); it carries a pass threshold in the closed grammar and a negative control of at least 3 words that is not a listed placeholder (E1-9); platform-shaped inputs match 00-increments.md Assumptions or an E1-11 waiver (E1-11); split ids are checked when parent and children are in the file, the slice is mapped (E1-12), and >4 distinct source files in a Slice require a Group split (<=4 per group) or Budget ruling (E0-3); a file over the --max active-requirement count is noted as INFO, never as a failure (E0-3); a line outside the closed line grammar is a failure",
      "argv": [
       "{python}",
       "-I",
@@ -323,7 +341,7 @@
     },
     {
      "id": "E5-valid",
-     "proves": "04-validation.md carries its five sections in the closed form, every evidence path it cites is in the HEAD commit, and the record itself is committed and equal to its commit (REC-3, E5-3); a line outside the closed line grammar is a failure",
+     "proves": "04-validation.md carries its five sections in the closed form, its Mutant score matches evidence/mutants.txt (plus E4 equivalent rulings), its Review verdicts PASS agrees with 03-rulings.md and E3-1, every evidence path it cites is in HEAD, and the record itself is committed and equal to its commit (REC-3, E5-3); a line outside the closed line grammar is a failure",
      "argv": [
       "{python}",
       "-I",
@@ -358,7 +376,7 @@
     },
     {
      "id": "E5-comments",
-     "proves": "the comments check of E4 runs again before stage E5 is judged, so any Python source comment or Comment: ruling added or edited after E4 is judged: every added, untracked non-ignored, or deleted-then-untracked .py file under {src} since the batch base (all lines, including renamed files counted as added under --no-renames) and the added lines of every modified tracked .py file under {src} hold no comment outside the closed allowlist and no unruled tool pragma from the seven closed families (NOQA, TYPE_IGNORE, PRAGMA, FMT, PYLINT, PYRIGHT, NOSEC), with every Comment: ruling in 03-rulings.md in form, unique per (kind, path) and matching the exact pragma count (disallowed comments have no waiver); not judged: non-Python files, .pyi or extensionless files, untouched pre-existing lines of modified files, and docstrings",
+     "proves": "the comments check of E4 runs again before stage E5 is judged across both Python (.py) and Rust (.rs) source files under {src}, verifying the closed comment allowlist, Rust doc comments, and exact-count Comment: <KIND> (including ALLOW) rulings in 03-rulings.md",
      "argv": [
       "{python}",
       "-I",
@@ -372,7 +390,7 @@
     },
     {
      "id": "E5-scan",
-     "proves": "the scan of E4 runs again before the stage is judged, so a record, a transcript or a fix added after E4 is judged: what the batch adds to the work tree since its base, the parent of the first commit that adds the batch plan, read from the repository top level (every line of each file added since the base and of each untracked file git does not ignore, the added lines of each other changed tracked file, and the path name of each added or untracked file), holds no account home path, no pattern of the clone-local deny list (Unicode case folding, no other normalisation), no bytes that are not valid UTF-8, no U+FFFD, no U+0000, U+0008 or bidirectional control character, no added, untracked or edited text file with both CRLF and LF line ends and no file larger than 16777216 bytes, apart from the findings that a Scan: line with their exact count in the 03-rulings.md of an increment the plan lists waives (DENY has no waiver); every Scan: line is in the waiver form and its count matches; a file with a binary suffix is judged by the home-path and deny-list rules alone; a submodule or nested repository is not opened; a deny list out of its form, a plan in no commit or with a gap, a failing git command or a judged file that cannot be read fails the check; not judged: a file git ignores and does not track, the bytes of a binary file are judged as stored, so a home path or a deny-list literal inside a compressed file (zip-based office files, archives, compressed PDF or PNG streams) is not seen, the history between the base and HEAD (a finding committed and later removed stays in it, so publish a squashed branch), content staged in the index and absent from the work tree, content a clean filter changes on its way into a commit, and commits made after the batch end",
+     "proves": "the scan of E4 (including R-15 base..HEAD git history leak scan and U+2028/U+2029 sanitization) runs again before stage E5 is judged so any record, transcript, or fix added after E4 is scanned",
      "argv": [
       "{python}",
       "-I",
@@ -380,6 +398,24 @@
       "{skill}/scripts/scan_check.py",
       "--batch",
       "{batch}"
+     ]
+    },
+    {
+     "id": "E5-red-base",
+     "proves": "RED-on-base verification and E3-1 gate re-run before stage E5 so post-E4 edits cannot weaken tests to pass GREEN on increment base or introduce compile/import-only RED failures (E3-1, E4-1, E4-5, F11)",
+     "argv": [
+      "{python}",
+      "-I",
+      "-B",
+      "{skill}/scripts/red_base_check.py",
+      "--batch",
+      "{batch}",
+      "--inc",
+      "{inc}",
+      "--src",
+      "{src}",
+      "--tests",
+      "{tests}"
      ]
     },
     {
@@ -398,7 +434,7 @@
     },
     {
      "id": "E5-tests",
-     "proves": "every test file that reaches a Python module of the source or tests folder changed since the increment base (an import, read from the parse tree, direct or through other modules of the source and tests folders, or a string naming the file or the dotted name of a reached module), a changed test file included, runs by itself from the top level through the file_argv of the increment's suite.json and passes, after one control run shows that file_argv runs no test for a file that does not exist; every test function or method of a test file at the base still exists or has a Removed line in the increment's 03-rulings.md; no test name is bound twice in one body of a file changed since the base; every Removed line names a removed test; a Python file of the source or tests folder added, changed or untracked since the base that cannot be read or parsed fails the check, and an unchanged one is skipped and counted in unparsed; not judged: imports by a computed name, tests inside conditional blocks or nested classes",
+     "proves": "every test file reaching a changed Python or Rust module runs by itself via suite.json file_argv ({file}, {path}, or {stem}) after a control run, supporting R-09 Skipped: rulings for host-skipped importers; every base test (including Rust inline #[cfg(test)] tests in {src}/*.rs) is kept or ruled Removed: in 03-rulings.md; no test name is shadowed in one body",
      "argv": [
       "{python}",
       "-I",
@@ -416,7 +452,7 @@
     },
     {
      "id": "E5-handbacks",
-     "proves": "the increment folder holds at least one committed hand-back file handback-<role>.md, each equal to its commit, valid UTF-8 and free of the characters the record reader refuses; each holds at least one line Not run at column 0 and no attempt at one; the text of each Not run line other than None. of each hand-back, and of every version of a hand-back committed after the increment base, a deleted one included, occurs in the Not run section of the committed 04-validation.md, with no ruling route; not judged: a version that only a commit reachable from the increment base holds, whether a hand-back is the worker's message as it came",
+     "proves": "the increment folder holds at least one committed hand-back file handback-<role>.md with Not run lines carried into 04-validation.md across all committed versions, no false GREEN alongside a failing test summary, role-specific tester/reviewer/implementer checks, distinct E4 implementer/tester when declared, and F-6 Windows portability checks on changed non-test Python files (waivable via Portability:)",
      "argv": [
       "{python}",
       "-I",
@@ -430,7 +466,7 @@
     },
     {
      "id": "E5-evidence",
-     "proves": "every file of the increment folder, at any depth, whose path below that folder holds a pass word (green, passed or passing, as a whole run of the letters a to z after A to Z are lowered) and no red word (red, fail, failed, failing) holds no failed run: no line that, with colour codes and every U+FEFF removed and its ends trimmed, is unittest's status line starting with FAILED or holds pytest's summary tail (items of a count and one or two words joined by a comma and a space, then in <s>s) with an item whose last word is failed, error or errors and whose count holds a digit other than 0, of any length, the item grammar the suite check reads; such a file that cannot be read, is larger than 1048576 bytes or holds a NUL byte fails the check, and so do a symbolic link, a FIFO, a socket or a device anywhere in the increment folder, a folder that cannot be listed and an increment folder that is not a folder; a passing transcript that quotes such a summary (a test's docstring shown by a verbose run, a log message) fails it too, a declared false alarm whose way out is to save the passing run alone or rename it; not judged: red-named files and names with both kinds of word, other words that claim a pass (pass, ok), transcripts of other runners, a line hidden by an escape sequence other than a colour code or by a format character other than U+FEFF, files of the batch folder outside the increment folder",
+     "proves": "every pass-named file of the increment folder holds no failed unittest, pytest, or cargo run summary or Rust compile error, is <= 1048576 bytes without NUL, and the increment folder contains no symlink, FIFO, socket, or device",
      "argv": [
       "{python}",
       "-I",
@@ -485,7 +521,7 @@
     },
     {
      "id": "END-records",
-     "proves": "the plan holds every increment folder that has requirements and no listed increment lacks them; each listed increment has a sealed PASS record of E1, E2, E4 and E5, and a record of E3 that is in HEAD is PASS, each record judged in the commit that last changed it, against the files its stage declares there; extract.json of the batch holds its five lists with no parse failure and names every node the Code-Wire lint parses from the graphs of the listed increments; the canon is not a file of the batch; 05-corrections.md exists and is not empty (END-2, END-6)",
+     "proves": "the plan matches all increment requirement folders; every increment has sealed PASS records of E1, E2, E4, E5 (and E3 whenever present or required by E3-1); 03-rulings.md is re-verified on HEAD (F-22); batch extract.json holds its five lists, zero parse failures, every graph node, and rulings for all non-info_ drift findings (END-2); 05-corrections.md is non-empty, agrees with post-E5 src/tests changes, validates any Review page HTML witness, and maintains guard continuity (END-1, END-4, END-6); steps.log holds no invisible chars in model names and no >=3 consecutive FAILs without Retry: (RUN-10, R-12); formal canons fold all batch stories and E1 fixed/removed rows carry Where",
      "argv": [
       "{python}",
       "-I",
@@ -546,7 +582,7 @@
     },
     {
      "id": "END-comments",
-     "proves": "the comments check runs once more over the whole batch at its end, so a Comment: ruling whose pragma count drifted after E5 fails: every added, untracked non-ignored, or deleted-then-untracked .py file under {src} since the batch base (all lines, including renamed files counted as added under --no-renames) and the added lines of every modified tracked .py file under {src} hold no comment outside the closed allowlist and no unruled tool pragma from the seven closed families (NOQA, TYPE_IGNORE, PRAGMA, FMT, PYLINT, PYRIGHT, NOSEC), with every Comment: ruling in 03-rulings.md in form, unique per (kind, path) and matching the exact pragma count (disallowed comments have no waiver); not judged: non-Python files, .pyi or extensionless files, untouched pre-existing lines of modified files, and docstrings",
+     "proves": "the comments check runs once more over the whole batch at its end across Python (.py) and Rust (.rs) files under {src} so any pragma count drift after E5 fails",
      "argv": [
       "{python}",
       "-I",
@@ -560,7 +596,7 @@
     },
     {
      "id": "END-scan",
-     "proves": "the scan runs once more over the whole batch at its end, so a waiver whose findings changed fails: what the batch adds to the work tree since its base, the parent of the first commit that adds the batch plan, read from the repository top level (every line of each file added since the base and of each untracked file git does not ignore, the added lines of each other changed tracked file, and the path name of each added or untracked file), holds no account home path, no pattern of the clone-local deny list (Unicode case folding, no other normalisation), no bytes that are not valid UTF-8, no U+FFFD, no U+0000, U+0008 or bidirectional control character, no added, untracked or edited text file with both CRLF and LF line ends and no file larger than 16777216 bytes, apart from the findings that a Scan: line with their exact count in the 03-rulings.md of an increment the plan lists waives (DENY has no waiver); every Scan: line is in the waiver form and its count matches; a file with a binary suffix is judged by the home-path and deny-list rules alone; a submodule or nested repository is not opened; a deny list out of its form, a plan in no commit or with a gap, a failing git command or a judged file that cannot be read fails the check; not judged: a file git ignores and does not track, the bytes of a binary file are judged as stored, so a home path or a deny-list literal inside a compressed file (zip-based office files, archives, compressed PDF or PNG streams) is not seen, the history between the base and HEAD (a finding committed and later removed stays in it, so publish a squashed branch), content staged in the index and absent from the work tree, content a clean filter changes on its way into a commit, and commits made after the batch end",
+     "proves": "the scan runs once more over the whole batch at its end (including R-15 base..HEAD git history leak scan and U+2028/U+2029 sanitization) so any waiver drift or deleted history secret fails",
      "argv": [
       "{python}",
       "-I",

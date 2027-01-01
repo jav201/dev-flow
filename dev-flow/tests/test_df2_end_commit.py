@@ -41,6 +41,8 @@ class EndReadsCommits(unittest.TestCase):
         build was what E5 saw); twin: the same edit committed together with E5's record is `stage E5 ran on other inputs`."""
         toy_full.prepared(self.root, DONE)
         self.edit_build()
+        with open(os.path.join(self.root, BATCH, "05-corrections.md"), "w", encoding="utf-8", newline="\n") as f:
+            f.write("# Corrections\n\nPost-E5 edit in `gaugekit/dial.py`.\n")
         toy_full.commit(self.root, "a later increment edits the build")
         code, out = self.end()
         self.assertEqual(code, 0, out)

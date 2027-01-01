@@ -10,12 +10,16 @@
 5. For each example, paste the command or snippet you ran and its output, then mark it held, did not hold or
    could not run (and why). Hand back with those and the deviations. Without them the hand-back is not done.
    End the hand-back with one line `Not run: <item>` per item you did not run, or `Not run: None.`, each at column 0.
-6. In added or edited Python source files under the source folder, leave no narrating, prose, TODO, or
-   commented-out-code comments: only the closed allowlist passes without a ruling (line-1 column-0 POSIX
-   shebang, line-1..2 column-0 PEP 263 encoding cookie, line-1..10 column-0 SPDX or year-anchored
-   copyright/license header, and pure requirement-tag comments such as `# R-AREA-001`, all free of control and
-   bidirectional characters). Every tool pragma (`NOQA`, `TYPE_IGNORE`, `PRAGMA`, `FMT`, `PYLINT`, `PYRIGHT`,
-   `NOSEC` — one pragma per comment, no trailing prose) fails unless explicitly ruled by an exact-count
-   `Comment: <KIND>` line in `03-rulings.md`; report any added tool pragmas (file, kind, count) in your
-   hand-back. Do not shift comment narration into bloated docstrings — keep docstrings concise (contract,
-   inputs, outputs) and let code stay self-explanatory.
+6. In added or edited Python (`.py`) or Rust (`.rs`) source files under the source folder, leave no narrating,
+   prose, TODO, or commented-out-code comments: only the closed allowlist passes without a ruling (line-1
+   column-0 POSIX shebang, Python PEP 263 encoding cookie, line-1..10 SPDX/copyright/license header, pure
+   requirement-tag comments such as `# R-AREA-001` or `// R-AREA-001`, and Rust doc comments `///` `//!`
+   `/**` `/*!`, all free of control and bidirectional characters). Every tool pragma (`NOQA`, `TYPE_IGNORE`,
+   `PRAGMA`, `FMT`, `PYLINT`, `PYRIGHT`, `NOSEC`, and Rust `#[allow(...)]` / `ALLOW` or `#[rustfmt::skip]` /
+   `FMT`) fails unless explicitly ruled by an exact-count `Comment: <KIND>` line in `03-rulings.md`; report
+   any added tool pragmas (file, kind, count) in your hand-back. Do not shift comment narration into
+   bloated docstrings — keep docstrings and Rust doc comments concise (contract, inputs, outputs) and let
+   code stay self-explanatory.
+7. In Python source files, guard any POSIX-only import or call (`fcntl`, `pwd`, `grp`, `termios`, `os.geteuid`,
+   `os.mkfifo`) with platform/ImportError guards and never use `os.sep.join(["", ...])`; intentional
+   platform-only modules need a `Portability: \`<path>\` — <reason>.` ruling in `03-rulings.md`.

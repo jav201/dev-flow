@@ -184,16 +184,16 @@ class RoleLineTests(RulingsT1Case):
                 line = lineno(text, f"Conductor: {bad}")
                 self.assert_gap("E5", text, f"RULING  {WHERE}:{line}: conductor model '{bad}' is not in a recognized model family")
 
-        # T-89: extra unrecognized reviewer `llama-4` beside two valid reviewers still fails closed.
+        # T-89: extra unrecognized reviewer `acme-model-4` beside two valid reviewers still fails closed.
         t89 = make_rulings(
             builders=("claude-sonnet-5-5",),
             conductors=("claude-opus-5-5",),
             reviewers=("E5 reviewer: code (claude-opus-5-5)", "E5 reviewer: sec (gemini-flash)",
-                       "E5 reviewer: extra (llama-4)"),
+                       "E5 reviewer: extra (acme-model-4)"),
             extra_lines=("E5: no findings.",),
         )
-        line = lineno(t89, "E5 reviewer: extra (llama-4)")
-        self.assert_gap("E5", t89, f"RULING  {WHERE}:{line}: E5 reviewer model 'llama-4' is not in a recognized model family")
+        line = lineno(t89, "E5 reviewer: extra (acme-model-4)")
+        self.assert_gap("E5", t89, f"RULING  {WHERE}:{line}: E5 reviewer model 'acme-model-4' is not in a recognized model family")
 
         # T-39..41, T-84..87: all 6 recognized families, uppercase, slashes, and digit-suffixed names pass.
         valid_pairs = (

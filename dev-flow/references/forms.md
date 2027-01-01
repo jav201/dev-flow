@@ -116,13 +116,25 @@ Regular file of at most 1048576 bytes; at most one table, exactly these five col
 - `Conductor: <model>` — one line naming the conductor model (no stage; more than one is a gap).
 - `<stage> reviewer: <label> (<model>)` — one line per reviewer of that stage (`E3` or `E5`); `<label>` is not a placeholder; reviewer lines of the other stage are ignored.
 
-Any text or field line whose prefix before the first `:` consists of one or two tokens and holds a character outside the closed alphabet is a gap (write role lines in plain ASCII). Each `<model>` maps by the lowercased segment after the last `/` against the closed family prefix table (`claude`, `gemini`, `openai`/`gpt`/`o1`/`o3`/`o4`, `deepseek`, `kimi`, `qwen`; alphabetic prefixes allow a following digit; unlisted families fail closed). At least one `<stage> reviewer` must match the conductor's family, and for each `<stage> builder` family at least one `<stage> reviewer` must belong to another family.
+Any text or field line whose prefix before the first `:` consists of one or two tokens and holds a character outside the closed alphabet is a gap (write role lines in plain ASCII). Each `<model>` maps by the lowercased segment after the last `/` against the closed family prefix table (`claude`, `gemini`, `openai`/`gpt`/`o1`/`o3`/`o4`/`o5`, `deepseek`, `kimi`, `qwen`, `llama`/`meta`, `mistral`/`codestral`, `grok`, `cohere`/`command`; alphabetic prefixes allow a following digit; unlisted families fail closed). At least one `<stage> reviewer` must match the conductor's family, and for each `<stage> builder` family at least one `<stage> reviewer` must belong to another family.
 
 Table columns: `Id` (`F-<n>` for a review finding, the requirement id with optional `/<n>` for a negative control), `Stage` (`E1`, `E3`, `E4` or `E5`; `(Id, Stage)` unique), `Severity` (`BLOCKER`, `MAJOR` or `MINOR`), `Ruling` (`fixed`, `removed`, `rejected`, `deferred`, or `equivalent` for a negative control only; empty means not ruled yet), `Where` (empty only for `MINOR`). At E3 or E5, every row of that stage must have a ruling, with no `BLOCKER` or `MAJOR` ruled `deferred` or lacking `Where`; a review with no finding at that stage writes the exact plain-text line `E3: no findings.` or `E5: no findings.` and no row of that stage.
 
 A scan finding that cannot be removed is waived here, in the record of an increment the plan lists (`scripts/scan_check.py`, E4, E5 and END): a plain-text line at column 0, outside fences and tables, ``Scan: <RULE> `<path>` (<n>) — <reason>.`` `<RULE>` is HOME, UTF8, FFFD, CTRL, EOL or SIZE (DENY has no waiver); `<path>` is the exact repository-relative path, no glob; `<n>` is how many findings of that rule the file holds, printed or not (1 for EOL and SIZE), with no leading zero; the reason holds at least 3 alphabetic words, is no placeholder and ends in a period. The scan fails on a `Scan:` line in any other shape (indented, in a list or a quote, any letter case), on a waiver that matches no finding and on a wrong count. `rulings_check.py` passes such a line without judging it.
 
-A tool pragma in a judged Python source file under the source folder is ruled here, in the record of an increment the plan lists (`scripts/comments_check.py`, E4, E5 and END): a plain-text line at column 0, outside fences and tables, ``Comment: <KIND> `<path>` (<n>) — <reason>.`` `<KIND>` is one of the seven closed pragma families (`NOQA`, `TYPE_IGNORE`, `PRAGMA`, `FMT`, `PYLINT`, `PYRIGHT`, `NOSEC`); `<path>` is the canonical repository-relative forward-slash path (non-empty, no leading `/`, `\`, `..`, `*`, `?`, `[`, `.` or `./`); `<n>` is the exact count of judged tool-pragma findings of `<KIND>` in that file with no leading zero; the reason holds at least 3 alphabetic words in both markup readings, is no placeholder and ends in a period. At most one `Comment:` ruling per `(kind, path)` is allowed across the batch. Disallowed comments (prose, TODO, commented-out code, control or bidirectional characters, chained pragmas) have no ruling route. The check fails on a `Comment:` line in any other shape (indented, in a list or a quote, any letter case), on a duplicate `(kind, path)` ruling, on a ruling matching zero pragmas of `<KIND>` and on a wrong count. `rulings_check.py` passes such a line without judging it.
+A tool pragma in a judged Python (`.py`) or Rust (`.rs`) source file under the source folder is ruled here, in the record of an increment the plan lists (`scripts/comments_check.py`, E4, E5 and END): a plain-text line at column 0, outside fences and tables, ``Comment: <KIND> `<path>` (<n>) — <reason>.`` `<KIND>` is one of the eight closed pragma families (`NOQA`, `TYPE_IGNORE`, `PRAGMA`, `FMT`, `PYLINT`, `PYRIGHT`, `NOSEC`, and Rust `ALLOW` for `#[allow(...)]`; Rust doc comments `///`, `//!`, `/**`, `/*!` are allowed without a ruling); `<path>` is the canonical repository-relative forward-slash path (non-empty, no leading `/`, `\`, `..`, `*`, `?`, `[`, `.` or `./`); `<n>` is the exact count of judged tool-pragma findings of `<KIND>` in that file with no leading zero; the reason holds at least 3 alphabetic words in both markup readings, is no placeholder and ends in a period. At most one `Comment:` ruling per `(kind, path)` is allowed across the batch. Disallowed comments (prose, TODO, commented-out code, control or bidirectional characters, chained pragmas) have no ruling route. The check fails on a `Comment:` line in any other shape (indented, in a list or a quote, any letter case), on a duplicate `(kind, path)` ruling, on a ruling matching zero pragmas of `<KIND>` and on a wrong count. `rulings_check.py` passes such a line without judging it.
+
+Additional plain-text column-0 ruling and witness lines accepted in `03-rulings.md` (all reasons non-placeholder with `>= 3` alphabetic words ending in a period):
+
+- `E1-7: <id> — <reason>.` / `E1-11: <id> — <reason>.` — waive message-literal (`E1-7`) or platform-assumption (`E1-11`) checks for one requirement id.
+- `Budget: <N> files — <reason>.` — waive the `> 4` distinct source-file slice limit (`E0-3`) when not split by a `Group` column.
+- `Extract: <key> — <reason>.` — rule a non-`info_` drift finding in `extract.json` (`E2-3`, `END-2`; alternative to `extract/RULING.md`).
+- `UI prototype: `<path>` — <direction>.` or `UI prototype: waived — <reason>.` — witness or waive the pre-code UI prototype (`E0-2`).
+- `New behaviour: `<path>::<fn>` — <reason>.` — waive mechanical `RED on base` for a modified pre-existing function (`E4-1`, `E4-5`).
+- `Skipped: `<path>` — <reason>.` — waive a host-skipped importer test file (`R-09`).
+- `Portability: `<path>` — <reason>.` — waive an intentional platform-only Python module (`F-6`).
+- `Retry: <stage> [<inc>] — <hypothesis>.` — document a root-cause hypothesis after `>= 3` consecutive `FAIL`s in `steps.log` (`R-12`).
+- `E4 implementer: <id>` / `E4 tester: <id>` — optional role declarations; when both are present they must differ.
 
 ```markdown
 # Rulings, increment 1
@@ -164,13 +176,13 @@ Every table is a case table. Its header is exactly `Case | Example | Test | Full
 
 ## `<batch>/<increment>/suite.json` · E4 · `scripts/suite_check.py`
 
-The command that runs the increment's touched suites, as an argument list (no shell), with the project's interpreter. The stage runs it and needs exit 0 and a count of tests run. The file declares the form the count is read from and the one output stream the runner writes its result to (`stream`: unittest's default runner writes stderr, pytest stdout), and nothing else decides either; the other stream is not read for the count: `unittest` reads the status line that follows the last `Ran <n> tests in` line, `pytest` reads pytest's summary line (the last line of stdout), `line` reads one line `TESTS <n>`. A runner with another output is wrapped to print one line `TESTS <n>`, n = the tests that passed, and declared `line`; a line the suite itself prints is never read as the count of another form. Write the interpreter as a bare name (`python3`) or a path relative to the repository root, never an absolute path under an account home folder: the scan reads this file and flags such a path.
+The command that runs the increment's touched suites, as an argument list (no shell), with the project's interpreter or build runner. The stage runs it and needs exit 0 and a count of tests run. The file declares the form the count is read from and the one output stream the runner writes its result to (`stream`: unittest's default runner writes stderr, pytest stdout, cargo stdout or stderr), and nothing else decides either; the other stream is not read for the count: `unittest` reads the status line that follows the last `Ran <n> tests in` line, `pytest` reads pytest's summary line (the last line of stdout), `cargo` sums every `test result: ok. <n> passed; 0 failed; ...` line across all Cargo test targets (failing if any target fails or fails to compile), `line` reads one line `TESTS <n>`. A runner with another output is wrapped to print one line `TESTS <n>`, n = the tests that passed, and declared `line`; a line the suite itself prints is never read as the count of another form. Write the interpreter as a bare name (`python3`, `cargo`) or a path relative to the repository root, never an absolute path under an account home folder: the scan reads this file and flags such a path.
 
 ```json
 {"argv": ["<project interpreter>", "-m", "unittest", "discover", "-s", "tests"], "form": "unittest", "stream": "stderr", "file_argv": ["<project interpreter>", "-m", "unittest", "discover", "-s", "tests", "-p", "{file}"]}
 ```
 
-The key `file_argv` is optional in the suite check and needed by the tests check (E5) when a test file imports a changed module. It is the command that runs one test file: a list of non-empty strings with no control character, and one placeholder written once, `{file}` (the base name of the test file) or `{path}` (its path from the repository top level); write `{path}` when two test files share a base name or a name holds `*`, `?` or `[`. The items of `argv` refuse control characters too, the line break included: code passed with `-c` goes on one line, its statements joined by `;`. A `{path}` command such as `-m unittest {path}` finds the file from the working folder, so it runs without `-I` (isolated mode leaves the working folder off the import path).
+The key `file_argv` is optional in the suite check and needed by the tests check (E5) when a test file imports a changed module. It is the command that runs one test file: a list of non-empty strings with no control character, and one placeholder written once, `{file}` (the base name of the test file), `{stem}` (the filename without extension, e.g. `["cargo", "test", "--test", "{stem}"]` for Rust integration tests), or `{path}` (its path from the repository top level); write `{path}` when two test files share a base name/stem or a name holds `*`, `?` or `[`. The items of `argv` refuse control characters too, the line break included: code passed with `-c` goes on one line, its statements joined by `;`. A `{path}` command such as `-m unittest {path}` finds the file from the working folder, so it runs without `-I` (isolated mode leaves the working folder off the import path).
 
 ## `.dev-flow/guards.json` · E5 · `scripts/guards_check.py`
 
@@ -195,7 +207,7 @@ One file per worker, `<role>` matching `[a-z0-9-]{1,40}`: the worker's final mes
 
 ## `<batch>/<increment>/evidence/mutants.txt` · E4 · `scripts/mutant_check.py`
 
-Written by `scripts/mutant_runner_template.py`, never by hand: any other line is a gap. One name per negative control, the requirement id with `/<n>` when it has several; every active requirement has one. A survivor is closed by a later `KILLED` line for the same name (a re-run after the fix, appended) or by its row in `03-rulings.md` with stage E4.
+Written by `scripts/mutant_runner_template.py`, never by hand: any other line is a gap. One name per negative control, the requirement id with `/<n>` when it has several; every active requirement has one. A last verdict of `ANCHOR-MISSING` or `COMPILE-ERROR` (emitted when `COMPILE_ARGV` fails on compiled languages such as Rust/Cargo) always fails the check. A survivor is closed by a later `KILLED` line for the same name (a re-run after the fix, appended) or by its row in `03-rulings.md` with stage E4.
 
 ```text
 mutant-run: 3 mutant(s)
@@ -224,7 +236,7 @@ Gauge suite green, transcript in `evidence/green.txt`.
 
 ## Mutant score
 
-5/5 killed.
+3/3 killed.
 
 ## Review verdicts
 
@@ -237,7 +249,7 @@ The hardware panel was not exercised.
 
 ## `<batch>/05-corrections.md` · batch end · `scripts/end_check.py`
 
-One entry per failure of the full suite: its cause, its requirement and the files changed (the trace reads the file names). A batch with no failure writes `No failures.`
+One entry per failure of the full suite: its cause, its requirement and the files changed (the trace reads the file names). A batch with no failure writes `No failures.` (refused if source or test files changed after the final `E5` record). Optional HTML review witness: `Review page: `<path.html>`` (must be a committed non-empty `.html` file `<= 5 MiB`).
 
 ## `<batch>/stages/` and `<batch>/steps.log`
 

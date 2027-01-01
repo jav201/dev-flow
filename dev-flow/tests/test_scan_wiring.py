@@ -21,9 +21,9 @@ SKILL = toy_full.SKILL
 SUITE = f"{BATCH}/{INC}/suite.json"
 RULINGS = f"{BATCH}/{INC}/03-rulings.md"
 SCAN_ARGV = ["{python}", "-I", "-B", "{skill}/scripts/scan_check.py", "--batch", "{batch}"]
-IDS = {"E4": ["E4-suite", "E4-trace", "E4-cases", "E4-mutants", "E4-scan", "E4-comments"],
+IDS = {"E4": ["E4-suite", "E4-trace", "E4-cases", "E4-mutants", "E4-red-base", "E4-scan", "E4-comments"],
        "E5": ["E5-suite", "E5-req-lint", "E5-trace", "E5-valid", "E5-cases", "E5-rulings", "E5-comments", "E5-scan",
-              "E5-guards", "E5-tests", "E5-handbacks", "E5-evidence", "E5-tree"],
+              "E5-red-base", "E5-guards", "E5-tests", "E5-handbacks", "E5-evidence", "E5-tree"],
        "END": ["END-suite", "END-records", "END-trace", "END-canon", "END-comments", "END-scan", "END-tree"]}
 PRIOR = {"E4": ("E0", "E1", "E2"), "E5": ("E0", "E1", "E2", "E4"), "END": ("E0", "E1", "E2", "E3", "E4", "E5")}
 WAIVER_FORM = re.compile(r"^Scan: HOME `([^`]+)` \(([1-9][0-9]*)\) \u2014 (.+)\.$")
@@ -65,7 +65,7 @@ class Entries(unittest.TestCase):
     def test_e5_scan_precedes_the_guards_tests_handbacks_evidence_and_tree_checks(self):
         """R-H060-020/2: without E5-scan a record or a fix added after E4 is never read; the guards, tests, hand-back, evidence and tree checks follow it."""
         self.assertEqual(self.entry("E5")["argv"], SCAN_ARGV)
-        self.assertEqual([c["id"] for c in checks_of("E5")][-6:], ["E5-scan", "E5-guards", "E5-tests", "E5-handbacks", "E5-evidence", "E5-tree"])
+        self.assertEqual([c["id"] for c in checks_of("E5")][-7:], ["E5-scan", "E5-red-base", "E5-guards", "E5-tests", "E5-handbacks", "E5-evidence", "E5-tree"])
 
     def test_end_scan_precedes_the_tree_check_of_end(self):
         """R-H060-020/3: without END-scan a waiver whose findings changed after E5 still passes."""

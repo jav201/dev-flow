@@ -21,7 +21,7 @@ EXPECTED_E5_INPUTS = [
     ".dev-flow/guards.json",
 ]
 EXPECTED_E5_IDS = ["E5-suite", "E5-req-lint", "E5-trace", "E5-valid", "E5-cases", "E5-rulings", "E5-comments", "E5-scan",
-                   "E5-guards", "E5-tests", "E5-handbacks", "E5-evidence", "E5-tree"]
+                   "E5-red-base", "E5-guards", "E5-tests", "E5-handbacks", "E5-evidence", "E5-tree"]
 EXPECTED_E5_RULINGS_ARGV = ["{python}", "-I", "-B", "{skill}/scripts/rulings_check.py", "--stage", "E5", "{batch}/{inc}"]
 BRAND_WORDS = ("claude", "gemini", "gpt", "openai", "deepseek", "kimi", "qwen")
 
@@ -99,15 +99,15 @@ class CrossFamilyTests(RulingsT1Case):
         self.assertIn(f"RULING  {WHERE}: no E3 reviewer matches the conductor model family", lines)
         self.assertIn(f"RULING  {WHERE}: no E3 reviewer differs from the builder model family", lines)
 
-        # E5 with `llama-4` beside `claude-opus-5-5` for a `claude-sonnet-5-5` builder.
+        # E5 with `acme-model-4` beside `claude-opus-5-5` for a `claude-sonnet-5-5` builder.
         e5_unknown = make_rulings(
             builders=("claude-sonnet-5-5",),
             conductors=("claude-opus-5-5",),
-            reviewers=("E5 reviewer: code (claude-opus-5-5)", "E5 reviewer: extra (llama-4)"),
+            reviewers=("E5 reviewer: code (claude-opus-5-5)", "E5 reviewer: extra (acme-model-4)"),
             extra_lines=("E5: no findings.",),
         )
-        line = lineno(e5_unknown, "E5 reviewer: extra (llama-4)")
-        out = self.assert_gap("E5", e5_unknown, f"RULING  {WHERE}:{line}: E5 reviewer model 'llama-4' is not in a recognized model family")
+        line = lineno(e5_unknown, "E5 reviewer: extra (acme-model-4)")
+        out = self.assert_gap("E5", e5_unknown, f"RULING  {WHERE}:{line}: E5 reviewer model 'acme-model-4' is not in a recognized model family")
         self.assertIn(f"RULING  {WHERE}: no E5 reviewer differs from the builder model family", out.splitlines())
 
     def test_r_tan_003_every_builder_family_needs_other_family_reviewer(self):
@@ -224,7 +224,7 @@ class E5RunnerWiringTests(unittest.TestCase):
                 self.assertRegex(out, r"(?m)^PASS E5-rulings ")
                 self.assertRegex(
                     out.splitlines()[-1],
-                    r"^dev-flow E5 inc-1 Validate · checks 13 ran · 13 pass · 0 fail · .* · cases 5 · findings 0 · major 0 · ruled 0 · py_files 0 · comments 0 · comments_allowed 0 · comments_ruled 0 · scanned \d+ · patterns 0 · waived " + str(toy_suite_waived()) + " · guards 0 · guard_tests 0 · guards_removed 0 · changed 2 · importers 1 · importer_tests 2 · tests_removed 0 · unparsed 0 · handbacks 1 · not_run 1 · evidence_files \\d+ · pass_named 1 · failed_runs 0 · uncommitted 0 · allowed 0 · after E4 · PASS$",
+                    r"^dev-flow E5 inc-1 Validate · checks 14 ran · 14 pass · 0 fail · .* · cases 5 · findings 0 · major 0 · ruled 0 · py_files 0 · comments 0 · comments_allowed 0 · comments_ruled 0 · scanned \d+ · patterns 0 · waived " + str(toy_suite_waived()) + " · guards 0 · guard_tests 0 · guards_removed 0 · changed 2 · importers 1 · importer_tests 2 · tests_removed 0 · unparsed 0 · handbacks 1 · not_run 1 · evidence_files \\d+ · pass_named 1 · failed_runs 0 · uncommitted 0 · allowed 0 · after E4 · PASS$",
                 )
                 # Break E5 rulings with an unruled E5 finding and verify E5 fails on E5-rulings.
                 bad = make_rulings(rows=["| F-1 | E5 | MINOR |  |  |"])
