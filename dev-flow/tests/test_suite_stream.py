@@ -170,7 +170,7 @@ class SuiteFileGrammar(StreamBase):
                 if got:
                     accepted.add((form, stream))
         self.assertEqual(accepted, {("unittest", "stdout"), ("unittest", "stderr"), ("pytest", "stdout"),
-                                    ("line", "stdout"), ("line", "stderr")})
+                                    ("cargo", "stdout"), ("cargo", "stderr"), ("line", "stdout"), ("line", "stderr")})
 
     def test_the_key_file_argv_is_allowed_and_never_run_by_the_suite_check(self):
         """a fourth key `file_argv` with one placeholder is read; the suite check runs `argv` only."""

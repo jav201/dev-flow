@@ -76,13 +76,13 @@ class FormKey(Base):
         """R-4: `Unittest`, `unittest ` and `PYTEST` are not the words: the gap, whatever the command prints."""
         for form in ("Unittest", "unittest ", "PYTEST", "Line"):
             with self.subTest(form=form):
-                self.gap(prints("TESTS 1\n"), form, '"unittest", "pytest", "line"')
+                self.gap(prints("TESTS 1\n"), form, '"unittest", "pytest", "cargo", "line"')
 
     def test_form_of_another_type_is_a_gap(self):
-        """R-4: `null`, a number, a list and a boolean are not strings: the gap naming the three words."""
+        """R-4: `null`, a number, a list and a boolean are not strings: the gap naming the form words."""
         for form in (None, 3, ["unittest"], True, {"unittest": 1}):
             with self.subTest(form=form):
-                self.gap(prints("TESTS 1\n"), form, '"unittest", "pytest", "line"')
+                self.gap(prints("TESTS 1\n"), form, '"unittest", "pytest", "cargo", "line"')
 
 
 class UnitTestForm(Base):
@@ -257,7 +257,7 @@ class SuiteFileShape(RawBase):
         argv, marker = self.marker_cmd()
         for form in ("unittest ", "Unittest", " line"):
             with self.subTest(form=form):
-                self.refused(json.dumps({"argv": argv, "form": form, "stream": "stdout"}), '"unittest", "pytest", "line"')
+                self.refused(json.dumps({"argv": argv, "form": form, "stream": "stdout"}), '"unittest", "pytest", "cargo", "line"')
                 self.assertFalse(os.path.exists(marker))
 
 

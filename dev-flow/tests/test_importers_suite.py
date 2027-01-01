@@ -13,7 +13,7 @@ from importers_base import SUITE_FILE
 
 PY = [sys.executable, "-I", "-B"]
 ARGV_MSG = '"argv" must be a list of one or more non-empty strings with no control character'
-FILE_MSG = '"file_argv" must be a list of non-empty strings with no control character and one placeholder, {file} or {path}, written once'
+FILE_MSG = '"file_argv" must be a list of non-empty strings with no control character and one placeholder, {file}, {path} or {stem}, written once'
 COUNT = "import sys; sys.stderr.write('Ran 1 test in 0.001s' + chr(10) * 2 + 'OK' + chr(10))"
 SENTINEL = "tools/ran.txt"
 MARK = "import sys; open(sys.argv[1], 'w').close()"

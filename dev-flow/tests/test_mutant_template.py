@@ -15,7 +15,7 @@ TEMPLATE = os.path.join(S.SKILL, "scripts", "mutant_runner_template.py")
 OUT = ".dev-flow/inc-1/evidence/mutants.txt"
 NAME = r"(?:HLR|LLR|R)-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*(?:/[0-9]+)?"
 FIRST = re.compile(r"^mutant-run: ([0-9]+) mutant\(s\)(?: .*)?$")
-VERDICT = re.compile(r"^(" + NAME + r"): (KILLED|SURVIVED|TIMEOUT|ANCHOR-MISSING)(?: .*)?$")
+VERDICT = re.compile(r"^(" + NAME + r"): (KILLED|SURVIVED|TIMEOUT|ANCHOR-MISSING|COMPILE-ERROR)(?: .*)?$")
 DETAIL = re.compile(r"^    \S.*$")
 DIAL_TEST = """\
 import unittest

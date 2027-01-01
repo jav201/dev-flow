@@ -3,32 +3,10 @@
   suite_check.py <batch>/<inc> [--timeout SECONDS]        (default 540)
   suite_check.py --batch <batch> [--timeout SECONDS]
 
-Reads `<batch>/<inc>/suite.json`: a JSON object with exactly the keys `argv`, a list of one or more non-empty strings with no control
-character, `form`, one of the strings `unittest`, `pytest`, `line`, and `stream`, `stdout` or `stderr`: the stream the count is read from. The pairs are
-closed: unittest+stdout, unittest+stderr, pytest+stdout, line+stdout, line+stderr. The key `file_argv` may also be there (the tests check
-runs it, this check never does): its form is checked, the command that runs one test file. A key written twice anywhere in the file, a
-missing or third key, or any other value is a gap and the command is not run. The argv runs from the current
-folder, no shell, stdin closed. A gap when: the command cannot start; it times out (a timeout is never a pass); it exits non-zero
-(its last 15 lines follow, each prefixed by four spaces); or the ONE form the file declares shows no count of n >= 1 tests run.
-The count is read from the declared form and the declared stream only: the argv is never read to choose them, nothing in the output
-changes which, and the other stream is never read for the count (it still shows in the 15 last lines of a non-zero exit).
-  unittest: the LAST `Ran <n> test(s) in` line of the declared stream; the first non-empty line after it must be a status line (`OK`,
-    `OK (...)`; `FAILED (...)` is a gap whatever the exit code) and gives `skipped=<k>` and `expected failures=<e>`; tests = n minus both. No `Ran` line, or another
-    line after it, is a gap; status lines further down are not read.
-  pytest: the last non-empty line of stdout (the declared stream), colour codes removed, must be pytest's summary line (optional `=` bar, items
-    `<n> <word>` or `<n> <word> <word>` joined by `, `, ` in <s>s`, optional ` (h:mm:ss)`, optional bar); tests = the `passed` item, skipped = the
-    `skipped` item, expected = the `xfailed` item (exactly those words), no subtraction. An item whose last word is `failed`, `error` or `errors` is a gap whatever the exit code. Any other last line is a gap.
-  line: the lines exactly `TESTS <n>` of the declared stream; exactly one gives tests = n; none or more than one is a gap (a runner with
-    another output is wrapped to print one line `TESTS <n>`, n = the tests that passed, and declared `line`).
-A count of 0 after that is a gap, `no test passed: every test was skipped or expected to fail` when some were skipped or expected.
-
---batch <batch>: the suite of every increment of the plan (plan_check.increments) runs; a listed increment with no suite.json is a
-gap; a plan that cannot be read is a gap; the same (argv, form, stream) runs once; one argv declared with two different (form, stream)
-pairs is a gap at each path that declares it, and that argv does not run. COUNTS sum over the distinct commands. The argument
-<batch>/<inc> and --batch together are a usage error.
-
-Output: one line per gap `SUITE  <where>: <message>`, then `COUNTS {"tests": n, "skipped": k, "expected": e}` (`tests` is the count
-the form gives), then `suite_check: <n> test(s), <g> gap(s) · PASS|FAIL`. Exit 0: no gap. 1: gaps. 2: usage error.
+Reads `<batch>/<inc>/suite.json`: keys `argv`, `form` (`unittest`, `pytest`, `cargo`, `line`), `stream` (`stdout` or `stderr`;
+`stdout` for `pytest`), and optional `file_argv` (with `{file}`, `{path}`, or `{stem}` written once). Runs `argv` without a shell,
+stdin closed, and counts passing tests in the declared form and stream only. Output: `SUITE  <where>: <message>` lines,
+`COUNTS {"tests": n, "skipped": k, "expected": e}`, `suite_check: <n> test(s), <g> gap(s) · PASS|FAIL`. Exit 0/1/2.
 """
 import argparse
 import json
@@ -38,17 +16,19 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cargo_suite  # noqa: E402
 import plan_check  # noqa: E402
 
 UNITTEST_RE = re.compile(r"^Ran ([0-9]+) tests? in ", re.M)
 EXACT_RE = re.compile(r"^TESTS ([0-9]+)$", re.M)
 STATUS_RE = re.compile(r"(?:OK|FAILED)(?: \(([^)\n]*)\))?")
-FORMS = ("unittest", "pytest", "line")
-PAIRS = {("unittest", "stdout"), ("unittest", "stderr"), ("pytest", "stdout"), ("line", "stdout"), ("line", "stderr")}
+FORMS = ("unittest", "pytest", "cargo", "line")
+PAIRS = {("unittest", "stdout"), ("unittest", "stderr"), ("pytest", "stdout"), ("cargo", "stdout"),
+         ("cargo", "stderr"), ("line", "stdout"), ("line", "stderr")}
 KEYS = {"argv", "form", "stream"}
 CONTROL_RE = re.compile("[\\x00-\\x1f\\x7f]")
-PLACEHOLDERS = ("{file}", "{path}")
-FILE_ARGV_FAULT = '"file_argv" must be a list of non-empty strings with no control character and one placeholder, {file} or {path}, written once'
+PLACEHOLDERS = ("{file}", "{path}", "{stem}")
+FILE_ARGV_FAULT = '"file_argv" must be a list of non-empty strings with no control character and one placeholder, {file}, {path} or {stem}, written once'
 SKIPPED_RE = re.compile(r"\bskipped=([0-9]+)")
 EXPECTED_RE = re.compile(r"\bexpected failures=([0-9]+)")
 COLOUR_RE = re.compile(r"\x1b\[[0-9;]*m")
@@ -106,7 +86,7 @@ def load_suite(data):
     if _args_fault(argv):
         return None, '"argv" must be a list of one or more non-empty strings with no control character'
     if not isinstance(form, str) or form not in FORMS:
-        return None, '"form" must be one of the strings "unittest", "pytest", "line"'
+        return None, '"form" must be one of the strings "unittest", "pytest", "cargo", "line"'
     if not isinstance(stream, str) or (form, stream) not in PAIRS:
         return None, '"stream" must be "stdout" or "stderr" ("stdout" for the pytest form)'
     file_argv = parsed.get("file_argv")
@@ -172,12 +152,11 @@ def tail_failed(line):
 
 
 def failed_run(line):
-    """-> True when line is a failed-run line: normalised (colour codes and every U+FEFF removed, white space at both ends
-    trimmed) it is unittest's status line starting with FAILED, or it holds a summary tail with a failed item."""
+    """-> True when line is a failed-run line: unittest FAILED, pytest failed/error tail, or Cargo failure/compile error."""
     line = COLOUR_RE.sub("", line).replace("\ufeff", "").strip()
     if line.startswith("FAILED") and STATUS_RE.fullmatch(line):
         return True
-    return tail_failed(line)
+    return tail_failed(line) or cargo_suite.cargo_failed_run(line)
 
 
 def count_pytest(stdout):
@@ -205,7 +184,7 @@ def count_line(output):
     return 0, 0, 0, WRAPPER
 
 
-COUNTERS = {"unittest": count_unittest, "pytest": count_pytest, "line": count_line}
+COUNTERS = {"unittest": count_unittest, "pytest": count_pytest, "cargo": cargo_suite.count_cargo, "line": count_line}
 
 
 def run_suite(argv, form, stream, timeout, cwd=None):

@@ -11,13 +11,14 @@ The transcript is a closed line grammar; a line outside it is the gap `a line th
 line such as `5/5 killed` in generated evidence is refused):
 
   mutant-run: <N> mutant(s)[ <free text>]         the first line, once, as the runner template writes it
-  <name>: KILLED|SURVIVED|TIMEOUT|ANCHOR-MISSING[ <free text>]
+  <name>: KILLED|SURVIVED|TIMEOUT|ANCHOR-MISSING|COMPILE-ERROR[ <free text>]
       <detail>                                    four spaces, directly under a verdict line or another detail line
   <blank>                                         an empty line
 
 <name> is a requirement id (HLR-, LLR-, R-) with an optional `/<digits>`. Rules: N >= 1; the distinct names are exactly N; every active
 requirement of 01-requirements.md has at least one name (`<id>` or `<id>/<n>`); a name whose id is not an active requirement is a gap.
-A name's verdict is its LAST verdict line (a re-run after a fix is appended; first-pass lines stay). Last verdict ANCHOR-MISSING: a gap.
+A name's verdict is its LAST verdict line (a re-run after a fix is appended; first-pass lines stay). Last verdict ANCHOR-MISSING or
+COMPILE-ERROR: a gap (a mutant that cannot compile proves no test).
 Last verdict SURVIVED or TIMEOUT: a gap unless 03-rulings.md has a row with that Id, Stage E4 and Ruling equivalent, rejected, removed or
 deferred (`fixed` needs the appended KILLED line instead); a row of severity BLOCKER or MAJOR ruled `deferred` is still open and is a gap, as at E3.
 
@@ -37,7 +38,7 @@ import trace_check as T  # noqa: E402
 
 NAME = r"(?:HLR|LLR|R)-" + T.ID.split("-", 1)[1] + r"(?:/[0-9]+)?"
 HEAD_RE = re.compile(r"mutant-run: ([0-9]+) mutant\(s\)(?: .*)?")
-VERDICT_RE = re.compile(rf"({NAME}): (KILLED|SURVIVED|TIMEOUT|ANCHOR-MISSING)(?: .*)?")
+VERDICT_RE = re.compile(rf"({NAME}): (KILLED|SURVIVED|TIMEOUT|ANCHOR-MISSING|COMPILE-ERROR)(?: .*)?")
 DETAIL_RE = re.compile(r" {4}.*\S.*")
 RULED = ("equivalent", "rejected", "removed", "deferred")
 REFUSED = "a line the mutant runner does not write"
@@ -105,6 +106,8 @@ def verdict_gaps(where, folder, verdicts):
     for name in sorted(last):
         if last[name] == "ANCHOR-MISSING":
             gaps.append(f"{where}: mutant '{name}' last verdict is ANCHOR-MISSING: the runner could not place it")
+        elif last[name] == "COMPILE-ERROR":
+            gaps.append(f"{where}: mutant '{name}' last verdict is COMPILE-ERROR: a mutant that does not compile proves no test")
         elif last[name] in ("SURVIVED", "TIMEOUT"):
             if rows is None:
                 rows, more = rulings_check.rulings(folder)

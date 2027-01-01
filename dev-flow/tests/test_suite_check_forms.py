@@ -221,7 +221,7 @@ class FormKey(SuiteBase):
         for form in ("Unittest", "", None, 1, "unittest ", "nose"):
             with self.subTest(form=form):
                 self.write(say("TESTS 1"), form)
-                self.bad('"unittest", "pytest", "line"')
+                self.bad('"unittest", "pytest", "cargo", "line"')
 
     def test_a_missing_form_is_a_gap(self):
         """R-4: no key `form` is no declaration: the gap, and the suite is not run."""
