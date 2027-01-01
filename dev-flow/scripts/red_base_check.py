@@ -184,7 +184,7 @@ def judge(top, base, rel, inc_name, rels, timeout):
     argv, form = suite[0], suite[1]
     env = dict(os.environ)
     if form == "cargo" and "CARGO_TARGET_DIR" not in env:
-        env["CARGO_TARGET_DIR"] = os.path.join(top, "target")
+        env["CARGO_TARGET_DIR"] = os.path.join(top, "target", "devflow-red-base")
     with tempfile.TemporaryDirectory(prefix="df-red-base-") as tmp:
         _extract_and_overlay(top, base, tests_rel, mod_rs, tmp)
         if form == "cargo":
