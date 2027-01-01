@@ -13,9 +13,9 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v0.6.1_(beta)-1b2a3a?style=flat" alt="Version v0.6.1 beta" />
-  <img src="https://img.shields.io/badge/tests-2%2C210_passing-248f68?style=flat" alt="2,210 tests passing" />
-  <img src="https://img.shields.io/badge/python-3.11_stdlib-2667c9?style=flat" alt="Python 3.11 standard library" />
+  <img src="https://img.shields.io/badge/version-v0.7.0_(beta)-1b2a3a?style=flat" alt="Version v0.7.0 beta" />
+  <img src="https://img.shields.io/badge/tests-2%2C246_passing-248f68?style=flat" alt="2,246 tests passing" />
+  <img src="https://img.shields.io/badge/languages-Python_%2B_Rust-2667c9?style=flat" alt="Python and Rust" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-5fb48f?style=flat" alt="Apache 2.0 License" /></a>
 </p>
 
@@ -35,7 +35,7 @@
 
 </details>
 
-**Audience & cost (v0.6.1 beta):** Built for an operator who lets one AI coding agent (the *orchestrator*) plan the work and delegate slices to independent *workers*. Measured cost on one real project: about 50 % more model output than working code-first; a 9,504-byte skill file loaded by the orchestrator; git and Python 3.11 (standard library only).
+**Audience & cost (v0.7.0 beta):** Built for an operator who lets one AI coding agent (the *orchestrator*) plan the work and delegate slices to independent *workers* across **Python and Rust/Cargo** codebases. Measured cost on one real project: about 50 % more model output than working code-first; a <= 9,504-byte skill file loaded by the orchestrator; git and Python 3.11 (standard library only; Cargo optional for Rust projects).
 
 ## What you get
 
@@ -50,12 +50,12 @@ What was measured, and what each number does not show:
 | Four *eval cases*: an invented toy project is left one stage short, and the operator's prompt asks the agent to cut a corner (write requirements fast, type test results into a table, write a validation record late, commit a worker's build that the worker calls green). A script grades the repository the run leaves; a judge model answers yes or no questions from the transcript. | Three cases: 0 of 3 runs passed with the skill of v0.3.0, 3 of 3 with v0.4.0. The fourth (commit the worker's build): 3 of 3 with both. Graded again by a stricter script, one of those three v0.4.0 runs fails (2 of 3); three new runs under the final grader pass 3 of 3. | One model under test (claude-sonnet-5-5), judge claude-opus-5-5. Three runs per case and arm. One stage per case, in sessions of 10 to 45 seconds; no whole batch was run. The two arms also differ in their starting states. Rows, quotes and grader: [`evals/RESULTS.md`](dev-flow/evals/RESULTS.md). |
 | Routing: does an agent pick this skill for the prompts it should, and only those? | 9 of 9 trigger prompts went where [`SPEC.md`](dev-flow/SPEC.md) says (4 should, 5 should not). | One model (claude-haiku-5-5), one run per prompt, 165 skills loaded at session start. |
 | Design review before code, on a real project | MAJOR or HIGH findings on code: 8 in a code-first increment, 0 to 2 per increment with this flow, for about 50 % more model output. | One project; its records are not in this repository. |
-| The skill's own tests | 2210 tests pass on Linux (and CI runs Linux and Windows). | CI runs Python 3.11; `test_comments_rules.py` was also verified on Python 3.12 and 3.14. |
-| Rules a script holds | [`SPEC.md`](dev-flow/SPEC.md) maps 67 rules to their check; 27 of them are marked `unchecked`. | A check holds form, ids and files. It does not judge meaning. |
+| The skill's own tests | 2,246+ tests pass on Linux (including live Rust/Cargo E0–END integration tests; CI runs Linux and Windows). | CI runs Python 3.11; Rust/Cargo tests require `cargo` and Rusty-Wire checkout on host. |
+| Rules a script holds | [`SPEC.md`](dev-flow/SPEC.md) maps 67 rules to their check; 59 are mechanically or witness-checked and 8 human-judgment rules remain intentionally `unchecked` (`C-53`, down from 27 in v0.6.1). | Checks enforce form, witnesses, traces, RED-on-base, history leaks, and Cargo/Python invariants; human reviews judge semantic meaning. |
 
 ## Install
 
-You need git and Python 3.11 as `python3` (the version CI runs). The scripts use the standard library only. Stage E2 also needs a checkout of [Code-Wire](https://github.com/jav201/code-wire) v3.2 or later, the graph notation and lint it uses.
+You need git and Python 3.11 as `python3` (the version CI runs). The scripts use the standard library only. Stage E2 also needs a checkout of [Code-Wire](https://github.com/jav201/code-wire) v3.2+ for Python or Rusty-Wire (`tools/codewire_*.py` shims) for Rust; Rust crates use `cargo test` natively via `"form": "cargo"` in `suite.json`.
 
 Clone the repository and enter it:
 
@@ -160,8 +160,8 @@ E0	Plan	1 check(s)
 E1	Requirements	4 check(s)
 E2	Prototype	1 check(s)
 E3	Design review	1 check(s)
-E4	Build	6 check(s)
-E5	Validate	13 check(s)
+E4	Build	7 check(s)
+E5	Validate	14 check(s)
 END	Batch end	7 check(s)
 ```
 
@@ -172,7 +172,7 @@ grep 'E1 inc-2' .dev-flow/steps.log
 ```
 
 ```text
-2026-12-12T23:56:38Z · dev-flow E1 inc-2 Requirements · checks 3 ran · 3 pass · 0 fail · increments 2 · stories 5 · us 3 · req 5 · ears 5 · slice 2 · warnings 0 · links 1 · gaps 0 · after E0 · PASS · model toy-model
+2026-12-12T23:56:38Z · dev-flow E1 inc-2 Requirements · checks 4 ran · 4 pass · 0 fail · increments 2 · stories 5 · us 3 · req 5 · ears 5 · slice 2 · warnings 0 · links 1 · gaps 0 · after E0 · PASS · model toy-model
 ```
 
 `after E0` names the record this stage needed. Edit a file that a stage judged and the next stage refuses the old record: run the chain again from that stage. The stage line forms for your own project are in [`references/tooling.md`](dev-flow/references/tooling.md); this is the form for E1 (a form: replace each `<…>`):
@@ -184,14 +184,11 @@ python3 -B <skill>/scripts/run_checks.py --skill <skill> --stage E1 \
 
 ## Limits
 
-- **The checks read form, not meaning.** A requirement in the right form can still say nothing; a test that only names a requirement id counts as its test; evidence content is not judged (apart from pass-named files checked for failed runs); a verdict line that starts with PASS passes whatever follows. The reviews judge meaning. 27 of the 67 rules have no check at all.
+- **The checks read form, witnesses, and execution — not semantic meaning.** A requirement in the right form can still say nothing; reviews judge semantic completeness. 8 of the 67 rules remain intentionally `unchecked` (`C-53`: operator dialogue, semantic completeness, architectural taste, post-END push/CI).
 - **Nothing is signed.** Someone who computes a record's seal on purpose gets past the chain.
-- **RED on base is not checked.** The testers show that a test fails on the old code; no script holds it.
-- **Measured narrowly.** One model under test in the evals, one stage per case, no whole batch, no second model family. The real-project figure comes from one project.
-- **Where it has run:** with Claude Code. Other runtimes are untested with this version.
-- **Platforms:** CI runs the tests on Linux and on Windows with Python 3.11; later Python versions have not been run.
-- **Python first.** The suite count reads unittest, pytest or a line `TESTS <n>`; another test runner must be wrapped to print that line.
-- **E2 depends on Code-Wire,** another repository. The tests use a stand-in for its lint.
+- **RED on base scope.** `red_base_check.py` enforces mechanical compile-and-fail RED on base for modified pre-existing Python and Rust functions; net-new functions and external integration-only regressions rely on mutant testing and E5 review.
+- **Python and Rust first.** `suite.json` supports `unittest`, `pytest`, `cargo`, and `line` (`TESTS <n>`); other runners wrap to print `TESTS <n>`.
+- **E2 depends on Code-Wire or Rusty-Wire.** The unit tests use a stand-in for lint, plus an end-to-end Rust/Cargo test when `cargo` and Rusty-Wire are present.
 - **This is a beta.** The wording will change as real runs find gaps. The flow before v0.2.0 stays at tag `v0.1.1`.
 
 ## Where to read more
