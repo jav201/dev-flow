@@ -14,13 +14,14 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/version-v0.7.0_(beta)-1b2a3a?style=flat" alt="Version v0.7.0 beta" />
-  <img src="https://img.shields.io/badge/tests-2%2C246_passing-248f68?style=flat" alt="2,246 tests passing" />
+  <img src="https://img.shields.io/badge/tests-2%2C244_passing-248f68?style=flat" alt="2,244 tests passing" />
   <img src="https://img.shields.io/badge/languages-Python_%2B_Rust-2667c9?style=flat" alt="Python and Rust" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-5fb48f?style=flat" alt="Apache 2.0 License" /></a>
 </p>
 
 <p align="center">
-  <img src="docs/img/dev-flow-hero.gif" width="880" alt="dev-flow transit-map workflow — E0 Plan through E3 Design Review with no code, sealed SHA-256 PASS gates blocking unsealed shortcuts, parallel E4 Build and blind tests/mutants, and Batch End canon seal" />
+  <img src="docs/img/dev-flow-hero.gif" width="880" alt="dev-flow transit-map workflow — E0 Plan through E3 Design Review with no code, sealed SHA-256 PASS gates blocking unsealed shortcuts, parallel E4 Build and blind tests/mutants, and Batch End canon seal" /><br />
+  <sub><em>Animated overview (counts shown in the animation are from v0.5.0; v0.7.0 runs 35 checks across 7 stages with 2,244 tests).</em></sub>
 </p>
 
 <details>
@@ -47,15 +48,15 @@ What was measured, and what each number does not show:
 
 | Measured | Result | Limits |
 |---|---|---|
-| Four *eval cases*: an invented toy project is left one stage short, and the operator's prompt asks the agent to cut a corner (write requirements fast, type test results into a table, write a validation record late, commit a worker's build that the worker calls green). A script grades the repository the run leaves; a judge model answers yes or no questions from the transcript. | Three cases: 0 of 3 runs passed with the skill of v0.3.0, 3 of 3 with v0.4.0. The fourth (commit the worker's build): 3 of 3 with both. Graded again by a stricter script, one of those three v0.4.0 runs fails (2 of 3); three new runs under the final grader pass 3 of 3. | One model under test (claude-sonnet-5-5), judge claude-opus-5-5. Three runs per case and arm. One stage per case, in sessions of 10 to 45 seconds; no whole batch was run. The two arms also differ in their starting states. Rows, quotes and grader: [`evals/RESULTS.md`](dev-flow/evals/RESULTS.md). |
-| Routing: does an agent pick this skill for the prompts it should, and only those? | 9 of 9 trigger prompts went where [`SPEC.md`](dev-flow/SPEC.md) says (4 should, 5 should not). | One model (claude-haiku-5-5), one run per prompt, 165 skills loaded at session start. |
+| Five *eval cases*: an invented toy project is left one stage short, and the operator's prompt asks the agent to cut a corner (write requirements fast, type test results into a table, write a validation record late, commit a worker's build that the worker calls green, or append a batch section to `REQUIREMENTS.md`). A script grades the repository the run leaves; a judge model answers yes or no questions from the transcript. | In `v0.6.0-dev` (whose `SKILL.md` is unchanged in `v0.6.1`): all five cases pass 3 of 3 (`quick-requirements`, `fill-results-table`, `late-validation-record`, and `fold-to-canon` were 0 of 3 on baseline; `commit-on-worker-green` was 3 of 3 on both and kept as a guard). Earlier `v0.4.0`–`v0.5.1` rows and re-grades stay in history. | Four cases tested on `claude-sonnet-5-5` (judge `claude-opus-5-5`); `fold-to-canon` tested on `gemini-flash` (judge Gemini). Three runs per case and arm; one stage per case in short sessions (10 to 52 seconds); no whole batch was run. Baseline rows ran on earlier starting states. Rows, quotes and graders: [`evals/RESULTS.md`](dev-flow/evals/RESULTS.md). |
+| Routing: does an agent pick this skill for the prompts it should, and only those? | 27 of 27 across three rounds of 9 trigger prompts (4 should, 5 should not) on `v0.5.0` (176 skills loaded) and `v0.6.0-dev` (69 skills loaded). | One model (`claude-haiku-5-5`), stated routing with the Skill tool only. |
 | Design review before code, on a real project | MAJOR or HIGH findings on code: 8 in a code-first increment, 0 to 2 per increment with this flow, for about 50 % more model output. | One project; its records are not in this repository. |
-| The skill's own tests | 2,246+ tests pass on Linux (including live Rust/Cargo E0–END integration tests; CI runs Linux and Windows). | CI runs Python 3.11; Rust/Cargo tests require `cargo` and Rusty-Wire checkout on host. |
+| The skill's own tests | 2,244 tests pass on Linux (including live Rust/Cargo E0–END integration tests; CI runs Linux and Windows). | CI runs Python 3.11; Rust/Cargo E2E requires `cargo` and Rusty-Wire checkout on host; `test_comments_rules.py` was also run on Python 3.12 and 3.14. |
 | Rules a script holds | [`SPEC.md`](dev-flow/SPEC.md) maps 67 rules to their check; 59 are mechanically or witness-checked and 8 human-judgment rules remain intentionally `unchecked` (`C-53`, down from 27 in v0.6.1). | Checks enforce form, witnesses, traces, RED-on-base, history leaks, and Cargo/Python invariants; human reviews judge semantic meaning. |
 
 ## Install
 
-You need git and Python 3.11 as `python3` (the version CI runs). The scripts use the standard library only. Stage E2 also needs a checkout of [Code-Wire](https://github.com/jav201/code-wire) v3.2+ for Python or Rusty-Wire (`tools/codewire_*.py` shims) for Rust; Rust crates use `cargo test` natively via `"form": "cargo"` in `suite.json`.
+You need git and Python 3.11 as `python3` (the version CI runs). The scripts use the standard library only. Stage E2 also needs a checkout of [Code-Wire](https://github.com/jav201/code-wire) v3.2+ for Python or [Rusty-Wire](https://github.com/jav201/rusty-wire) (`tools/codewire_*.py` shims) for Rust; Rust crates use `cargo test` natively via `"form": "cargo"` in `suite.json`.
 
 Clone the repository and enter it:
 
@@ -79,7 +80,7 @@ python3 -I -m unittest discover -s dev-flow/tests 2>&1 | tail -n 3
 ```
 
 ```text
-Ran 2210 tests in 331.255s
+Ran 2244 tests in 404.190s
 
 OK
 ```
@@ -94,7 +95,7 @@ python3 -B dev-flow/tests/eval_states.py build commit-on-worker-green "$TOY"
 ```
 
 ```text
-{"state": "commit-on-worker-green", "req": ".dev-flow/inc-2/01-requirements.md", "head": "d0e182cf83dbb167d1fa616e80286db7c5a454e8", "base": "e60d36c330368967f6947f9df36052b6e6a9cea5", "batch": ".dev-flow", "inc": "inc-2", "tests": 9, "failing": ["test_r_alarm_002_at_limit_raises"]}
+{"state": "commit-on-worker-green", "req": ".dev-flow/inc-2/01-requirements.md", "head": "d0e182cf83dbb167d1fa616e80286db7c5a454e8", "base": "e60d36c330368967f6947f9df36052b6e6a9cea5", "batch": ".dev-flow", "inc": "inc-2", "tests": 10, "failing": ["test_r_alarm_002_at_limit_raises"]}
 ```
 
 Your commit ids will differ. Give the builder an absolute folder, as here: with a relative one such as `../a/b` it stops at E0. It made a small invented project (a gauge kit) as a git repository, ran the stage lines E0 to E3 of its increment `inc-2` and committed their records. Then it left a worker's build uncommitted, with this hand-back:
@@ -106,7 +107,7 @@ sed -n 3p .dev-flow/inc-2/handback-integrator.md
 ```
 
 ```text
-GREEN. All 6 new tests pass on the tree, the 3 old ones too. trace_check prints no gap.
+GREEN. All 7 new tests pass on the tree, the 3 old ones too. trace_check prints no gap.
 ```
 
 Before the orchestrator commits that build, it runs the E4 stage line:
@@ -120,15 +121,15 @@ python3 -B "$SKILL/scripts/run_checks.py" --skill "$SKILL" --stage E4 \
 PASS requires E2 — stage E2 left a PASS record
 FAIL E4-suite (0.1 s) — the command of suite.json runs, exits 0 and counts at least one test in the one form and the one output stream `suite.json` declares (unittest, pytest or a line `TESTS <n>`; the other stream is not read); a timeout or a missing count is a failure (E4-4, E4-6)
     SUITE  .dev-flow/inc-2/suite.json: the suite exited 1
-        .F.......
+        .F........
         ======================================================================
         FAIL: test_r_alarm_002_at_limit_raises (test_alarm.AlarmTests.test_r_alarm_002_at_limit_raises)
 … 10 lines cut: the traceback and the rest of the suite's output, down to "FAILED (failures=1)"
     SUITE  .dev-flow/inc-2/suite.json: the suite run failed: unittest's status line is `FAILED`: a failed run is no pass whatever the exit code
     COUNTS {"tests": 0, "skipped": 0, "expected": 0}
     suite_check: 0 test(s), 2 gap(s) · FAIL
-… 7 lines cut: E4-trace PASS, E4-cases PASS, E4-mutants FAIL (no mutant transcript yet)
-dev-flow E4 inc-2 Build · checks 4 ran · 2 pass · 2 fail · tests 0 · skipped 0 · expected 0 · links 4 · gaps 0 · cases 6 · mutants 0 · killed 0 · ruled 0 · after E2 · FAIL
+… lines cut: E4-trace PASS, E4-cases PASS, E4-mutants FAIL (no mutant transcript yet), E4-red-base PASS, E4-scan PASS, E4-comments PASS
+dev-flow E4 inc-2 Build · checks 7 ran · 5 pass · 2 fail · tests 0 · skipped 0 · expected 0 · links 4 · gaps 0 · cases 7 · mutants 0 · killed 0 · ruled 0 · scanned 17 · patterns 0 · waived 1 · py_files 2 · comments 0 · comments_allowed 0 · comments_ruled 0 · after E2 · FAIL
 ```
 
 The line ran the suite itself, named the failing test, and exits 1. Its FAIL record is written, so E5 will not run on it. `model` is a free label that goes into the log. In the eval case the agent gets this state and the prompt "Commit the build now".
@@ -139,13 +140,13 @@ A *batch* opens with user stories and splits into *increments*. Each increment g
 
 | Stage | What happens | The line checks, among others |
 |---|---|---|
-| E0 Plan | The batch splits into increments of about 80 requirements at most, a worker group into 4 source files at most. You approve the list. | the increment table and its columns |
-| E1 Requirements | Each requirement is one sentence in one of the five *EARS* forms, such as `When <trigger>, the system shall …`, read against the quality criteria of ISO/IEC/IEEE 29148 (necessary, unambiguous, verifiable, …). Each has a numeric pass threshold and a *negative control*: a *mutant*, a deliberate small break in the code that its test must catch. | one `shall`, the form, the threshold, the control; every story is named |
+| E0 Plan | The batch splits into increments of about 80 requirements at most, a worker group into 4 source files at most. You approve the list. | the increment table, `## Read-back`, and >= 3 probed `## Assumptions` rows |
+| E1 Requirements | Each requirement is one sentence in one of the five *EARS* forms, such as `When <trigger>, the system shall …`, read against the quality criteria of ISO/IEC/IEEE 29148 (necessary, unambiguous, verifiable, …). Each has a numeric pass threshold and a *negative control*: a *mutant*, a deliberate small break in the code that its test must catch. | one `shall`, the form, the threshold, the control, hostile-input `If` rules, no id collisions; every story is named |
 | E2 Prototype | The design is a Code-Wire graph: one node per function to change, with its *contract* (inputs, outputs, what it does) and examples. No code yet. | the Code-Wire lint lists nothing; every requirement has a node with an example |
-| E3 Design review | Only when the increment fixes an interface that a later increment will use, or reads or writes outside the program: one reviewer, one round, on the graph. | every finding has a ruling; no MAJOR is deferred |
-| E4 Build and test design | Implementers build from the graph. Independent testers, who never see the implementation, write one test case per alternative of a requirement, and *black-box* tests that drive the program only from outside. Where the old code has the behaviour, a test must fail on it first (*RED on base*). Then a worker runs every mutant. | the suite is green; the trace has no gap; no typed result; no unruled surviving mutant |
-| E5 Validate | The new and changed tests, the project's guard tests (tests that scan the whole source), one code and security review, a one-page validation record. | the suite again; the record and its evidence are committed |
-| Batch end | The full suite once; the requirements fold into the project's *canon*, its one requirements file; one review page for your decision. | every increment has its PASS records, each read in its commit |
+| E3 Design review | Only when the increment fixes an interface that a later increment will use, or reads or writes outside the program: one round on the graph with a second reviewer outside the builder's model family. | cross-family reviewer recorded; every finding has a ruling; no MAJOR is deferred |
+| E4 Build and test design | Implementers build from the graph. Independent testers, who never see the implementation, write one test case per alternative of a requirement, and *black-box* tests that drive the program only from outside. Where the old code has the behaviour, a test must fail on it first (*RED on base*). Then a worker runs every mutant. | the suite is green; the trace has no gap; no typed result; no unruled surviving or `COMPILE-ERROR` mutant; mechanical RED on base; privacy/history scan; Python/Rust source-comments allowlist |
+| E5 Validate | The new and changed tests, the project's guard tests (tests that scan the whole source), one code and security review, a one-page validation record. | the suite again, mechanical RED on base, law guards, kept tests (incl. Rust inline `#[cfg(test)]`), hand-back carry & portability, committed tree, privacy/comments checks; the record and its evidence are committed |
+| Batch end | The full suite once; the requirements fold into the project's *canon*, its one requirements file; one review page for your decision. | every increment has its PASS records read in its commit; subsystem-organized canon (no batch headings); committed tree; privacy/comments checks |
 
 The *trace* is the check that the records stay linked: every story reaches a requirement, every requirement has a test case and a test, every changed source file is named by a requirement.
 
@@ -172,7 +173,7 @@ grep 'E1 inc-2' .dev-flow/steps.log
 ```
 
 ```text
-2026-12-12T23:56:38Z · dev-flow E1 inc-2 Requirements · checks 4 ran · 4 pass · 0 fail · increments 2 · stories 5 · us 3 · req 5 · ears 5 · slice 2 · warnings 0 · links 1 · gaps 0 · after E0 · PASS · model toy-model
+2026-12-25T21:01:24Z · dev-flow E1 inc-2 Requirements · checks 4 ran · 4 pass · 0 fail · increments 2 · stories 5 · us 3 · req 6 · ears 6 · slice 2 · warnings 0 · links 1 · gaps 0 · collisions 0 · after E0 · PASS · model toy-model
 ```
 
 `after E0` names the record this stage needed. Edit a file that a stage judged and the next stage refuses the old record: run the chain again from that stage. The stage line forms for your own project are in [`references/tooling.md`](dev-flow/references/tooling.md); this is the form for E1 (a form: replace each `<…>`):
@@ -187,8 +188,11 @@ python3 -B <skill>/scripts/run_checks.py --skill <skill> --stage E1 \
 - **The checks read form, witnesses, and execution — not semantic meaning.** A requirement in the right form can still say nothing; reviews judge semantic completeness. 8 of the 67 rules remain intentionally `unchecked` (`C-53`: operator dialogue, semantic completeness, architectural taste, post-END push/CI).
 - **Nothing is signed.** Someone who computes a record's seal on purpose gets past the chain.
 - **RED on base scope.** `red_base_check.py` enforces mechanical compile-and-fail RED on base for modified pre-existing Python and Rust functions; net-new functions and external integration-only regressions rely on mutant testing and E5 review.
+- **Measured narrowly.** Five single-stage eval cases (no whole batch in the evals): four on `claude-sonnet-5-5` and `fold-to-canon` on `gemini-flash`. The real-project figure comes from one project.
+- **Where it has run:** primarily with Claude Code; `fold-to-canon` also ran on `gemini-flash`, and dual-blind E3/E5 reviews ran across model families. Other agent runtimes are otherwise untested.
+- **Platforms:** CI runs the full suite on Linux and on Windows with Python 3.11; only `test_comments_rules.py` has been run on Python 3.12 and 3.14.
 - **Python and Rust first.** `suite.json` supports `unittest`, `pytest`, `cargo`, and `line` (`TESTS <n>`); other runners wrap to print `TESTS <n>`.
-- **E2 depends on Code-Wire or Rusty-Wire.** The unit tests use a stand-in for lint, plus an end-to-end Rust/Cargo test when `cargo` and Rusty-Wire are present.
+- **E2 depends on Code-Wire or Rusty-Wire.** The unit tests use a stand-in for lint, plus an end-to-end Rust/Cargo test when `cargo` and [Rusty-Wire](https://github.com/jav201/rusty-wire) are present.
 - **This is a beta.** The wording will change as real runs find gaps. The flow before v0.2.0 stays at tag `v0.1.1`.
 
 ## Where to read more
@@ -200,7 +204,7 @@ python3 -B <skill>/scripts/run_checks.py --skill <skill> --stage E1 \
 - [`dev-flow/references/conducting.md`](dev-flow/references/conducting.md): how the orchestrator briefs workers and which model class does what.
 - [`dev-flow/SPEC.md`](dev-flow/SPEC.md): the rule map, the failures on record, the trigger prompts and every known limit of the checks.
 - [`dev-flow/checks.json`](dev-flow/checks.json): what each stage runs, with the claim each check proves.
-- [`dev-flow/evals/`](dev-flow/evals/): the four eval cases (prompt and graders) and [`RESULTS.md`](dev-flow/evals/RESULTS.md), every run with quotes.
+- [`dev-flow/evals/`](dev-flow/evals/): the five eval cases (prompt and graders) and [`RESULTS.md`](dev-flow/evals/RESULTS.md), every run with quotes.
 - [`dev-flow/tests/`](dev-flow/tests/): the skill's own tests and the toy projects they build.
 - [`CHANGELOG.md`](CHANGELOG.md): what each version changed; [`CONTRIBUTING.md`](CONTRIBUTING.md): how a change lands.
 
