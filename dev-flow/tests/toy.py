@@ -109,8 +109,9 @@ def isolated_env(**extra):
         _ISOLATED.append(tmp)
     tmp = _ISOLATED[0]
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    ceil = os.pathsep.join(dict.fromkeys((tempfile.gettempdir(), os.path.realpath(tempfile.gettempdir()))))
     env.update(GIT_CONFIG_GLOBAL=os.path.join(tmp, "gitconfig"), GIT_CONFIG_SYSTEM=os.path.join(tmp, "gitconfig"),
-               GIT_CONFIG_NOSYSTEM="1", HOME=tmp, XDG_CONFIG_HOME=tmp)
+               GIT_CONFIG_NOSYSTEM="1", GIT_CEILING_DIRECTORIES=ceil, HOME=tmp, XDG_CONFIG_HOME=tmp)
     env.update(extra)
     return env
 

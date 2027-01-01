@@ -1,20 +1,7 @@
-"""trace_check.py: checks the Records section of dev-flow v3 (SKILL.md). Run it from the repository root.
+"""trace_check.py: checks the Records section of dev-flow (SKILL.md). Run it from the repository root.
 
-  US     every user story is named by an active requirement
-  CASE   one or more 02-test-cases*.md (one per group allowed) sit beside each requirement file and hold a case `<id>/<n>` per active requirement
-  TEST   every active requirement, or a TC/AT id it lists, is named by a file under --tests
-  SLICE  every source file changed since --base is named in a requirement file or a --fixes record
-  EVID   a 04-validation.md sits beside each requirement file, and every evidence path it cites is committed
-  CANON  every active requirement is in --canon (batch end)
-Requirement ids are HLR-, LLR- or R-<AREA>-NNN, defined by a heading, bold lead or table row; "— Withdrawn" there makes one inactive.
-Exit 0: no gap. 1: gaps, one line each. 2: nothing to check or a usage error. With --ids PATTERN ... (fnmatch) only CASE and TEST run, for the
-matching active requirements; no match exits 2. An empty --req or --ids pattern exits 2. --stage E1 runs US only; E4 runs US, CASE, TEST, SLICE;
-E5 adds EVID; END adds EVID and CANON (E4, E5, END: --base, --src required; END: --canon too, and it alone takes it). A stage takes no --ids (E1: no --base, --src, --fixes, --tests). E4, E5, END: --tests (links followed) lies inside the project, is not `.`, holds no requirement file or --src root, has no path component starting with `.`. Under a stage --src roots are normalised
-(`./pkg`, `pkg/` = `pkg`), `.` means every file outside --tests; no user story is a US gap, no changed file under --src a SLICE gap. TEST and CASE match names, not meanings. --counts adds `COUNTS {"links": <checks run>, "gaps": <gaps>}`. A bad --base, --req file or git command: stderr, exit 2.
-  stage:     trace_check.py --req .dev-flow/<inc>/01-requirements.md --stage E5 --base <inc base> --src <pkg> --counts
-  batch end: trace_check.py --req <each 01-requirements.md> --stage END --base <base> --src <pkg> --fixes <record> --canon REQUIREMENTS.md
-  tester:    trace_check.py --req .dev-flow/<inc>/01-requirements.md --ids "LLR-3.*" "R-LOAD-*"
-  increment: trace_check.py --req .dev-flow/<inc>/01-requirements.md --base <inc base> --src <pkg>   (no --stage: legacy; --canon turns CANON on)
+  US / CASE / TEST / SLICE / EVID / CANON trace checks across requirement files, test files (and inline Rust #[cfg(test)]),
+  changed source files, validation records, and canon. Exit 0: no gap, 1: gaps, 2: nothing to check or usage error.
 """
 import argparse
 import fnmatch
@@ -27,6 +14,10 @@ import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hostile  # noqa: E402
+import rust_rules  # noqa: E402
 
 ID = r"(?:US|HLR|LLR|R|TC|AT)-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*"
 ID_RE = re.compile(r"(?<![A-Za-z0-9])" + ID)
@@ -58,22 +49,25 @@ def git(*args):
     except OSError as e:
         raise Fail(f"cannot run git: {e}") from e
     if run.returncode:
-        reason = (run.stderr.strip().splitlines() or ["no message"])[0]
-        raise Fail(f"git {args[0]} failed: {reason}")
+        raise Fail(f"git {args[0]} failed: {(run.stderr.strip().splitlines() or ['no message'])[0]}")
     return [line for line in run.stdout.splitlines() if line]
 
 
+def _guard_file(path):
+    if (os.path.exists(path) or os.path.islink(path)) and (fault := hostile.record_fault(path)):
+        raise Fail(f"{path}: {fault}")
+
+
 def parse(paths):
-    """-> {id: ids named in its block}, withdrawn ids, all text. A block runs from its definition to the next
-    definition or heading; a table row defines only itself."""
+    """-> {id: ids named in its block}, withdrawn ids, all text."""
     blocks, gone, text = {}, set(), []
     for path in paths:
+        _guard_file(path)
         cur = None
         with open(path, encoding="utf-8") as f:
             for line in f:
                 text.append(line)
-                m = DEF_RE.match(line)
-                if m:
+                if m := DEF_RE.match(line):
                     cur = m.group(2)
                     blocks.setdefault(cur, set())
                     if GONE_RE.search(line):
@@ -187,8 +181,7 @@ def check_usage(ap, a):
         ap.error("--stage E1 reads no tests folder")
     a.tests = "tests" if a.tests is None else a.tests
     if a.stage:
-        a.src = [posixpath.normpath(s.replace("\\", "/")).strip("/") for s in a.src]
-        a.tests = posixpath.normpath(a.tests.replace("\\", "/"))
+        a.src, a.tests = [posixpath.normpath(s.replace("\\", "/")).strip("/") for s in a.src], posixpath.normpath(a.tests.replace("\\", "/"))
 
 
 def selected(a):
@@ -206,7 +199,11 @@ def step_us(a, c):
 
 
 def step_test(a, c):
-    found = named_tokens(a.tests)
+    found = named_tokens(a.tests) if os.path.isdir(a.tests) else set()
+    for snippet in (rust_rules.src_cfg_test_texts(a.src) if a.src else ()):
+        for run in TOKEN_RE.findall(norm(snippet)):
+            parts = run.split("_")
+            found.update("_".join(parts[:k]) for k in range(2, len(parts) + 1))
     ids = {r: {r} | {i for i in c.blocks[r] if i.startswith(("TC-", "AT-")) or (r.startswith("HLR-") and i.startswith("LLR-"))}
            for r in c.active}
     return [("TEST", f"{r} is named by no file under {a.tests}, and neither is a TC/AT id it lists")
@@ -214,10 +211,13 @@ def step_test(a, c):
 
 
 def step_slice(a, c):
+    for f in a.fixes:
+        _guard_file(f)
     return slice_gaps(a.base, a.src, a.tests, c.text + "".join(Path(f).read_text(encoding="utf-8") for f in a.fixes), bool(a.stage))
 
 
 def step_canon(a, c):
+    _guard_file(a.canon)
     have = set(ID_RE.findall(Path(a.canon).read_text(encoding="utf-8")))
     return [("CANON", f"{r} is not in {a.canon}") for r in c.active if r not in have]
 
@@ -259,7 +259,7 @@ def load(a):
     paths = sorted({os.path.relpath(p).replace("\\", "/") for g in a.req for p in (glob.glob(g) or [g])})
     if a.stage in ("E4", "E5", "END"):
         check_tests_scope(a.tests, paths, a.src)
-    if a.stage != "E1" and not os.path.isdir(a.tests):
+    if a.stage != "E1" and not os.path.isdir(a.tests) and not rust_rules.src_cfg_test_texts(a.src):
         raise Nothing(f"no tests folder {a.tests}")
     blocks, gone, text = parse(paths)
     reqs = sorted(i for i in blocks if i.startswith(REQ))
@@ -288,10 +288,9 @@ def main(argv=None):
         print(f"trace_check: {e}")
     except Fail as e:
         print(f"trace_check: {e}", file=sys.stderr)
-    except OSError as e:
-        print(f"trace_check: cannot read {str(e.filename).replace(os.sep, '/')}: {e.strerror}", file=sys.stderr)
-    except UnicodeDecodeError as e:
-        print(f"trace_check: not valid UTF-8: {e.reason}", file=sys.stderr)
+    except (OSError, UnicodeDecodeError) as e:
+        msg = f"not valid UTF-8: {e.reason}" if isinstance(e, UnicodeDecodeError) else f"cannot read {str(e.filename).replace(os.sep, '/')}: {e.strerror}"
+        print(f"trace_check: {msg}", file=sys.stderr)
     return 2
 
 

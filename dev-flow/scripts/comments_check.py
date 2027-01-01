@@ -21,6 +21,7 @@ import hostile  # noqa: E402
 import kept_io  # noqa: E402
 import md_lines  # noqa: E402
 import plan_check  # noqa: E402
+import rust_rules  # noqa: E402
 import scan_check  # noqa: E402
 import scan_rules  # noqa: E402
 from stage_trace import Gap  # noqa: E402
@@ -82,7 +83,7 @@ def select_files(top, base, src_rel):
     for name in others:
         if name:
             found[kept_io.decode(name)] = "?"
-    return sorted(((s, p) for p, s in found.items() if p.endswith(".py")), key=lambda e: e[1])
+    return sorted(((s, p) for p, s in found.items() if p.endswith((".py", ".rs"))), key=lambda e: e[1])
 
 
 def read_rulings(top, rel, incs):
@@ -95,7 +96,7 @@ def read_rulings(top, rel, incs):
         if fault:
             gaps.append(f"{where}: {fault}")
             continue
-        more, bad = comments_rules.parse_rulings(where, lines, finds)
+        more, bad = rust_rules.parse_comment_rulings(where, lines, finds)
         found += more
         gaps += bad
     return found, gaps
@@ -110,7 +111,10 @@ def judge_files(top, base, selected):
             faults.append((path, fault))
             continue
         added = None if status in ("A", "?") else scan_check.added_lines(top, base, path)
-        found, count, ok, fault = comments_rules.file_findings(path, data, added)
+        if path.endswith(".rs"):
+            found, count, ok, fault = rust_rules.rust_file_findings(path, data, added)
+        else:
+            found, count, ok, fault = comments_rules.file_findings(path, data, added)
         if fault:
             faults.append((path, fault))
             continue
@@ -217,7 +221,7 @@ def check_batch(batch, src):
     except Gap as e:
         return _fault("git", str(e))
     rulings, rgaps = read_rulings(top, rel, incs)
-    kept, ruled, more = comments_rules.apply_rulings(findings, rulings)
+    kept, ruled, more = rust_rules.apply_comment_rulings(findings, rulings)
     wheres = [posixpath.normpath(f"{rel}/{i}/03-rulings.md") for i in incs]
     lines = _path_lines(comments_rules.cap_findings(kept), faults)
     lines += [

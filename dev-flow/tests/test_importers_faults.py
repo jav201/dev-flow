@@ -9,7 +9,7 @@ from importers_base import SUITE_FILE, test_text
 
 SUITE_LINE = f"TESTS  {SUITE_FILE}: "
 NO_COUNT = "the suite output shows no count of tests run in the unittest form, or the count is 0"
-NO_KEY = 'has no "file_argv": add the command that runs one test file, with {file} for its base name or {path} for its path'
+NO_KEY = 'has no "file_argv": add the command that runs one test file, with {file} for its base name, {stem} for its stem, or {path} for its path'
 LIMIT = 1048576
 
 

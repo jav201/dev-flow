@@ -19,6 +19,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kept_io  # noqa: E402
 import kept_rules  # noqa: E402
+import rust_rules  # noqa: E402
 import scan_check  # noqa: E402
 import scan_rules  # noqa: E402
 import suite_check  # noqa: E402
@@ -27,14 +28,23 @@ from stage_trace import Gap  # noqa: E402
 USAGE = "usage: tests_check.py --batch <batch> --inc <inc> --src <src> --tests <tests> [--timeout <seconds, 1 to 86400>]"
 PREFIX = "TESTS  "
 SHARED = "{file} cannot name this test file alone (its base name is shared or holds *, ? or [): write {path} in file_argv"
-NO_FILE_ARGV = 'has no "file_argv": add the command that runs one test file, with {file} for its base name or {path} for its path'
+SHARED_STEM = "{stem} cannot name this test file alone (its stem is shared or holds *, ? or [): write {path} in file_argv"
+NO_FILE_ARGV = 'has no "file_argv": add the command that runs one test file, with {file} for its base name, {stem} for its stem, or {path} for its path'
+
+
+def _parse_any(data, path):
+    if path.endswith(".rs"):
+        *keys, names, shadowed, fault = rust_rules.parse_rust_source(data, path)
+        return ((*keys, names, shadowed) if not fault else None), fault
+    *keys, tree, fault = kept_rules.parse_source(data, path)
+    return ((*keys, *kept_rules.test_names(tree, path)) if not fault else None), fault
 
 
 def sources(top, folders, judged):
-    """-> (facts, files, gaps, unparsed): every Python file under the folders in the work tree, read once; a tree is dropped at once."""
+    """-> (facts, files, gaps, unparsed): every Python and Rust file under the folders in the work tree, read once."""
     args = ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--full-name", "--"] + [f":(top,literal){f}" for f in folders]
     listed = scan_check.git_bytes(top, args).split(b"\0")
-    paths = sorted({n.decode("utf-8", "surrogateescape") for n in listed if n.endswith(b".py")})
+    paths = sorted({n.decode("utf-8", "surrogateescape") for n in listed if n.endswith((b".py", b".rs"))})
     facts, files, gaps, unparsed = {}, [], [], 0
     for path in paths:
         if kept_io.walk(top, path) == "missing":
@@ -43,8 +53,7 @@ def sources(top, folders, judged):
         data, fault = kept_io.read_file(top, path, None)
         parsed = None
         if not fault:
-            *keys, tree, fault = kept_rules.parse_source(data, path)
-            parsed = (*keys, *kept_rules.test_names(tree, path)) if not fault else None
+            parsed, fault = _parse_any(data, path)
         if parsed:
             facts[path] = parsed
         elif path in judged:
@@ -67,61 +76,88 @@ def suite_file(top, inc):
 
 
 def control_name(files, tests):
-    """-> the control name: test_devflow_control_<n>.py, n the least whole number no Python file of the tests folder is named by."""
-    taken = {posixpath.basename(p) for p in files if p.startswith(tests + "/")}
+    """-> the control name: test_devflow_control_<n>.py (or .rs for Rust-only tests folders)."""
+    in_tests = [p for p in files if p.startswith(tests + "/")]
+    ext = ".rs" if in_tests and all(p.endswith(".rs") for p in in_tests) else ".py"
+    taken = {posixpath.basename(p) for p in in_tests}
     n = 0
-    while f"test_devflow_control_{n}.py" in taken:
+    while f"test_devflow_control_{n}{ext}" in taken:
         n += 1
-    return f"test_devflow_control_{n}.py"
+    return f"test_devflow_control_{n}{ext}"
 
 
 def fill(file_argv, name, path):
-    """-> file_argv with its one placeholder replaced once: {file} by the base name, {path} by the path; the value is never re-read."""
-    holder, value = ("{file}", name) if any("{file}" in x for x in file_argv) else ("{path}", path)
+    """-> file_argv with its one placeholder replaced once: {file}, {path}, or {stem}."""
+    if any("{file}" in x for x in file_argv):
+        holder, value = "{file}", name
+    elif any("{stem}" in x for x in file_argv):
+        holder, value = "{stem}", posixpath.splitext(name)[0]
+    else:
+        holder, value = "{path}", path
     return [x.replace(holder, value) for x in file_argv]
 
 
 def alone(file_argv, importers, files, tests):
-    """-> (importers {file} can name, gap lines): under {file}, a shared base name or one holding *, ? or [ is no name for one file."""
-    if not any("{file}" in x for x in file_argv):
+    """-> (importers {file}/{stem} can name, gap lines): shared base/stem or glob chars require {path}."""
+    use_file = any("{file}" in x for x in file_argv)
+    use_stem = any("{stem}" in x for x in file_argv)
+    if not (use_file or use_stem):
         return importers, []
-    names = [posixpath.basename(p) for p in files if p.startswith(tests + "/")]
+    in_tests = [posixpath.basename(p) for p in files if p.startswith(tests + "/")]
+    keys = [posixpath.splitext(n)[0] for n in in_tests] if use_stem else in_tests
     keep, gaps = [], []
     for path in importers:
         name = posixpath.basename(path)
-        if names.count(name) > 1 or any(c in name for c in "*?["):
-            gaps.append(f"{PREFIX}{path}: {SHARED}")
+        key = posixpath.splitext(name)[0] if use_stem else name
+        if keys.count(key) > 1 or any(c in name for c in "*?["):
+            gaps.append(f"{PREFIX}{path}: {SHARED_STEM if use_stem else SHARED}")
         else:
             keep.append(path)
     return keep, gaps
 
 
-def run_importers(top, inc, plan, files, tests, timeout):
-    """-> (tests counted, gap lines): the control run once, then each importer from the top level, in path order."""
+def run_importers(top, inc, plan, files, tests, timeout, skipped_ruled=()):
+    """-> (tests counted, gap lines, waived_skipped set): control run once, then each importer in path order."""
     (file_argv, form, stream), importers = plan
     control = control_name(files, tests)
     cmd = fill(file_argv, control, posixpath.join(tests, control))
     ran = suite_check.run_suite(cmd, form, stream, timeout, cwd=top)[0]
     if ran:
-        return 0, [f"{PREFIX}{inc}/suite.json: file_argv ran {ran} test(s) for a test file that does not exist, so it does not run the file it is given"]
-    items = [(f"{PREFIX}{p}", fill(file_argv, posixpath.basename(p), p), form, stream, top) for p in importers]
-    return kept_io.run_all(items, timeout)
+        return 0, [f"{PREFIX}{inc}/suite.json: file_argv ran {ran} test(s) for a test file that does not exist, so it does not run the file it is given"], set()
+    total, gaps, waived = 0, [], set()
+    for p in importers:
+        got, skipped, _, more = suite_check.run_suite(fill(file_argv, posixpath.basename(p), p), form, stream, timeout, cwd=top)
+        if p in skipped_ruled and more == [suite_check.NOTHING] and skipped > 0:
+            waived.add(p)
+            continue
+        total += got
+        gaps += [m if m.startswith("    ") else f"{PREFIX}{p}: {m}" for m in more]
+    return total, gaps, waived
 
 
 def importer_gaps(top, inc, changed, facts, files, tests, timeout):
     """-> (counts, gap lines): the importer test files of the changed modules, each run by itself after one control run."""
-    found = kept_rules.importers([p for _, p in changed], facts, tests)
+    py_found = kept_rules.importers([p for _, p in changed], facts, tests)
+    rs_found = rust_rules.rust_importers([p for _, p in changed], facts, tests, rust_rules.crate_names_of(top))
+    found = sorted(set(py_found) | set(rs_found))
     counts = {"changed": len(changed), "importers": len(found), "importer_tests": 0}
+    lines, finds, rfault = kept_io.rulings(top, inc)
+    s_ruled, s_bad = ({}, []) if rfault else rust_rules.skipped_lines(lines, finds)
+    record = posixpath.join(inc, "03-rulings.md")
+    rgaps = [f"{PREFIX}{record}:{n}: a line Skipped is not in the form" for n in s_bad]
     if not found:
-        return counts, []
+        rgaps += [f"{PREFIX}{record}:{s_ruled[p]}: the line Skipped names no host-skipped importer test file" for p in sorted(s_ruled)]
+        return counts, rgaps
     file_argv, form, stream, gap = suite_file(top, inc)
     if gap:
-        return counts, [gap]
+        return counts, [gap] + rgaps
     runnable, gaps = alone(file_argv, found, files, tests)
+    waived = set()
     if runnable:
-        counts["importer_tests"], more = run_importers(top, inc, ((file_argv, form, stream), runnable), files, tests, timeout)
+        counts["importer_tests"], more, waived = run_importers(top, inc, ((file_argv, form, stream), runnable), files, tests, timeout, s_ruled)
         gaps += more
-    return counts, gaps
+    rgaps += [f"{PREFIX}{record}:{s_ruled[p]}: the line Skipped names no host-skipped importer test file" for p in sorted(set(s_ruled) - waived)]
+    return counts, gaps + rgaps
 
 
 def base_names(top, base, path):
@@ -131,8 +167,8 @@ def base_names(top, base, path):
         return set(), f"{PREFIX}{path} at the increment base: {fault}"
     if fault:
         return set(), None
-    *_, tree, fault = kept_rules.parse_source(data, path)
-    return (kept_rules.test_names(tree, path)[0] if not fault else set()), None
+    parsed, p_fault = _parse_any(data, path)
+    return (parsed[2] if not p_fault and parsed else set()), None
 
 
 def removed_names(top, base, changed, facts):
@@ -163,14 +199,27 @@ def kept_gaps(top, base, inc, changed, facts):
     return len(removed), gaps
 
 
+def _changed_any(top, base, folder):
+    """-> [(status, path)] for .py and .rs files under folder differing from base plus untracked ones."""
+    spec = f":(top,literal){folder}"
+    diff = scan_check.git_bytes(top, ["diff", "-z", "--name-status", "--no-renames", "--no-relative", base, "--", spec]).split(b"\0")
+    found = {kept_io.decode(n): ("A" if c[:1] == b"A" else "D" if c[:1] == b"D" else "M") for c, n in zip(diff[0::2], diff[1::2]) if n}
+    for name in scan_check.git_bytes(top, ["ls-files", "-z", "--others", "--exclude-standard", "--full-name", "--", spec]).split(b"\0"):
+        if name:
+            p = kept_io.decode(name)
+            found[p] = "M" if found.get(p) == "D" else "?"
+    return sorted(((s, p) for p, s in found.items() if p.endswith((".py", ".rs"))), key=lambda e: e[1])
+
+
 def judge(top, base, inc, rels, timeout):
     """-> (counts, gap lines): both folders listed, read, then the importers run and the kept tests compared."""
     src, tests = rels
-    in_src, in_tests = kept_io.changed(top, base, src), kept_io.changed(top, base, tests)
+    in_src, in_tests = _changed_any(top, base, src), _changed_any(top, base, tests)
     both = sorted(set(in_src) | set(in_tests), key=lambda e: (e[1], e[0]))
     facts, files, gaps, unparsed = sources(top, rels, {p for _, p in both})
     counts, more = importer_gaps(top, inc, both, facts, files, tests, timeout)
-    removed, kept = kept_gaps(top, base, inc, in_tests, facts)
+    kept_scope = sorted(set(in_tests) | {(s, p) for s, p in in_src if p.endswith(".rs")}, key=lambda e: (e[1], e[0]))
+    removed, kept = kept_gaps(top, base, inc, kept_scope, facts)
     counts.update({"tests_removed": removed, "unparsed": unparsed})
     return counts, gaps + more + kept
 

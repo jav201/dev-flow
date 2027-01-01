@@ -14,7 +14,7 @@ import unittest
 
 SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts")
 MODULES = ("req_parse.py", "req_lint.py", "valid_check.py", "plan_check.py", "hostile.py", "rulings_check.py", "scan_rules.py",
-           "kept_rules.py", "handback_check.py", "handback_lines.py", "evidence_check.py", "comments_rules.py")
+           "kept_rules.py", "handback_check.py", "handback_lines.py", "evidence_check.py", "comments_rules.py", "rust_rules.py")
 METHODS = {"search", "match", "fullmatch", "findall", "finditer", "sub", "split"}
 STRUCTURAL = {
     "req_parse.py:T.ID_RE": "the form of a requirement, story or test id, read as trace_check reads it",
@@ -51,6 +51,24 @@ STRUCTURAL = {
     "comments_rules.py:REQ_TAG_RE": "the canonical requirement-tag comment form in a Python COMMENT token, no markup record",
     "comments_rules.py:PRAGMA_RE": "the closed seven-family tool-pragma form in a Python COMMENT token, no markup record",
     "comments_rules.py:RULING_RE": "the form of a Comment: pragma ruling line whose path is a code span a reading would erase; the reason words go through readings",
+    "rust_rules.py:CFG_TEST_RE": "the #[cfg(test)] Rust attribute form in comment-stripped Rust source, no markup record",
+    "rust_rules.py:TEST_ATTR_RE": "the #[test] / #[tokio::test] attribute form in comment-stripped Rust source, no markup record",
+    "rust_rules.py:MOD_OPEN_RE": "the Rust inline module header form `mod <ident> {` in comment-stripped Rust source, no markup record",
+    "rust_rules.py:FN_HEAD_RE": "the Rust function header form `fn <ident>` in comment-stripped Rust source, no markup record",
+    "rust_rules.py:MOD_DECL_RE": "the Rust external module declaration `mod <ident>;` in comment-stripped Rust source, no markup record",
+    "rust_rules.py:USE_STMT_RE": "the Rust `use ...;` statement in comment-stripped Rust source, no markup record",
+    "rust_rules.py:IDENT_RE": "Rust identifier tokens extracted from a `use` statement, no markup record",
+    "rust_rules.py:SLASH_RE": "the path separators in a Rust string literal naming a file, a form",
+    "rust_rules.py:PKG_NAME_RE": "the Cargo.toml package name field `name = \"...\"`, a form",
+    "rust_rules.py:scan_rules.CTRL_RE": "the control and bidirectional characters in a Rust comment token, no markup record",
+    "rust_rules.py:SHEBANG_RE": "the line-1 POSIX interpreter-path shebang form in a Rust comment, no markup record",
+    "rust_rules.py:RS_HEADER_RE": "the SPDX, year-anchored copyright, and license header form in a Rust comment, no markup record",
+    "rust_rules.py:RS_REQ_TAG_RE": "the canonical requirement-tag comment form in a Rust comment, no markup record",
+    "rust_rules.py:RS_FMT_RE": "the rustfmt::skip line-comment form in Rust source, no markup record",
+    "rust_rules.py:RS_ALLOW_ATTR_RE": "the #[allow(...)] Rust attribute form in comment-stripped Rust source, no markup record",
+    "rust_rules.py:RS_FMT_ATTR_RE": "the #[rustfmt::skip] Rust attribute form in comment-stripped Rust source, no markup record",
+    "rust_rules.py:ALLOW_RULING_RE": "the form of a Comment: ALLOW ruling line whose path is a code span; the reason words go through readings",
+    "rust_rules.py:SKIPPED_RULING_RE": "the form of a Skipped: ruling line whose path is a code span; the reason words go through readings",
 }
 
 
