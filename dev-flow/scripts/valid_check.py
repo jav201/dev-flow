@@ -52,6 +52,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import chain_checks  # noqa: E402
 import md_lines  # noqa: E402
 import trace_check as T  # noqa: E402
 
@@ -241,6 +242,7 @@ def check_text(record, tree):
     cited = sorted({p for line in lines for p in cites(line)})
     if cited:
         gaps += evidence_gaps(record, cited, {path: size_of(meta) for path, meta in tree.items()})
+    gaps += chain_checks.valid_crosscheck_gaps(record, found)
     return gaps, good, len(cited)
 
 

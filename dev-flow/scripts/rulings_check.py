@@ -61,28 +61,20 @@ FAMILY_PREFIXES = (
     ("claude", "claude", True), ("gemini", "gemini", True), ("gpt", "openai", True),
     ("openai", "openai", True), ("deepseek", "deepseek", True), ("kimi", "kimi", True),
     ("qwen", "qwen", True), ("o1", "openai", False), ("o3", "openai", False), ("o4", "openai", False),
+    ("o5", "openai", False), ("llama", "meta", True), ("meta", "meta", True), ("mistral", "mistral", True),
+    ("codestral", "mistral", True), ("grok", "xai", True), ("cohere", "cohere", True), ("command", "cohere", True),
 )
 
 
 def _where(folder):
-    """Display path of <folder>/03-rulings.md with forward slashes on every platform."""
     return folder.replace("\\", "/").rstrip("/") + "/" + FILE
-
-
 def model_family(model):
-    """Map the lowercased segment after the last '/' via the closed prefix table, or None."""
     seg = model.rsplit("/", 1)[-1].lower()
     for prefix, family, allow_digit in FAMILY_PREFIXES:
-        if not seg.startswith(prefix):
-            continue
-        tail = seg[len(prefix):]
-        if not tail or tail[0] in "._-" or (allow_digit and "0" <= tail[0] <= "9"):
+        if seg.startswith(prefix) and (not (tail := seg[len(prefix):]) or tail[0] in "._-" or (allow_digit and "0" <= tail[0] <= "9")):
             return family
     return None
-
-
 def vocab(rx, cell):
-    """The text of a cell when it fits rx in both readings, else None."""
     return md_lines.readings(cell)[0] if md_lines.needs(rx, cell) else None
 
 
@@ -224,7 +216,27 @@ def rulings(folder):
     return rows, gaps
 
 
-def stage_gaps(where, stage, rows, lines):
+def _e3_where_gaps(folder, where, found):
+    names = ("01-requirements.md", "graph.md", "interfaces.md")
+    docs = [os.path.join(folder, f) for f in names if os.path.isfile(os.path.join(folder, f)) and not hostile.record_fault(os.path.join(folder, f))]
+    if not docs:
+        return []
+    parts = [" ".join(names).lower()]
+    for p in docs:
+        try:
+            with open(p, encoding="utf-8", errors="replace") as f:
+                parts.append(f.read().lower())
+        except OSError:
+            pass
+    corpus, gaps = "\n".join(parts), []
+    for r in (x for x in found if x["severity"] in ("BLOCKER", "MAJOR") and x["ruling"] in ("fixed", "removed") and x["where"].strip()):
+        toks = [t.lower() for t in "".join(c if c.isalnum() or c in "._/-" else " " for c in r["where"]).split() if len(t) >= 3]
+        if not any(t in corpus for t in toks):
+            gaps.append(f"{where}:{r['n']}: finding '{r['id']}': Where '{r['where']}' names no artifact, ID, or node in 01-requirements.md/graph.md/interfaces.md")
+    return gaps
+
+
+def stage_gaps(where, stage, rows, lines, folder=None):
     """The gaps of stage E3 or E5 on top of the structural ones."""
     found = [r for r in rows if r["stage"] == stage]
     no_line = f"{stage}: no findings."
@@ -240,21 +252,20 @@ def stage_gaps(where, stage, rows, lines):
             gaps.append(f"{subject}: has no ruling")
         if r["severity"] in ("BLOCKER", "MAJOR") and r["ruling"] == "deferred":
             gaps.append(f"{subject}: is a {r['severity']} ruled deferred, so it is still open")
+    if stage == "E3" and folder:
+        gaps += _e3_where_gaps(folder, where, found)
     gaps += review_model_gaps(where, stage, lines)
     return gaps, found
 
 
 def parse_args(argv):
-    ap = argparse.ArgumentParser(prog="rulings_check.py", allow_abbrev=False,
-                                 description="check <batch>/<inc>/03-rulings.md (E3-5, E5-2, E5-3)")
+    ap = argparse.ArgumentParser(prog="rulings_check.py", allow_abbrev=False, description="check <batch>/<inc>/03-rulings.md (E3-5, E5-2, E5-3)")
     ap.add_argument("--stage", required=True, choices=("E3", "E5"))
     ap.add_argument("folder")
     try:
         return ap.parse_args(argv)
     except SystemExit as e:
         return e.code or 2
-
-
 def main(argv=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -264,15 +275,13 @@ def main(argv=None):
     rows, gaps, lines = read(a.folder)
     found = []
     if lines or not gaps:
-        more, found = stage_gaps(_where(a.folder), a.stage, rows, lines)
+        more, found = stage_gaps(_where(a.folder), a.stage, rows, lines, folder=a.folder)
         gaps += more
-    counts = {"findings": len(found), "major": sum(r["severity"] in ("BLOCKER", "MAJOR") for r in found),
-              "ruled": sum(bool(r["ruling"]) for r in found)}
+    counts = {"findings": len(found), "major": sum(r["severity"] in ("BLOCKER", "MAJOR") for r in found), "ruled": sum(bool(r["ruling"]) for r in found)}
     for gap in gaps:
         print(f"RULING  {gap}")
     print("COUNTS " + json.dumps(counts))
-    print(f"rulings_check: {counts['findings']} finding(s), {counts['major']} major, {counts['ruled']} ruled, "
-          f"{len(gaps)} gap(s) · " + ("FAIL" if gaps else "PASS"))
+    print(f"rulings_check: {counts['findings']} finding(s), {counts['major']} major, {counts['ruled']} ruled, {len(gaps)} gap(s) · " + ("FAIL" if gaps else "PASS"))
     return 1 if gaps else 0
 
 

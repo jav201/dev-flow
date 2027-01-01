@@ -15,7 +15,7 @@ import unittest
 SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts")
 MODULES = ("req_parse.py", "req_lint.py", "valid_check.py", "plan_check.py", "hostile.py", "rulings_check.py", "scan_rules.py",
            "kept_rules.py", "handback_check.py", "handback_lines.py", "evidence_check.py", "comments_rules.py", "rust_rules.py",
-           "req_rules_extra.py", "design_checks.py")
+           "req_rules_extra.py", "design_checks.py", "chain_checks.py")
 METHODS = {"search", "match", "fullmatch", "findall", "finditer", "sub", "split"}
 STRUCTURAL = {
     "req_parse.py:T.ID_RE": "the form of a requirement, story or test id, read as trace_check reads it",
@@ -77,6 +77,9 @@ STRUCTURAL = {
     "design_checks.py:EXTRACT_RE": "the form of an Extract: drift ruling line whose reason goes through readings",
     "design_checks.py:UI_FILE_RE": "the form of a UI prototype path witness line whose direction goes through readings",
     "design_checks.py:UI_WAIVE_RE": "the form of a UI prototype waiver line whose reason goes through readings",
+    "chain_checks.py:REVIEW_PAGE_RE": "the form of a Review page path witness line whose path is a code span",
+    "chain_checks.py:RETRY_RE": "the form of a Retry ruling line whose hypothesis goes through readings",
+    "chain_checks.py:US_ID_RE": "the form of a US- user-story identifier in a requirements canon",
 }
 
 

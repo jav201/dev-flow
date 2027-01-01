@@ -26,6 +26,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import chain_checks  # noqa: E402
 import graph_check  # noqa: E402
 import plan_check  # noqa: E402
 import record_tree  # noqa: E402
@@ -121,6 +122,7 @@ def check(lint, batch, canon, src, tests):
     nodes, lint_gaps = node_names(lint, batch, names)
     owed = () if lint_gaps else nodes
     gaps = gaps + more + lint_gaps + file_gaps(batch, owed) + canon_gaps(batch, canon)
+    gaps += chain_checks.check_end_extra(batch, names, canon, src, tests)
     return gaps, {"increments": len(names), "records": passed}
 
 
