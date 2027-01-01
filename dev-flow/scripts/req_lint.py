@@ -39,7 +39,7 @@ finding is printed once. An id is named only when not glued to a letter, digit, 
   E1-12  a defined parent P with children P.x is withdrawn and its children are .1 to .n, n >= 2 (a dotted id whose
          parent the file does not define is no split); a heading with the word "slice" is followed by a table whose
          rows have 2+ cells, none empty or a placeholder, and name an active requirement the file defines
-  E0-3   INFO only: more than --max active requirements
+  E1-7/8/11 & E0-3  extra rules in req_rules_extra.py; INFO E0-3 over --max active requirements
 """
 import argparse
 import json
@@ -51,6 +51,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hostile as H  # noqa: E402
 import md_lines as M  # noqa: E402
 import req_parse as P  # noqa: E402
+import req_rules_extra as E  # noqa: E402
 import trace_check as T  # noqa: E402
 
 SHALL_RE = P.SHALL_RE
@@ -210,9 +211,7 @@ def lint_line(doc, lines, ln):
 
 
 def named(c, where):
-    if ord(c) < 128:
-        return f"character {c!r} (U+{ord(c):04X}) in the {where}: remove it"
-    return f"character U+{ord(c):04X} in the {where}: write it in ASCII"
+    return f"character {c!r} (U+{ord(c):04X}) in the {where}: remove it" if ord(c) < 128 else f"character U+{ord(c):04X} in the {where}: write it in ASCII"
 
 
 def line_scan(doc, ln):
@@ -261,7 +260,7 @@ def check(doc, lines):
         got = list(dict.fromkeys(got))
         finds += [(r, rec["id"], m) for r, m in got]
         ears += not any(r in ("E1-1", "E1-2") for r, _ in got)
-    return finds + lint_split(doc) + lint_slice(doc) + H.lint_hostile(doc, lines), ears
+    return finds + lint_split(doc) + lint_slice(doc) + H.lint_hostile(doc, lines) + E.check_extra(doc, lines), ears
 
 
 def main(argv=None):

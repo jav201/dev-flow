@@ -14,7 +14,8 @@ import unittest
 
 SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts")
 MODULES = ("req_parse.py", "req_lint.py", "valid_check.py", "plan_check.py", "hostile.py", "rulings_check.py", "scan_rules.py",
-           "kept_rules.py", "handback_check.py", "handback_lines.py", "evidence_check.py", "comments_rules.py", "rust_rules.py")
+           "kept_rules.py", "handback_check.py", "handback_lines.py", "evidence_check.py", "comments_rules.py", "rust_rules.py",
+           "req_rules_extra.py", "design_checks.py")
 METHODS = {"search", "match", "fullmatch", "findall", "finditer", "sub", "split"}
 STRUCTURAL = {
     "req_parse.py:T.ID_RE": "the form of a requirement, story or test id, read as trace_check reads it",
@@ -69,6 +70,13 @@ STRUCTURAL = {
     "rust_rules.py:RS_FMT_ATTR_RE": "the #[rustfmt::skip] Rust attribute form in comment-stripped Rust source, no markup record",
     "rust_rules.py:ALLOW_RULING_RE": "the form of a Comment: ALLOW ruling line whose path is a code span; the reason words go through readings",
     "rust_rules.py:SKIPPED_RULING_RE": "the form of a Skipped: ruling line whose path is a code span; the reason words go through readings",
+    "req_rules_extra.py:E1_7_RE": "the form of an E1-7 waiver line whose id is fixed and reason goes through readings",
+    "req_rules_extra.py:E1_11_RE": "the form of an E1-11 waiver line whose id is fixed and reason goes through readings",
+    "req_rules_extra.py:BUDGET_RE": "the form of a Budget waiver line whose count is digits and reason goes through readings",
+    "design_checks.py:EXAMPLE_REF_RE": "the data:/script: path-reference form inside a Code-Wire graph file, no word rule",
+    "design_checks.py:EXTRACT_RE": "the form of an Extract: drift ruling line whose reason goes through readings",
+    "design_checks.py:UI_FILE_RE": "the form of a UI prototype path witness line whose direction goes through readings",
+    "design_checks.py:UI_WAIVE_RE": "the form of a UI prototype waiver line whose reason goes through readings",
 }
 
 

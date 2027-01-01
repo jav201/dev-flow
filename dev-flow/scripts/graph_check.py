@@ -32,6 +32,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import design_checks  # noqa: E402
 import trace_check as T  # noqa: E402
 
 LIST_KEYS = ("marks", "graph_nodes", "calls", "findings", "parse_failures")
@@ -147,7 +148,8 @@ def extract_gaps(lint, batch, inc):
     if fault:
         return gaps + [f"{path} {fault}"], 0
     with open(path, encoding="utf-8") as f:
-        return gaps, len(json.load(f)["findings"])
+        n_findings = len(json.load(f)["findings"])
+    return gaps + design_checks.extract_ruling_gaps(path, batch, inc), n_findings
 
 
 def check(lint, batch, inc):
@@ -155,6 +157,7 @@ def check(lint, batch, inc):
     where, graph = f"{batch}/{inc}", f"{batch}/{inc}/graph.md"
     active, gaps = active_reqs(where + "/01-requirements.md")
     counts = {"nodes": 0, "examples": 0, "req": len(active), "extract": 0}
+    parse = None
     if not os.path.isfile(graph):
         gaps.append(f"{graph} is missing")
     else:
@@ -166,7 +169,7 @@ def check(lint, batch, inc):
                 counts["nodes"] = len(parse["nodes"])
                 counts["examples"] = sum(len(n["examples"]) for n in parse["nodes"])
     more, counts["extract"] = extract_gaps(lint, batch, inc)
-    return gaps + more, counts
+    return gaps + more + design_checks.check_design(batch, inc, graph, parse if shape_ok(parse) else None), counts
 
 
 def main(argv=None):
