@@ -18,6 +18,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import history_port_check  # noqa: E402
 import hostile  # noqa: E402
 import md_lines  # noqa: E402
 import scan_rules  # noqa: E402
@@ -222,34 +223,25 @@ def judge(top, base, paths, patterns):
     return findings, faults
 
 
+def _clean_mask(text, patterns):
+    return scan_rules.mask(text, patterns).replace("\u2028", "?").replace("\u2029", "?")
 def _counts(files, patterns, waived, gaps):
     return {"scanned": files, "patterns": patterns, "waived": waived, "gaps": gaps}
-
-
 def _fault(kind, reason, patterns):
-    """-> (lines, counts) of a run that ends at one fault line; the reason is masked with the patterns read so far."""
-    return [f"SCAN  {kind}: {scan_rules.mask(reason, patterns)}"], _counts(0, len(patterns), 0, 1)
-
-
+    return [f"SCAN  {kind}: {_clean_mask(reason, patterns)}"], _counts(0, len(patterns), 0, 1)
 def _path_lines(shown, faults, patterns):
-    """-> the SCAN lines of the judged paths, sorted by path (masked as printed): its read fault, then its findings in print order."""
     by = {path: [(0, why)] for path, why in faults}
     for path, line, rule, text in shown:
         by.setdefault(path, []).append((line, f"{rule}: {text}"))
     out = []
     for path in sorted(by):
-        name = scan_rules.mask(path, patterns)
+        name = _clean_mask(path, patterns)
         out += [f"SCAN  {name}:{line}: {text}" if line else f"SCAN  {name}: {text}" for line, text in by[path]]
     return out
-
-
 def _ruling_order(gap, wheres):
-    """-> the sort key of a rulings gap: its record's place in the plan, then its line."""
     at = next(i for i, w in enumerate(wheres) if gap.startswith(w))
     tail = gap[len(wheres[at]):].lstrip(":").split(":")[0]
     return at, int(tail) if tail.isdigit() else 0
-
-
 def scan(batch, deny):
     """-> (lines, counts): top level, deny list, base, judged paths, waivers, print cap, in that order; a fault ends the run."""
     try:
@@ -271,9 +263,13 @@ def scan(batch, deny):
         return _fault("git", str(e), patterns)
     found, gaps = read_waivers(top, rel, incs)
     kept, waived, more = scan_rules.apply_waivers(findings, found)
+    try:
+        kept += history_port_check.history_gaps(top, base, patterns, findings, found, git_bytes)
+    except Gap:
+        pass
     wheres = [posixpath.normpath(f"{rel}/{i}/03-rulings.md") for i in incs]
     lines = _path_lines(scan_rules.cap_findings(kept), faults, patterns)
-    lines += ["SCAN  " + scan_rules.mask(g, patterns) for g in sorted(gaps + more, key=lambda g: _ruling_order(g, wheres))]
+    lines += ["SCAN  " + _clean_mask(g, patterns) for g in sorted(gaps + more, key=lambda g: _ruling_order(g, wheres))]
     return lines, _counts(len(paths), len(patterns), waived, len(lines))
 
 

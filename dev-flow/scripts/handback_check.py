@@ -22,10 +22,12 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import handback_lines  # noqa: E402
+import history_port_check  # noqa: E402
 import kept_io  # noqa: E402
 import md_lines  # noqa: E402
 import scan_check  # noqa: E402
 import scan_rules  # noqa: E402
+import suite_check  # noqa: E402
 import valid_check  # noqa: E402
 from stage_trace import Gap  # noqa: E402
 
@@ -33,6 +35,14 @@ USAGE = "usage: handback_check.py --batch <batch> --inc <inc>"
 PREFIX = "HANDBACK  "
 RECORD = "04-validation.md"
 NAME_RE = re.compile(r"handback-[a-z0-9-]{1,40}\.md")
+GREEN_RE = re.compile(r"\bGREEN\b")
+COVERAGE_RE = re.compile(r"\b(?:full|partial)\b", re.I)
+EXAMPLES_HDR_RE = re.compile(r"(?:^|\n)\s*(?:#{1,6}\s+|[-*]\s+)?\*{0,2}examples\*{0,2}\s*:", re.I)
+EX_OUTCOME_RE = re.compile(r"\b(?:held|did\s+not\s+hold|could\s+not\s+run)\b", re.I)
+TRACE_ZERO_RE = re.compile(r"trace_check:[^\n]*\b0\s+gap\(s\)", re.I)
+TRACE_MENTION_RE = re.compile(r"\btrace_check\b|^trace\s*:", re.I)
+E4_ROLE_ATTEMPT_RE = re.compile(r"^e4\s+(?:implementer|tester)\s*:", re.I)
+E4_ROLE_RE = re.compile(r"^E4 (implementer|tester):\s*(.+)$")
 REGULAR = ("100644", "100755")
 NOT_RUN = handback_lines.NOT_RUN
 PART_GAP = "under the Not run part every line is a line Not run: <item>"
@@ -208,6 +218,33 @@ def not_run_gaps(label, lines, text, record, form):
     return count, gaps
 
 
+def _role_gaps(top, inc, judged):
+    """Role-specific hand-back checks: false-GREEN rejection, tester trace_check, reviewer coverage, implementer examples, distinct E4 roles."""
+    gaps, inc_dir = [], os.path.join(top, inc)
+    has_cases = os.path.isdir(inc_dir) and any(f.startswith("02-test-cases") and f.endswith(".md") for f in os.listdir(inc_dir))
+    for path, hlines in judged:
+        body, base = "\n".join(hlines), posixpath.basename(path)
+        if md_lines.forbids(GREEN_RE, body) and any(suite_check.failed_run(ln) for ln in hlines):
+            gaps.append(f"{PREFIX}{path}: claims GREEN alongside a failing test summary line")
+        if base.startswith("handback-tester") and (has_cases or any(md_lines.forbids(TRACE_MENTION_RE, ln) for ln in hlines)):
+            if not md_lines.forbids(TRACE_ZERO_RE, body):
+                gaps.append(f"{PREFIX}{path}: tester hand-back must report `trace_check:` with `0 gap(s)`")
+        elif base.startswith("handback-reviewer") and not md_lines.forbids(COVERAGE_RE, body):
+            gaps.append(f"{PREFIX}{path}: reviewer hand-back must state `full` or `partial` coverage")
+        elif base.startswith("handback-implementer") and md_lines.forbids(EXAMPLES_HDR_RE, body) and not md_lines.forbids(EX_OUTCOME_RE, body):
+            gaps.append(f"{PREFIX}{path}: implementer hand-back with Examples: must state held, did not hold, or could not run")
+    rlines, finds, rfault = kept_io.rulings(top, inc)
+    if not rfault:
+        roles, bad = {}, {n for n, _ in finds}
+        for ln in rlines:
+            if ln.kind == "text" and ln.n not in bad and md_lines.forbids(E4_ROLE_ATTEMPT_RE, md_lines.content(ln.text)):
+                if m := E4_ROLE_RE.match(ln.text):
+                    roles[m.group(1)] = m.group(2).strip().lower()
+        if "implementer" in roles and "tester" in roles and roles["implementer"] == roles["tester"]:
+            gaps.append(f"{PREFIX}{inc}/03-rulings.md: E4 implementer and E4 tester must be distinct")
+    return gaps
+
+
 def judge(top, base, inc):
     """-> (counts, gap lines): hand-backs of the work tree, then the validation record, then the committed versions."""
     judged, lines = handbacks(top, inc)
@@ -219,6 +256,8 @@ def judge(top, base, inc):
         for path, hlines in judged:
             n, more = not_run_gaps(path, hlines, text, record, True)
             count, lines = count + n, lines + more
+        lines += _role_gaps(top, inc, judged)
+        lines += [f"{PREFIX}{g}" for g in history_port_check.portability_gaps(top, base, inc, scan_check.git_bytes)]
         versions, more = handback_versions(top, base, inc, {p for p, _ in judged})
         lines += more
         for path, commit, vlines in versions:

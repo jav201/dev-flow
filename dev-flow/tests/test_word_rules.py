@@ -15,7 +15,7 @@ import unittest
 SCRIPTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts")
 MODULES = ("req_parse.py", "req_lint.py", "valid_check.py", "plan_check.py", "hostile.py", "rulings_check.py", "scan_rules.py",
            "kept_rules.py", "handback_check.py", "handback_lines.py", "evidence_check.py", "comments_rules.py", "rust_rules.py",
-           "req_rules_extra.py", "design_checks.py", "chain_checks.py")
+           "req_rules_extra.py", "design_checks.py", "chain_checks.py", "history_port_check.py", "red_base_check.py")
 METHODS = {"search", "match", "fullmatch", "findall", "finditer", "sub", "split"}
 STRUCTURAL = {
     "req_parse.py:T.ID_RE": "the form of a requirement, story or test id, read as trace_check reads it",
@@ -43,6 +43,7 @@ STRUCTURAL = {
     "kept_rules.py:CONTROL_RE": "the control characters U+0000 to U+001F and U+007F in an argument, a form",
     "kept_rules.py:SLASH_RE": "the path separators in a string that names a file, a form",
     "handback_check.py:NAME_RE": "the form of a hand-back file name, a closed set of characters, no word",
+    "handback_check.py:E4_ROLE_RE": "the form of an E4 implementer/tester declaration line in 03-rulings.md",
     "evidence_check.py:WORD_RE": "the letter runs of a file name, which is no markup record; a reading would change the name",
     "scan_rules.py:mask_rx": "the masking spans of one escaped deny pattern in a printed path or reason; it decides no finding",
     "comments_rules.py:scan_rules.CTRL_RE": "the control and bidirectional characters in a Python source COMMENT token, which is no markup record",
@@ -80,6 +81,11 @@ STRUCTURAL = {
     "chain_checks.py:REVIEW_PAGE_RE": "the form of a Review page path witness line whose path is a code span",
     "chain_checks.py:RETRY_RE": "the form of a Retry ruling line whose hypothesis goes through readings",
     "chain_checks.py:US_ID_RE": "the form of a US- user-story identifier in a requirements canon",
+    "history_port_check.py:PORT_RULING_RE": "the form of a Portability ruling line whose path is a code span and reason goes through readings",
+    "red_base_check.py:NEW_BEH_RE": "the form of a New behaviour ruling line whose target is a code span and reason goes through readings",
+    "red_base_check.py:rust_rules.FN_HEAD_RE": "the Rust function header form in comment-stripped Rust source, no markup record",
+    "red_base_check.py:PY_IMPORT_ONLY_RE": "Python interpreter exception names (ImportError/ModuleNotFoundError/SyntaxError) in raw test runner stdout/stderr",
+    "red_base_check.py:PY_ASSERT_RE": "Python unittest/pytest behavioural assertion failure tokens in raw test runner stdout/stderr",
 }
 
 
