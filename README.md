@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v0.7.1_(beta)-1b2a3a?style=flat" alt="Version v0.7.1 beta" />
+  <img src="https://img.shields.io/badge/version-v0.7.1-1b2a3a?style=flat" alt="Version v0.7.1" />
   <img src="https://img.shields.io/badge/tests-2%2C248_passing-248f68?style=flat" alt="2,248 tests passing" />
   <img src="https://img.shields.io/badge/languages-Python_%2B_Rust-2667c9?style=flat" alt="Python and Rust" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-5fb48f?style=flat" alt="Apache 2.0 License" /></a>
@@ -36,7 +36,7 @@
 
 </details>
 
-**Audience & cost (v0.7.1 beta):** Built for an operator who lets one AI coding agent (the *orchestrator*) plan the work and delegate slices to independent *workers* across **Python and Rust/Cargo** codebases. Measured cost on one real project: about 50 % more model output than working code-first; a <= 9,504-byte skill file loaded by the orchestrator; git and Python 3.11 (standard library only; Cargo optional for Rust projects).
+**Audience & cost (v0.7.1):** Built for an operator who lets one AI coding agent (the *orchestrator*) plan the work and delegate slices to independent *workers* across **Python and Rust/Cargo** codebases. Measured cost on one real project: about 50 % more model output than working code-first; a <= 9,504-byte skill file loaded by the orchestrator; git and Python 3.11 (standard library only; Cargo optional for Rust projects).
 
 ## What you get
 
@@ -193,7 +193,7 @@ python3 -B <skill>/scripts/run_checks.py --skill <skill> --stage E1 \
 - **Platforms:** CI runs the full suite on Linux and on Windows with Python 3.11; only `test_comments_rules.py` has been run on Python 3.12 and 3.14.
 - **Python and Rust first.** `suite.json` supports `unittest`, `pytest`, `cargo`, and `line` (`TESTS <n>`); other runners wrap to print `TESTS <n>`.
 - **E2 depends on Code-Wire or Rusty-Wire.** The unit tests use a stand-in for lint, plus an end-to-end Rust/Cargo test when `cargo` and [Rusty-Wire](https://github.com/jav201/rusty-wire) are present.
-- **This is a beta.** The wording will change as real runs find gaps. The flow before v0.2.0 stays at tag `v0.1.1`.
+- **Prior flow lineage.** The pre-backbone flow (before v0.2.0) stays preserved at tag `v0.1.1`.
 
 ## Where to read more
 
