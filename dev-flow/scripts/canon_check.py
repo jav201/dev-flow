@@ -1,4 +1,4 @@
-"""canon_check.py: checks requirement-id uniqueness at E1 (E1-13) and canon structure at END (END-3; failures F25, F26).
+"""canon_check.py: checks requirement-id uniqueness at E1 (E1-13) and canon structure at END (END-3; failures F25, F26, F27).
 
   canon_check.py --stage E1  --canon <file> --batch <batch> --inc <inc>
   canon_check.py --stage END --canon <file> --batch <batch>
@@ -21,6 +21,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import hostile  # noqa: E402
 import rulings_check  # noqa: E402
 import trace_check as T  # noqa: E402
 
@@ -100,8 +101,10 @@ def scan_file(path):
     return reqs, stories, headings, parse_gaps
 
 
-def _read_scan(path):
+def _read_scan(path, max_bytes=hostile.MAX_BYTES):
     shown = _posix(path)
+    if fault := hostile.record_fault(path, max_bytes):
+        return None, f"{shown}: {fault}"
     try:
         return scan_file(path), None
     except UnicodeDecodeError:
@@ -184,8 +187,8 @@ def check_e1(canon, batch, inc):
                 gaps.append(f"{req_p}:{ln}: requirement id '{rid}' is already defined in sibling increment '{sib_inc}' ({sib_path}:{sib_active[rid]})")
                 collisions += 1
 
-    if os.path.exists(canon):
-        c_scan, c_err = _read_scan(canon)
+    if os.path.exists(canon) or os.path.islink(canon):
+        c_scan, c_err = _read_scan(canon, hostile.MAX_CANON_BYTES)
         if c_err:
             gaps.append(c_err)
         else:
@@ -211,7 +214,7 @@ def check_end(canon, batch):
     batch_p, canon_p = (_posix(batch).rstrip("/") or _posix(batch)), _posix(canon)
     gaps, bad_headings = [], 0
 
-    c_scan, c_err = _read_scan(canon)
+    c_scan, c_err = _read_scan(canon, hostile.MAX_CANON_BYTES)
     if c_err:
         return [c_err], {"canon": 0, "canon_dups": 0, "batch_headings": 0}
     c_reqs, c_stories, c_headings, p_gaps = c_scan

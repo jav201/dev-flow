@@ -90,7 +90,7 @@
     },
     {
      "id": "E1-canon",
-     "proves": "no active requirement id in 01-requirements.md is duplicated in the file, collides with a sibling increment of the batch, or collides with a formal definition in the canon without an E1 fixed/removed ruling in 03-rulings.md (E1-13)",
+     "proves": "01-requirements.md (regular file <= 1048576 B) has no active requirement id duplicated in the file, colliding with a sibling increment of the batch, or colliding with a formal definition in the canon (regular file <= 16777216 B) without an E1 fixed/removed ruling in 03-rulings.md (E1-13)",
      "argv": [
       "{python}",
       "-I",
@@ -521,7 +521,7 @@
     },
     {
      "id": "END-records",
-     "proves": "the plan matches all increment requirement folders; every increment has sealed PASS records of E1, E2, E4, E5 (and E3 whenever present or required by E3-1); 03-rulings.md is re-verified on HEAD (F-22); batch extract.json holds its five lists, zero parse failures, every graph node, and rulings for all non-info_ drift findings (END-2); 05-corrections.md is non-empty, agrees with post-E5 src/tests changes, validates any Review page HTML witness, and maintains guard continuity (END-1, END-4, END-6); steps.log holds no invisible chars in model names and no >=3 consecutive FAILs without Retry: (RUN-10, R-12); formal canons fold all batch stories and E1 fixed/removed rows carry Where",
+     "proves": "the plan matches all increment requirement folders; every increment has sealed PASS records of E1, E2, E4, E5 (and E3 whenever present or required by E3-1); 03-rulings.md is re-verified on HEAD (F-22); batch extract.json holds its five lists, zero parse failures, every graph node, and rulings for all non-info_ drift findings (END-2); 05-corrections.md is non-empty, agrees with post-E5 src/tests changes, validates any Review page HTML witness, and maintains guard continuity (END-1, END-4, END-6); steps.log holds no invisible chars in model names and no >=3 consecutive FAILs without Retry: (RUN-10, R-12); formal canons (regular file <= 16777216 B, fail-closed) fold all batch stories and E1 fixed/removed rows carry Where",
      "argv": [
       "{python}",
       "-I",
@@ -540,7 +540,7 @@
     },
     {
      "id": "END-trace",
-     "proves": "the batch trace has no gap over every increment's requirements: stories named, a case and a test per requirement, every changed source file named in a requirement file or in 05-corrections.md, evidence committed, and every active requirement in the canon (REC-1, END-3)",
+     "proves": "the batch trace has no gap over every increment's requirements: stories named, a case and a test per requirement, every changed source file named in a requirement file or in 05-corrections.md (each <= 1048576 B), evidence committed, and every active requirement in the canon (regular file <= 16777216 B) (REC-1, END-3)",
      "argv": [
       "{python}",
       "-I",
@@ -566,7 +566,7 @@
     },
     {
      "id": "END-canon",
-     "proves": "the canon exists, defines every active requirement of the batch (and every batch user story when the canon holds stories), has zero duplicate requirement or user story definitions, and organizes requirements under subsystem/module headings with zero chronological batch or increment headings (END-3)",
+     "proves": "the canon exists (regular file <= 16777216 B), defines every active requirement of the batch (and every batch user story when the canon holds stories), has zero duplicate requirement or user story definitions, and organizes requirements under subsystem/module headings with zero chronological batch or increment headings (END-3)",
      "argv": [
       "{python}",
       "-I",

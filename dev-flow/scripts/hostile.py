@@ -1,10 +1,12 @@
 """hostile.py: E1-5 outside-input hostile-content lint and shared pre-load record guard (no CLI). Standard library only.
 
-Shared pre-load guard (R-TAN-011):
-  record_fault(path) -> str | None
-    Checks os.stat(path) and one bounded binary read of at most MAX_BYTES + 1 bytes before md_lines.load. Refuses a path
-    that is not a regular file ("is not a regular file") or exceeds MAX_BYTES = 1048576 ("exceeds the 1048576-byte size
-    limit"). OSError on stat or read (including missing files) returns None so the caller reports its own read error.
+Shared pre-load guard (R-TAN-011, F27):
+  record_fault(path, max_bytes=MAX_BYTES) -> str | None
+    Checks os.stat(path) and a bounded chunked binary read of at most max_bytes + 1 bytes before load. Refuses a path
+    that is not a regular file ("is not a regular file") or exceeds max_bytes ("exceeds the <max_bytes>-byte size
+    limit"). Single-increment records use MAX_BYTES = 1048576 (1 MiB); the repository-wide requirements canon uses
+    MAX_CANON_BYTES = 16777216 (16 MiB). OSError on stat or read (including missing files) returns None so the caller
+    reports its own read error.
 
 Shared text helper:
   alpha_words(reading) -> int
@@ -39,6 +41,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import md_lines as M  # noqa: E402
 
 MAX_BYTES = 1048576
+MAX_CANON_BYTES = 16 * 1024 * 1024
 SURFACE_RE = re.compile(
     r"\b(?:files?|paths?|arguments?|clipboards?|environments?|urls?|stdin|standard\s+input"
     r"|inputs?|folders?|director(?:y|ies)|uploads?)\b",
@@ -79,23 +82,30 @@ def alpha_words(reading):
     return sum(any(c.isalpha() for c in w) for w in reading.split())
 
 
-def record_fault(path):
-    """Refuse a non-regular file or one over MAX_BYTES before reading; OSError falls through to the caller's load."""
+def record_fault(path, max_bytes=MAX_BYTES):
+    """Refuse a non-regular file or one over max_bytes before reading; OSError falls through to the caller's load."""
+    if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes <= 0:
+        raise ValueError("max_bytes must be a positive integer")
     try:
         st = os.stat(path)
     except OSError:
         return None
     if not stat.S_ISREG(st.st_mode):
         return "is not a regular file"
-    if st.st_size > MAX_BYTES:
-        return f"exceeds the {MAX_BYTES}-byte size limit"
+    if st.st_size > max_bytes:
+        return f"exceeds the {max_bytes}-byte size limit"
+    seen = 0
     try:
         with open(path, "rb") as f:
-            data = f.read(MAX_BYTES + 1)
+            while seen <= max_bytes:
+                chunk = f.read(min(MAX_BYTES, max_bytes + 1 - seen))
+                if not chunk:
+                    break
+                seen += len(chunk)
     except OSError:
         return None
-    if len(data) > MAX_BYTES:
-        return f"exceeds the {MAX_BYTES}-byte size limit"
+    if seen > max_bytes:
+        return f"exceeds the {max_bytes}-byte size limit"
     return None
 
 

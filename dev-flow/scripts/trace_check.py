@@ -53,9 +53,9 @@ def git(*args):
     return [line for line in run.stdout.splitlines() if line]
 
 
-def _guard_file(path):
-    if (os.path.exists(path) or os.path.islink(path)) and (fault := hostile.record_fault(path)):
-        raise Fail(f"{path}: {fault}")
+def _guard_file(path, max_bytes=hostile.MAX_BYTES):
+    if fault := hostile.record_fault(path, max_bytes):
+        raise Fail(f"{path.replace(chr(92), '/')}: {fault}")
 
 
 def parse(paths):
@@ -217,7 +217,7 @@ def step_slice(a, c):
 
 
 def step_canon(a, c):
-    _guard_file(a.canon)
+    _guard_file(a.canon, hostile.MAX_CANON_BYTES)
     have = set(ID_RE.findall(Path(a.canon).read_text(encoding="utf-8")))
     return [("CANON", f"{r} is not in {a.canon}") for r in c.active if r not in have]
 

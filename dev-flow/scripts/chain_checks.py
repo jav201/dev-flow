@@ -224,13 +224,18 @@ def canon_extra_gaps(batch, names, canon):
         for r in rows:
             if r["stage"] == "E1" and r["ruling"] in ("fixed", "removed") and not r["where"].strip():
                 gaps.append(f"{batch}/{inc}/03-rulings.md:{r['n']}: E1 {r['ruling']} row '{r['id']}' requires non-empty Where")
-    if not os.path.isfile(canon) or H.record_fault(canon):
+    shown = canon.replace("\\", "/")
+    if not (os.path.exists(canon) or os.path.islink(canon)):
         return gaps
+    if fault := H.record_fault(canon, H.MAX_CANON_BYTES):
+        return gaps + [f"{shown}: {fault}"]
     try:
-        with open(canon, encoding="utf-8", errors="replace") as f:
+        with open(canon, encoding="utf-8") as f:
             ctext = f.read()
-    except OSError:
-        return gaps
+    except UnicodeDecodeError:
+        return gaps + [f"{shown}: is not valid UTF-8"]
+    except OSError as e:
+        return gaps + [f"{shown}: cannot be read ({e.strerror})"]
     if "### " not in ctext and "|---" not in ctext:
         return gaps
     have = set(US_ID_RE.findall(ctext))
@@ -244,7 +249,7 @@ def canon_extra_gaps(batch, names, canon):
             continue
         for us in sorted(i for i in blocks if i.startswith("US-")):
             if us not in have:
-                gaps.append(f"{canon}: formal canon is missing batch story {us} from {batch}/{inc} (END-3)")
+                gaps.append(f"{shown}: formal canon is missing batch story {us} from {batch}/{inc} (END-3)")
     return gaps
 
 

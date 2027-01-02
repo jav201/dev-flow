@@ -273,7 +273,7 @@ A file below the increment folder is named as a pass when its path (folders and 
 
 ## `REQUIREMENTS.md` (the canon) · E1, END · `scripts/canon_check.py`
 
-One repository-wide requirements document organized by subsystem or module (never by batch, increment, release or date). Every user story (`US-`) and requirement (`HLR-`, `LLR-`, `R-`) is defined once. At E1, new requirement ids must not collide with sibling increments or with existing formal definitions in `REQUIREMENTS.md` unless intentionally revised with an `E1` `fixed`/`removed` row in `03-rulings.md` (`E1-13`). At Batch end, fold every new story and active requirement into its subsystem section and rewrite any legacy chronological headings (`END-3`).
+Regular file of at most 16777216 bytes (16 MiB; single-increment records stay capped at 1048576 bytes / 1 MiB). One repository-wide requirements document organized by subsystem or module (never by batch, increment, release or date). Every user story (`US-`) and requirement (`HLR-`, `LLR-`, `R-`) is defined once. At E1, new requirement ids must not collide with sibling increments or with existing formal definitions in `REQUIREMENTS.md` unless intentionally revised with an `E1` `fixed`/`removed` row in `03-rulings.md` (`E1-13`). At Batch end, fold every new story and active requirement into its subsystem section and rewrite any legacy chronological headings (`END-3`).
 
 ```markdown
 # Gauge Kit — Canonical Requirements

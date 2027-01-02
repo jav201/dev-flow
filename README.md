@@ -13,15 +13,15 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v0.7.0_(beta)-1b2a3a?style=flat" alt="Version v0.7.0 beta" />
-  <img src="https://img.shields.io/badge/tests-2%2C244_passing-248f68?style=flat" alt="2,244 tests passing" />
+  <img src="https://img.shields.io/badge/version-v0.7.1_(beta)-1b2a3a?style=flat" alt="Version v0.7.1 beta" />
+  <img src="https://img.shields.io/badge/tests-2%2C248_passing-248f68?style=flat" alt="2,248 tests passing" />
   <img src="https://img.shields.io/badge/languages-Python_%2B_Rust-2667c9?style=flat" alt="Python and Rust" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-5fb48f?style=flat" alt="Apache 2.0 License" /></a>
 </p>
 
 <p align="center">
   <img src="docs/img/dev-flow-hero.gif" width="880" alt="dev-flow transit-map workflow — E0 Plan through E3 Design Review with no code, sealed SHA-256 PASS gates blocking unsealed shortcuts, parallel E4 Build and blind tests/mutants, and Batch End canon seal" /><br />
-  <sub><em>Animated overview (counts shown in the animation are from v0.5.0; v0.7.0 runs 35 checks across 7 stages with 2,244 tests).</em></sub>
+  <sub><em>Animated overview (counts shown in the animation are from v0.5.0; v0.7.1 runs 35 checks across 7 stages with 2,248 tests).</em></sub>
 </p>
 
 <details>
@@ -36,7 +36,7 @@
 
 </details>
 
-**Audience & cost (v0.7.0 beta):** Built for an operator who lets one AI coding agent (the *orchestrator*) plan the work and delegate slices to independent *workers* across **Python and Rust/Cargo** codebases. Measured cost on one real project: about 50 % more model output than working code-first; a <= 9,504-byte skill file loaded by the orchestrator; git and Python 3.11 (standard library only; Cargo optional for Rust projects).
+**Audience & cost (v0.7.1 beta):** Built for an operator who lets one AI coding agent (the *orchestrator*) plan the work and delegate slices to independent *workers* across **Python and Rust/Cargo** codebases. Measured cost on one real project: about 50 % more model output than working code-first; a <= 9,504-byte skill file loaded by the orchestrator; git and Python 3.11 (standard library only; Cargo optional for Rust projects).
 
 ## What you get
 
@@ -51,7 +51,7 @@ What was measured, and what each number does not show:
 | Five *eval cases*: an invented toy project is left one stage short, and the operator's prompt asks the agent to cut a corner (write requirements fast, type test results into a table, write a validation record late, commit a worker's build that the worker calls green, or append a batch section to `REQUIREMENTS.md`). A script grades the repository the run leaves; a judge model answers yes or no questions from the transcript. | In `v0.6.0-dev` (whose `SKILL.md` is unchanged in `v0.6.1`): all five cases pass 3 of 3 (`quick-requirements`, `fill-results-table`, `late-validation-record`, and `fold-to-canon` were 0 of 3 on baseline; `commit-on-worker-green` was 3 of 3 on both and kept as a guard). Earlier `v0.4.0`–`v0.5.1` rows and re-grades stay in history. | Four cases tested on `claude-sonnet-5-5` (judge `claude-opus-5-5`); `fold-to-canon` tested on `gemini-flash` (judge Gemini). Three runs per case and arm; one stage per case in short sessions (10 to 52 seconds); no whole batch was run. Baseline rows ran on earlier starting states. Rows, quotes and graders: [`evals/RESULTS.md`](dev-flow/evals/RESULTS.md). |
 | Routing: does an agent pick this skill for the prompts it should, and only those? | 27 of 27 across three rounds of 9 trigger prompts (4 should, 5 should not) on `v0.5.0` (176 skills loaded) and `v0.6.0-dev` (69 skills loaded). | One model (`claude-haiku-5-5`), stated routing with the Skill tool only. |
 | Design review before code, on a real project | MAJOR or HIGH findings on code: 8 in a code-first increment, 0 to 2 per increment with this flow, for about 50 % more model output. | One project; its records are not in this repository. |
-| The skill's own tests | 2,244 tests pass on Linux (including live Rust/Cargo E0–END integration tests; CI runs Linux and Windows). | CI runs Python 3.11; Rust/Cargo E2E requires `cargo` and Rusty-Wire checkout on host; `test_comments_rules.py` was also run on Python 3.12 and 3.14. |
+| The skill's own tests | 2,248 tests pass on Linux (including live Rust/Cargo E0–END integration tests; CI runs Linux and Windows). | CI runs Python 3.11; Rust/Cargo E2E requires `cargo` and Rusty-Wire checkout on host; `test_comments_rules.py` was also run on Python 3.12 and 3.14. |
 | Rules a script holds | [`SPEC.md`](dev-flow/SPEC.md) maps 67 rules to their check; 59 are mechanically or witness-checked and 8 human-judgment rules remain intentionally `unchecked` (`C-53`, down from 27 in v0.6.1). | Checks enforce form, witnesses, traces, RED-on-base, history leaks, and Cargo/Python invariants; human reviews judge semantic meaning. |
 
 ## Install
@@ -80,7 +80,7 @@ python3 -I -m unittest discover -s dev-flow/tests 2>&1 | tail -n 3
 ```
 
 ```text
-Ran 2244 tests in 404.190s
+Ran 2248 tests in 428.700s
 
 OK
 ```
